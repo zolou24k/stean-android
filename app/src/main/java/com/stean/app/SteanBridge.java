@@ -1,0 +1,180 @@
+package com.stean.app;
+
+import android.Manifest;
+import android.content.ComponentName;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.widget.Toast;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import org.json.JSONObject;
+
+public class SteanBridge {
+    private final MainActivity act;
+    private final WebView web;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private SpeechRecognizer sr;
+
+    SteanBridge(MainActivity a, WebView w) {
+        act = a;
+        web = w;
+    }
+
+    @JavascriptInterface
+    public boolean isApp() {
+        return true;
+    }
+
+    @JavascriptInterface
+    public void startServer() {
+        h.post(() -> act.startTermuxServer());
+    }
+
+    @JavascriptInterface
+    public void speechStart(String lang) {
+        h.post(() -> startSpeech(lang));
+    }
+
+    @JavascriptInterface
+    public void speechStop() {
+        h.post(() -> {
+            if (sr != null) sr.stopListening();
+        });
+    }
+
+    @JavascriptInterface
+    public void speechAbort() {
+        h.post(this::killSpeech);
+    }
+
+    @JavascriptInterface
+    public void saveFile(String name, String mime, String b64) {
+        h.post(() -> {
+            try {
+                byte[] d = Base64.decode(b64, Base64.DEFAULT);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    Uri u = act.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    OutputStream o = act.getContentResolver().openOutputStream(u);
+                    o.write(d);
+                    o.close();
+                } else {
+                    File f = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), name);
+                    FileOutputStream o = new FileOutputStream(f);
+                    o.write(d);
+                    o.close();
+                }
+                toast("Saved to Downloads: " + name);
+            } catch (Exception e) {
+                toast("Save failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private void toast(String s) {
+        Toast.makeText(act, s, Toast.LENGTH_LONG).show();
+    }
+
+    private void js(String code) {
+        web.post(() -> web.evaluateJavascript(code, null));
+    }
+
+    private void killSpeech() {
+        if (sr != null) {
+            try {
+                sr.cancel();
+                sr.destroy();
+            } catch (Exception e) {
+            }
+            sr = null;
+        }
+    }
+
+    private void startSpeech(String lang) {
+        if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            act.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+            js("window.__steanSR&&window.__steanSR.e('not-allowed');window.__steanSR&&window.__steanSR.end();");
+            return;
+        }
+        killSpeech();
+        ComponentName cn = SpeechUtil.pick(act);
+        try {
+            sr = cn != null ? SpeechRecognizer.createSpeechRecognizer(act, cn) : SpeechRecognizer.createSpeechRecognizer(act);
+        } catch (Exception e) {
+            js("window.__steanSR.e('service-not-allowed');window.__steanSR.end();");
+            return;
+        }
+        sr.setRecognitionListener(new RecognitionListener() {
+            public void onReadyForSpeech(Bundle b) {}
+            public void onBeginningOfSpeech() {}
+            public void onRmsChanged(float f) {}
+            public void onBufferReceived(byte[] b) {}
+            public void onEndOfSpeech() {}
+            public void onPartialResults(Bundle b) {}
+            public void onEvent(int t, Bundle b) {}
+
+            public void onResults(Bundle b) {
+                ArrayList<String> l = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                float[] c = b.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES);
+                if (l != null && !l.isEmpty()) {
+                    float conf = (c != null && c.length > 0) ? c[0] : 0.9f;
+                    js("window.__steanSR.r(" + JSONObject.quote(l.get(0)) + "," + conf + ");window.__steanSR.end();");
+                } else {
+                    js("window.__steanSR.e('no-speech');window.__steanSR.end();");
+                }
+            }
+
+            public void onError(int code) {
+                String n;
+                switch (code) {
+                    case SpeechRecognizer.ERROR_NO_MATCH:
+                    case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
+                        n = "no-speech";
+                        break;
+                    case SpeechRecognizer.ERROR_NETWORK:
+                    case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+                    case SpeechRecognizer.ERROR_SERVER:
+                        n = "network";
+                        break;
+                    case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
+                        n = "not-allowed";
+                        break;
+                    case SpeechRecognizer.ERROR_AUDIO:
+                        n = "audio-capture";
+                        break;
+                    case SpeechRecognizer.ERROR_CLIENT:
+                        n = "aborted";
+                        break;
+                    default:
+                        n = "busy";
+                }
+                js("window.__steanSR.e('" + n + "');window.__steanSR.end();");
+            }
+        });
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang == null || lang.isEmpty() ? "en-US" : lang);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, act.getPackageName());
+        sr.startListening(i);
+    }
+}

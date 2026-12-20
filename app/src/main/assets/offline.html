@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#05070d;color:#d6e4ff;font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}
+.c{padding:24px;max-width:420px}h1{letter-spacing:6px;color:#58a6ff}button{display:block;width:100%;margin:10px 0;padding:14px;font-size:16px;border-radius:12px;border:1px solid #1b3a7a;background:#0d1f4a;color:#d6e4ff}p{color:#7f93b8}</style></head>
+<body><div class="c"><h1>STEAN</h1><p id="m">The Stean server is not running yet.</p>
+<button onclick="go()">Start Stean server</button><button onclick="retry()">Retry</button>
+<p>Needs Termux with allow-external-apps=true in ~/.termux/termux.properties.</p></div>
+<script>
+function retry(){fetch('http://localhost:8000/',{mode:'no-cors'}).then(function(){location.href='http://localhost:8000/';}).catch(function(){document.getElementById('m').textContent='Still not running.';});}
+function go(){document.getElementById('m').textContent='Starting...';if(window.SteanNative)SteanNative.startServer();var n=0,t=setInterval(function(){n++;fetch('http://localhost:8000/',{mode:'no-cors'}).then(function(){clearInterval(t);location.href='http://localhost:8000/';}).catch(function(){});if(n>30){clearInterval(t);document.getElementById('m').textContent='Could not start. Open Termux and run: bash ~/jarvis/start.sh';}},2000);}
+</script></body></html>

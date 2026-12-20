@@ -1,0 +1,205 @@
+package com.stean.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+import java.util.ArrayList;
+
+public class MainActivity extends Activity {
+    static final String HOME = "http://localhost:8000/";
+    static final String CLICK_MIC = "var m=document.getElementById('mic');if(m)m.click();";
+    WebView web;
+    ValueCallback<Uri[]> fileCb;
+    PermissionRequest pendingPerm;
+    GeolocationPermissions.Callback pendingGeo;
+    String pendingGeoOrigin;
+    boolean loaded = false;
+    boolean listenPending = false;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(0xFF05070D);
+        getWindow().setNavigationBarColor(0xFF05070D);
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+        }
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF05070D);
+        web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setGeolocationEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        web.addJavascriptInterface(new SteanBridge(this, web), "SteanNative");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                String host = u.getHost();
+                String sch = u.getScheme();
+                if ("file".equals(sch) || "about".equals(sch) || "blob".equals(sch) || "data".equals(sch)) return false;
+                if (host != null && (host.equals("localhost") || host.equals("127.0.0.1"))) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "No app can open that link", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame() && !"file".equals(r.getUrl().getScheme())) {
+                    loaded = false;
+                    v.loadUrl("file:///android_asset/offline.html");
+                }
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (url != null && url.startsWith("http")) {
+                    loaded = true;
+                    if (listenPending) {
+                        listenPending = false;
+                        v.postDelayed(() -> v.evaluateJavascript(CLICK_MIC, null), 700);
+                    }
+                }
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                runOnUiThread(() -> handlePerm(r));
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    cb.invoke(origin, true, false);
+                } else {
+                    pendingGeo = cb;
+                    pendingGeoOrigin = origin;
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 3);
+                }
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try {
+                    startActivityForResult(p.createIntent(), 9);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        web.loadUrl(HOME);
+        handleIntent(getIntent());
+    }
+
+    void handlePerm(PermissionRequest r) {
+        ArrayList<String> need = new ArrayList<>();
+        for (String res : r.getResources()) {
+            String p = androidPerm(res);
+            if (p != null && checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) need.add(p);
+        }
+        if (need.isEmpty()) {
+            r.grant(r.getResources());
+        } else {
+            pendingPerm = r;
+            requestPermissions(need.toArray(new String[0]), 4);
+        }
+    }
+
+    static String androidPerm(String res) {
+        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) return Manifest.permission.RECORD_AUDIO;
+        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) return Manifest.permission.CAMERA;
+        return null;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int rc, String[] perms, int[] res) {
+        if (pendingPerm != null) {
+            PermissionRequest r = pendingPerm;
+            pendingPerm = null;
+            ArrayList<String> ok = new ArrayList<>();
+            for (String x : r.getResources()) {
+                String p = androidPerm(x);
+                if (p == null || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) ok.add(x);
+            }
+            if (ok.isEmpty()) r.deny(); else r.grant(ok.toArray(new String[0]));
+        }
+        if (pendingGeo != null) {
+            pendingGeo.invoke(pendingGeoOrigin, checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED, false);
+            pendingGeo = null;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int code, Intent data) {
+        if (req == 9 && fileCb != null) {
+            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(code, data));
+            fileCb = null;
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        handleIntent(i);
+    }
+
+    void handleIntent(Intent i) {
+        if (i != null && i.getBooleanExtra("listen", false)) {
+            i.removeExtra("listen");
+            if (loaded) web.evaluateJavascript(CLICK_MIC, null); else listenPending = true;
+        }
+    }
+
+    void startTermuxServer() {
+        try {
+            if (checkSelfPermission("com.termux.permission.RUN_COMMAND") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"com.termux.permission.RUN_COMMAND"}, 2);
+                Toast.makeText(this, "Allow the Termux permission, then tap Start again", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Intent i = new Intent("com.termux.RUN_COMMAND");
+            i.setClassName("com.termux", "com.termux.app.RunCommandService");
+            i.putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash");
+            i.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{"/data/data/com.termux/files/home/jarvis/start.sh"});
+            i.putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home/jarvis");
+            i.putExtra("com.termux.RUN_COMMAND_BACKGROUND", true);
+            startService(i);
+            Toast.makeText(this, "Starting Stean server...", Toast.LENGTH_SHORT).show();
+        } catch (Throwable e) {
+            Toast.makeText(this, "Could not start Termux: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+}
