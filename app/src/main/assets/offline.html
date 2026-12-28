@@ -21,11 +21,17 @@ textarea,input{width:100%;background:#050b14;color:var(--text);border:1px solid 
 <main>
 <section class="hero"><h1>Welcome to your command center.</h1><div class="muted">A local-first control dashboard. Live integrations are not connected yet; this screen won't pretend tasks ran when they haven't.</div><div class="meter"><i></i></div><div class="muted">Foundation build · 32% project estimate</div></section>
 <section class="panel"><h2>Backend connection</h2><div class="muted" id="backend">Dashboard running locally. Backend disconnected.</div><div class="actions"><button class="primary" onclick="connectBackend()">Start &amp; connect backend</button></div></section>\n<section class="panel"><h2>Core systems</h2><div class="grid">
-<div class="tile"><strong>Caesar</strong><span>Strategy · planned integration</span></div>
-<div class="tile"><strong>Vegapunk</strong><span>Research · planned integration</span></div>
-<div class="tile"><strong>MUSE SPARK</strong><span>Reasoning · planned integration</span></div>
-<div class="tile"><strong>SENTINEL</strong><span>Approval gate · planned integration</span></div>
+<button class="tile" type="button" onclick="openModule('Caesar')"><strong>Caesar</strong><span>Strategy · open panel</span></button>
+<button class="tile" type="button" onclick="openModule('Vegapunk')"><strong>Vegapunk</strong><span>Research · open panel</span></button>
+<button class="tile" type="button" onclick="openModule('MUSE SPARK')"><strong>MUSE SPARK</strong><span>Reasoning · open panel</span></button>
+<button class="tile" type="button" onclick="openModule('SENTINEL')"><strong>SENTINEL</strong><span>Approval gate · open panel</span></button>
 </div></section>
+<section class="panel" id="modulePanel" hidden>
+<h2 id="moduleTitle">System panel</h2>
+<div class="muted" id="moduleDescription"></div>
+<div class="actions"><button type="button" onclick="closeModule()">Back to command center</button></div>
+<div class="response" id="moduleStatus">This module is a UI placeholder; no agent is connected or running.</div>
+</section>
 <section class="panel"><h2>Command console</h2><textarea id="cmd" placeholder="Enter a command or task idea…"></textarea><div class="actions"><button class="primary" onclick="submitCommand()">Queue local note</button><button onclick="clearCommand()">Clear</button><button onclick="voice()">Voice input</button></div><div id="out" class="response" aria-live="polite">Ready. Commands are stored only in this screen for now; no external action has been taken.</div></section>
 <section class="panel"><h2>Task queue</h2><div id="tasks" class="muted">No tasks queued.</div></section>
 <section class="panel"><h2>Safety & status</h2><div class="muted">External actions, publishing, messages, purchases, and destructive changes require explicit approval. Backend, persistent task storage, and connected-agent status are not yet implemented.</div></section>
@@ -33,6 +39,21 @@ textarea,input{width:100%;background:#050b14;color:var(--text);border:1px solid 
 </main>
 <script>
 const tasks=[];
+const moduleDescriptions={
+'Caesar':'Strategy and coordination: organize priorities, break approved goals into tasks, and report progress.',
+'Vegapunk':'Research and discovery: collect public information, compare ideas, and prepare findings for review.',
+'MUSE SPARK':'Shared reasoning and planning: help structure problems, evaluate options, and coordinate plans.',
+'SENTINEL':'Safety and approvals: review consequential actions and require explicit approval before execution.'
+};
+function openModule(name){
+ const panel=document.getElementById('modulePanel');
+ document.getElementById('moduleTitle').textContent=name;
+ document.getElementById('moduleDescription').textContent=moduleDescriptions[name]||'System information.';
+ document.getElementById('moduleStatus').textContent='Panel opened successfully. This is a navigation and information screen only; the live agent and integrations are not connected yet.';
+ panel.hidden=false;
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeModule(){document.getElementById('modulePanel').hidden=true;}
 function connectBackend(){const s=document.getElementById('backend');s.textContent='Requesting Termux server start…';if(window.SteanNative&&window.SteanNative.startServer)window.SteanNative.startServer();let n=0;const timer=setInterval(()=>{n++;fetch('http://localhost:8000/',{mode:'no-cors'}).then(()=>{clearInterval(timer);s.textContent='Server responded; opening connected assistant…';location.href='http://localhost:8000/';}).catch(()=>{});if(n>=15){clearInterval(timer);s.textContent='Server did not respond. The offline BMO dashboard remains available.';}},1500);}
 function submitCommand(){const v=document.getElementById('cmd').value.trim();if(!v){document.getElementById('out').textContent='Enter a task or note first.';return;}tasks.push(v);document.getElementById('tasks').textContent=tasks.map((t,i)=>(i+1)+'. '+t+' — saved in this page session (not executed)').join('\n');document.getElementById('out').textContent='Added to the local session queue. No external action was performed.';document.getElementById('cmd').value='';}
 function clearCommand(){document.getElementById('cmd').value='';document.getElementById('out').textContent='Console cleared.';}
