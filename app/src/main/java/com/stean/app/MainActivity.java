@@ -114,7 +114,8 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        // Launch the bundled BMO dashboard immediately; the local server is optional.\n        web.loadUrl("file:///android_asset/offline.html");
+        // Launch the bundled BMO dashboard immediately; the local server is optional.
+        web.loadUrl("file:///android_asset/offline.html");
         handleIntent(getIntent());
     }
 
