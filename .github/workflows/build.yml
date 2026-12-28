@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main]
+    branches: [main, bmo-command-center-foundation]
   workflow_dispatch:
 permissions:
   contents: write
