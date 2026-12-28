@@ -1,10 +1,40 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{margin:0;background:#05070d;color:#d6e4ff;font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}
-.c{padding:24px;max-width:420px}h1{letter-spacing:6px;color:#58a6ff}button{display:block;width:100%;margin:10px 0;padding:14px;font-size:16px;border-radius:12px;border:1px solid #1b3a7a;background:#0d1f4a;color:#d6e4ff}p{color:#7f93b8}</style></head>
-<body><div class="c"><h1>STEAN</h1><p id="m">The Stean server is not running yet.</p>
-<button onclick="go()">Start Stean server</button><button onclick="retry()">Retry</button>
-<p>Needs Termux with allow-external-apps=true in ~/.termux/termux.properties.</p></div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#05070d">
+<title>BMO | Command Center</title>
+<style>
+:root{color-scheme:dark;--bg:#05070d;--panel:#0b1220;--line:#1c2b43;--blue:#58a6ff;--mint:#63e6be;--text:#e5efff;--muted:#8fa4c4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#10203b 0,#05070d 58%);color:var(--text);font:15px system-ui,-apple-system,sans-serif;min-height:100vh}
+header{padding:22px 18px 14px;display:flex;align-items:center;justify-content:space-between} .brand{font-weight:900;letter-spacing:4px;font-size:25px;color:var(--blue)}.status{font-size:12px;color:var(--mint);border:1px solid #245448;padding:6px 10px;border-radius:20px}
+main{max-width:760px;margin:auto;padding:0 14px 32px}.hero,.panel{background:linear-gradient(145deg,#101b2d,#09101c);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:13px;box-shadow:0 8px 24px #0004}
+h1{font-size:23px;margin:0 0 8px}h2{font-size:14px;letter-spacing:1.5px;text-transform:uppercase;color:#a9c4e8;margin:0 0 13px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{border:1px solid #203550;background:#0a1423;border-radius:13px;padding:13px}.tile strong{display:block;margin-bottom:5px}.tile span{font-size:12px;color:var(--muted)}
+button{font:inherit;color:var(--text);background:#12233a;border:1px solid #31527a;border-radius:12px;padding:12px 14px;cursor:pointer}button.primary{background:#124275;border-color:#3979bb}button:active{transform:scale(.98)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+textarea,input{width:100%;background:#050b14;color:var(--text);border:1px solid #29405e;border-radius:12px;padding:12px;font:inherit}textarea{min-height:95px;resize:vertical}.response{white-space:pre-wrap;color:#c8d9f3;font-size:13px;margin-top:12px}.meter{height:7px;background:#17243a;border-radius:9px;overflow:hidden;margin:12px 0}.meter i{display:block;width:32%;height:100%;background:linear-gradient(90deg,var(--blue),var(--mint))}.footer{text-align:center;color:#60738f;font-size:11px;padding:10px}
+</style>
+</head>
+<body>
+<header><div class="brand">BMO</div><div class="status">● COMMAND CENTER</div></header>
+<main>
+<section class="hero"><h1>Welcome to your command center.</h1><div class="muted">A local-first control dashboard. Live integrations are not connected yet; this screen won't pretend tasks ran when they haven't.</div><div class="meter"><i></i></div><div class="muted">Foundation build · 32% project estimate</div></section>
+<section class="panel"><h2>Core systems</h2><div class="grid">
+<div class="tile"><strong>Caesar</strong><span>Strategy · planned integration</span></div>
+<div class="tile"><strong>Vegapunk</strong><span>Research · planned integration</span></div>
+<div class="tile"><strong>MUSE SPARK</strong><span>Reasoning · planned integration</span></div>
+<div class="tile"><strong>SENTINEL</strong><span>Approval gate · planned integration</span></div>
+</div></section>
+<section class="panel"><h2>Command console</h2><textarea id="cmd" placeholder="Enter a command or task idea…"></textarea><div class="actions"><button class="primary" onclick="submitCommand()">Queue local note</button><button onclick="clearCommand()">Clear</button><button onclick="voice()">Voice input</button></div><div id="out" class="response" aria-live="polite">Ready. Commands are stored only in this screen for now; no external action has been taken.</div></section>
+<section class="panel"><h2>Task queue</h2><div id="tasks" class="muted">No tasks queued.</div></section>
+<section class="panel"><h2>Safety & status</h2><div class="muted">External actions, publishing, messages, purchases, and destructive changes require explicit approval. Backend, persistent task storage, and connected-agent status are not yet implemented.</div></section>
+<div class="footer">BMO Android · Command Center foundation · offline UI</div>
+</main>
 <script>
-function retry(){fetch('http://localhost:8000/',{mode:'no-cors'}).then(function(){location.href='http://localhost:8000/';}).catch(function(){document.getElementById('m').textContent='Still not running.';});}
-function go(){document.getElementById('m').textContent='Starting...';if(window.SteanNative)SteanNative.startServer();var n=0,t=setInterval(function(){n++;fetch('http://localhost:8000/',{mode:'no-cors'}).then(function(){clearInterval(t);location.href='http://localhost:8000/';}).catch(function(){});if(n>30){clearInterval(t);document.getElementById('m').textContent='Could not start. Open Termux and run: bash ~/jarvis/start.sh';}},2000);}
-</script></body></html>
+const tasks=[];
+function submitCommand(){const v=document.getElementById('cmd').value.trim();if(!v){document.getElementById('out').textContent='Enter a task or note first.';return;}tasks.push(v);document.getElementById('tasks').textContent=tasks.map((t,i)=>(i+1)+'. '+t+' — saved in this page session (not executed)').join('\n');document.getElementById('out').textContent='Added to the local session queue. No external action was performed.';document.getElementById('cmd').value='';}
+function clearCommand(){document.getElementById('cmd').value='';document.getElementById('out').textContent='Console cleared.';}
+function voice(){if(window.SteanNative&&window.SteanNative.speechStart){window.SteanNative.speechStart('en-US');document.getElementById('out').textContent='Requested Android speech recognition. Results depend on native bridge support.';}else if('webkitSpeechRecognition'in window){const r=new webkitSpeechRecognition();r.lang='en-US';r.onresult=e=>document.getElementById('cmd').value=e.results[0][0].transcript;r.onerror=()=>document.getElementById('out').textContent='Voice recognition unavailable.';r.start();}else document.getElementById('out').textContent='Voice recognition is not available in this browser context.';}
+</script>
+</body></html>
