@@ -20,7 +20,7 @@ textarea,input{width:100%;background:#050b14;color:var(--text);border:1px solid 
 <header><div class="brand">BMO</div><div class="status">● COMMAND CENTER</div></header>
 <main>
 <section class="hero"><h1>Welcome to your command center.</h1><div class="muted">A local-first control dashboard. Live integrations are not connected yet; this screen won't pretend tasks ran when they haven't.</div><div class="meter"><i></i></div><div class="muted">Foundation build · 32% project estimate</div></section>
-<section class="panel"><h2>Core systems</h2><div class="grid">
+<section class="panel"><h2>Backend connection</h2><div class="muted" id="backend">Dashboard running locally. Backend disconnected.</div><div class="actions"><button class="primary" onclick="connectBackend()">Start &amp; connect backend</button></div></section>\n<section class="panel"><h2>Core systems</h2><div class="grid">
 <div class="tile"><strong>Caesar</strong><span>Strategy · planned integration</span></div>
 <div class="tile"><strong>Vegapunk</strong><span>Research · planned integration</span></div>
 <div class="tile"><strong>MUSE SPARK</strong><span>Reasoning · planned integration</span></div>
@@ -33,6 +33,7 @@ textarea,input{width:100%;background:#050b14;color:var(--text);border:1px solid 
 </main>
 <script>
 const tasks=[];
+function connectBackend(){const s=document.getElementById('backend');s.textContent='Requesting Termux server start…';if(window.SteanNative&&window.SteanNative.startServer)window.SteanNative.startServer();let n=0;const timer=setInterval(()=>{n++;fetch('http://localhost:8000/',{mode:'no-cors'}).then(()=>{clearInterval(timer);s.textContent='Server responded; opening connected assistant…';location.href='http://localhost:8000/';}).catch(()=>{});if(n>=15){clearInterval(timer);s.textContent='Server did not respond. The offline BMO dashboard remains available.';}},1500);}
 function submitCommand(){const v=document.getElementById('cmd').value.trim();if(!v){document.getElementById('out').textContent='Enter a task or note first.';return;}tasks.push(v);document.getElementById('tasks').textContent=tasks.map((t,i)=>(i+1)+'. '+t+' — saved in this page session (not executed)').join('\n');document.getElementById('out').textContent='Added to the local session queue. No external action was performed.';document.getElementById('cmd').value='';}
 function clearCommand(){document.getElementById('cmd').value='';document.getElementById('out').textContent='Console cleared.';}
 function voice(){if(window.SteanNative&&window.SteanNative.speechStart){window.SteanNative.speechStart('en-US');document.getElementById('out').textContent='Requested Android speech recognition. Results depend on native bridge support.';}else if('webkitSpeechRecognition'in window){const r=new webkitSpeechRecognition();r.lang='en-US';r.onresult=e=>document.getElementById('cmd').value=e.results[0][0].transcript;r.onerror=()=>document.getElementById('out').textContent='Voice recognition unavailable.';r.start();}else document.getElementById('out').textContent='Voice recognition is not available in this browser context.';}
