@@ -60,3 +60,8 @@ Optional feed configuration uses `BMO_RESEARCH_FEED_URLS`, containing newline-se
 - Reddit public community RSS: `https://www.reddit.com/r/COMMUNITY/.rss`
 
 Only those host/path patterns are accepted. At most eight configured feeds are read; redirects are disabled, requests time out, and each response is size-limited. This does not provide platform-wide search, comments ingestion, or fact-checking. Treat results as idea-discovery signals and independently verify factual claims before scripting. Tests mock feed responses and do not access external services.
+
+
+## Scheduled research workflow
+
+The repository workflow `.github/workflows/research-discovery.yml` runs every six hours or by manual dispatch. After a backend is deployed and the repository secrets `BMO_BACKEND_URL` and `BMO_AGENCY_API_TOKEN` are configured, it creates or reuses an idempotent Creator research record and attaches up to 30 discovered signals to that record. The workflow only discovers and records leads; it does not generate a script, verify facts, publish content, or connect a YouTube account. Without both secrets, it skips without making a network request.
