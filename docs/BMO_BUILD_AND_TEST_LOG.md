@@ -54,4 +54,6 @@ Never promote a result to a stronger verification level without evidence.
 - Required repository Actions secrets: `BMO_KEYSTORE_BASE64`, `BMO_KEYSTORE_PASSWORD`; alias is `bmo`.
 - A new stable development keystore was generated outside the public repository. Its setup bundle is supplied separately; never commit its contents.
 - Important transition: the currently installed APK was signed by a temporary key that was not retained. Once stable secrets are configured and a new build is made, one final uninstall/reinstall is necessary. Subsequent same-key updates should install over the existing app.
-- Verification: source/configuration diagnosis confirmed; stable-secret CI build and on-device update install are pending secret setup and device test.
+- CI validation: workflow run `52415639328` successfully compiled, signed, and verified the APK. The log confirmed that secrets were absent and the APK used a temporary `Android Debug` certificate (SHA-256 `a9d12bd74b6b6fb92401d99729f464ae0d761bb2ed2c87fff943cee46e792968`); this artifact is intentionally not for installation.
+- Safety improvement: the workflow was tightened to fail before APK creation unless both stable-signing secrets exist, preventing future accidental distribution of ephemeral-signed builds.
+- Verification: Gradle configuration and APK signing-verification step passed; stable-secret build and on-device update install remain pending secret setup and device test.
