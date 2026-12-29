@@ -154,3 +154,11 @@ Never promote a result to a stronger verification level without evidence.
 - Payment confirmation requires the API caller to affirm checking the official provider app/statement and provide an amount and transaction reference; this is an owner assertion, not independent Venmo/Cash App verification. QR/handles remain payment instructions only.
 - Added tests for underpayment, absent owner-side verification, premature delivery, valid confirmation/delivery, unknown prospects, and invalid amounts.
 - Verification: source committed; CI run triggered by branch push and must be checked. No Android UI wiring, payment-provider API, automated invoice delivery, or live money movement is implemented.
+
+## 2026-12-29 — 2D cartoon BMO world animation foundation
+
+- Commits: `a67b296c0c7fbefe0f33b3efd578be18694fc59d` (dashboard 2D cartoon style, house, idle wandering/turns), `2b360ce6fd8c81e84bd8608860ddf7276832af5c` (brighter cartoon background SVG), plus project knowledge documentation.
+- Changes: hid 3D mascot UI, added cartoon-styled BMO states and CSS turn/walk/talk/fidget animation, little house door/visit routine, and idle scenery interactions. Updated background art with brighter cartoon scenery.
+- Build verification: pending GitHub Actions workflow for this commit.
+- Device verification: pending; CSS character animation and house behavior need visual review on Android WebView.
+- Limitation: this is a 2D DOM/CSS animation prototype, not a professionally drawn frame-by-frame sprite animation; the turn is a stylized 3D CSS rotation with back-side panel.
