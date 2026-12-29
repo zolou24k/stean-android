@@ -42,7 +42,9 @@ def creator_readiness() -> dict:
     ]
     # These are deliberately false until their actual integrations and tests are shipped.
     implementation = [
-        {"id": "web_research", "label": "Scheduled web/UGC research with source tracking", "implemented": False},
+        {"id": "trend_signals", "label": "On-demand Google Trends US daily RSS signals", "implemented": True,
+         "limitations": "Ideation signal only; not multi-source UGC collection or fact verification."},
+        {"id": "web_research", "label": "Scheduled multi-source web/video/UGC research with fact verification", "implemented": False},
         {"id": "youtube_comments", "label": "YouTube comments and replies ingestion", "implemented": False},
         {"id": "youtube_analytics", "label": "YouTube analytics history and performance diagnosis", "implemented": False},
         {"id": "media_generation", "label": "End-to-end media generation and rendering orchestration", "implemented": False},
