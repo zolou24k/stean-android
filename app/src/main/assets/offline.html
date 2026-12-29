@@ -29,6 +29,28 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 @media(max-width:420px){header{padding:12px}.brand{font-size:22px}.status{font-size:9px;padding:6px 8px}.sky-world{min-height:370px}.sky-copy h1{font-size:18px}.bmo3d-controls button{font-size:8px;padding:4px 5px}.panel,.hero{padding:16px;border-radius:19px}.mobile-portal{font-size:9px}.grid,.responsive-grid{gap:8px}.tile{padding:12px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
+
+/* Living BMO: gentle floating, squash/stretch, expressive screen face and playful random idle moments */
+#skyWorld .mascot{transform-origin:50% 75%;animation:bmoLivingFloat 3.7s ease-in-out infinite;will-change:transform}
+#skyWorld .mascot:after{content:"";position:absolute;left:17%;right:17%;bottom:-13px;height:12px;border-radius:50%;background:#02132955;filter:blur(5px);animation:bmoShadow 3.7s ease-in-out infinite}
+#bmoFace{transition:transform .18s ease,color .18s ease;text-shadow:0 0 12px #42fff0;min-height:1em}
+#skyWorld .mascot.bmo-blink #bmoFace{transform:scaleY(.12)}
+#skyWorld .mascot.bmo-curious{animation:bmoCurious .85s ease-in-out 2}
+#skyWorld .mascot.bmo-excited{animation:bmoExcited .65s ease-in-out 3}
+#skyWorld .mascot.bmo-spin{animation:bmoSpin 1s cubic-bezier(.2,.8,.2,1)}
+#skyWorld .mascot.bmo-sleepy{animation:bmoSleepy 2.5s ease-in-out}
+#skyWorld .mascot.bmo-wave .buttons span:first-child{animation:bmoWave .4s ease-in-out 4;transform-origin:center}
+#skyWorld .mascot.bmo-sparkle{filter:drop-shadow(0 0 12px #ffe780)}
+@keyframes bmoLivingFloat{0%,100%{translate:0 0;rotate:-1deg;scale:1}25%{translate:0 -9px;rotate:1deg;scale:1.015}50%{translate:0 -15px;rotate:0deg;scale:1.025}75%{translate:0 -6px;rotate:-1.5deg;scale:1.01}}
+@keyframes bmoShadow{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(.72);opacity:.28}}
+@keyframes bmoCurious{0%,100%{rotate:0deg}35%{rotate:9deg;translate:8px -7px}70%{rotate:-8deg;translate:-5px -3px}}
+@keyframes bmoExcited{0%,100%{translate:0 0;scale:1}50%{translate:0 -22px;scale:1.08}}
+@keyframes bmoSpin{0%{rotate:0deg}45%{rotate:12deg;translate:0 -15px}100%{rotate:0deg;translate:0 0}}
+@keyframes bmoSleepy{0%,100%{filter:none}50%{filter:brightness(.82);translate:0 4px;rotate:3deg}}
+@keyframes bmoWave{50%{transform:translateY(-7px) rotate(-18deg);color:#ffe86a}}
+#skyWorld .mascot.bmo-tap-react{animation:bmoExcited .4s ease-in-out 2}
+@media(prefers-reduced-motion:reduce){#skyWorld .mascot,#skyWorld .mascot:after{animation:none!important;translate:0 0!important}}
+
 </style>
 </head>
 <body>
@@ -221,28 +243,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const hud=document.getElementById('world3dHUD');if(hud)hud.style.display='none';
 });
 </script>
-<style>
-/* Living BMO: gentle floating, squash/stretch, expressive screen face and playful random idle moments */
-#skyWorld .mascot{transform-origin:50% 75%;animation:bmoLivingFloat 3.7s ease-in-out infinite;will-change:transform}
-#skyWorld .mascot:after{content:"";position:absolute;left:17%;right:17%;bottom:-13px;height:12px;border-radius:50%;background:#02132955;filter:blur(5px);animation:bmoShadow 3.7s ease-in-out infinite}
-#bmoFace{transition:transform .18s ease,color .18s ease;text-shadow:0 0 12px #42fff0;min-height:1em}
-#skyWorld .mascot.bmo-blink #bmoFace{transform:scaleY(.12)}
-#skyWorld .mascot.bmo-curious{animation:bmoCurious .85s ease-in-out 2}
-#skyWorld .mascot.bmo-excited{animation:bmoExcited .65s ease-in-out 3}
-#skyWorld .mascot.bmo-spin{animation:bmoSpin 1s cubic-bezier(.2,.8,.2,1)}
-#skyWorld .mascot.bmo-sleepy{animation:bmoSleepy 2.5s ease-in-out}
-#skyWorld .mascot.bmo-wave .buttons span:first-child{animation:bmoWave .4s ease-in-out 4;transform-origin:center}
-#skyWorld .mascot.bmo-sparkle{filter:drop-shadow(0 0 12px #ffe780)}
-@keyframes bmoLivingFloat{0%,100%{translate:0 0;rotate:-1deg;scale:1}25%{translate:0 -9px;rotate:1deg;scale:1.015}50%{translate:0 -15px;rotate:0deg;scale:1.025}75%{translate:0 -6px;rotate:-1.5deg;scale:1.01}}
-@keyframes bmoShadow{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(.72);opacity:.28}}
-@keyframes bmoCurious{0%,100%{rotate:0deg}35%{rotate:9deg;translate:8px -7px}70%{rotate:-8deg;translate:-5px -3px}}
-@keyframes bmoExcited{0%,100%{translate:0 0;scale:1}50%{translate:0 -22px;scale:1.08}}
-@keyframes bmoSpin{0%{rotate:0deg}45%{rotate:12deg;translate:0 -15px}100%{rotate:0deg;translate:0 0}}
-@keyframes bmoSleepy{0%,100%{filter:none}50%{filter:brightness(.82);translate:0 4px;rotate:3deg}}
-@keyframes bmoWave{50%{transform:translateY(-7px) rotate(-18deg);color:#ffe86a}}
-#skyWorld .mascot.bmo-tap-react{animation:bmoExcited .4s ease-in-out 2}
-@media(prefers-reduced-motion:reduce){#skyWorld .mascot,#skyWorld .mascot:after{animation:none!important;translate:0 0!important}}
-</style>
+
 <script>
 (()=>{const faces=['⌣‿⌣','•‿•','^‿^','◕‿◕','⌒▽⌒','˘ᴗ˘','◠‿◠'];const messages=['BMO is happily floating around!','BMO spotted something interesting ✨','BMO is doing a tiny happy dance!','BMO is thinking… beep boop.','BMO says hello!','BMO is fidgeting with his cube.'];let busy=false;
 function act(){const m=document.getElementById('bmoMascot'),f=document.getElementById('bmoFace'),msg=document.getElementById('worldMessage');if(!m||document.hidden||busy)return;busy=true;const face=faces[Math.floor(Math.random()*faces.length)];if(f)f.textContent=face;const moves=['bmo-curious','bmo-excited','bmo-spin','bmo-sleepy','bmo-wave','bmo-sparkle'];const move=moves[Math.floor(Math.random()*moves.length)];m.classList.add(move);if(move==='bmo-wave')m.classList.add('bmo-wave');if(move==='bmo-sparkle')m.classList.add('bmo-sparkle');if(msg)msg.textContent=messages[Math.floor(Math.random()*messages.length)];if(move==='bmo-excited'||move==='bmo-wave'){m.classList.add('fidgeting');}
