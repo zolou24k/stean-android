@@ -62,13 +62,15 @@ required_ids = {
     "factoryCompany", "factoryGoal", "factoryType", "factoryData",
     "factoryPermissions", "factoryStatus", "backupData", "backupStatus",
     "gcNiche", "gcFormat", "gcAudience", "gcSeed", "gcDraft", "gcDraftStatus",
+    "bmoCreatorCharter", "gcReviewIdea", "gcCharterReview",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
     fail("missing feature hooks/markup IDs: " + ", ".join(missing))
 
 for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand",
-                "createFactoryBrief", "exportBmoBackup", "restoreBmoBackup"):
+                "createFactoryBrief", "exportBmoBackup", "restoreBmoBackup",
+                "gcReviewAgainstCharter", "gcClearCharterReview"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
