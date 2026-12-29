@@ -327,3 +327,25 @@ def test_creator_research_source_requires_existing_job_and_records_provenance():
     listed = client.get("/api/v1/creator/research/sources", params={"job_id": job["id"]})
     assert listed.status_code == 200
     assert len(listed.json()) == 1
+
+
+
+def test_creator_trends_endpoint_marks_results_as_unverified_signals(monkeypatch):
+    import app.main as main_module
+    monkeypatch.setattr(main_module.research_discovery, "discover_daily_trends", lambda **kwargs: [{
+        "title": "Example trend",
+        "source_url": "https://trends.google.com/trending/rss?geo=US",
+        "signal_type": "search_trend",
+        "interpretation": "Trend signal only.",
+    }])
+    response = client.get("/api/v1/creator/research/trends?limit=1")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["signal_only"] is True
+    assert data["fact_verified"] is False
+    assert data["items"][0]["title"] == "Example trend"
+
+
+def test_creator_trends_endpoint_rejects_out_of_range_limit():
+    response = client.get("/api/v1/creator/research/trends?limit=0")
+    assert response.status_code == 422
