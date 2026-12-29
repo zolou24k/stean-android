@@ -1,0 +1,42 @@
+name: BMO Scheduled Public Research Discovery
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bmo-scheduled-research
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate backend configuration
+        id: config
+        env:
+          BACKEND_URL: ${{ secrets.BMO_BACKEND_URL }}
+          API_TOKEN: ${{ secrets.BMO_AGENCY_API_TOKEN }}
+        run: |
+          if [ -z "$BACKEND_URL" ] || [ -z "$API_TOKEN" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping: configure BMO_BACKEND_URL and BMO_AGENCY_API_TOKEN repository secrets after deploying the backend."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Discover public research signals
+        if: steps.config.outputs.configured == 'true'
+        env:
+          BACKEND_URL: ${{ secrets.BMO_BACKEND_URL }}
+          API_TOKEN: ${{ secrets.BMO_AGENCY_API_TOKEN }}
+        run: |
+          BASE="${BACKEND_URL%/}"
+          curl --fail --silent --show-error --max-time 45 \
+            -H "X-BMO-API-Token: $API_TOKEN" \
+            "$BASE/api/v1/creator/research/discover?limit=30" \
+            -o research-discovery.json
+          python -c "import json; d=json.load(open('research-discovery.json')); print(json.dumps({'counts': d.get('counts', {}), 'configured_public_feeds': d.get('configured_public_feeds', 0), 'signal_only': d.get('signal_only'), 'fact_verified': d.get('fact_verified')}, indent=2))"
