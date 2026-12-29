@@ -75,7 +75,7 @@ def score_source(source: ResearchSource, now: datetime | None = None) -> dict:
 class ClaimCheckRequest(BaseModel):
     job_id: str = Field(min_length=1, max_length=36)
     claims: list[str] = Field(min_length=1, max_length=20)
-    minimum_independent_domains: int = Field(default=2, ge=2, le=5)
+    minimum_distinct_hosts: int = Field(default=2, ge=2, le=5)
 
 
 @router.get("/quality", dependencies=[Depends(require_token)])
@@ -105,9 +105,9 @@ def check_claim_support(payload: ClaimCheckRequest, db: Session = Depends(get_db
                                 "overlap_terms": sorted(overlap), "support_signal": round(ratio, 3),
                                 "quality_score": score_source(source)["quality_score"]})
         domains = sorted({item["domain"] for item in matches})
-        supported = len(domains) >= payload.minimum_independent_domains
-        results.append({"claim": claim, "matching_sources": matches, "independent_domain_count": len(domains),
-                        "status": "multiple_source_support_signal" if supported else "insufficient_independent_support",
+        supported = len(domains) >= payload.minimum_distinct_hosts
+        results.append({"claim": claim, "matching_sources": matches, "distinct_host_count": len(domains),
+                        "status": "multi_host_support_signal" if supported else "insufficient_independent_support",
                         "fact_verified": False,
                         "editor_note": "Lexical overlap and distinct domains are screening signals only; open sources, check primary evidence, dates, context, and conflicts before treating this claim as factual."})
     return {"job_id": payload.job_id, "claims": results, "fact_verified": False,
