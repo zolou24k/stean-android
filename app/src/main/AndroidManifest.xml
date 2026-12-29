@@ -13,7 +13,7 @@
     </queries>
     <application
         android:label="BMO"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/ic_bmo_launcher"
         android:usesCleartextTraffic="true"
         android:theme="@style/AppTheme">
         <activity
