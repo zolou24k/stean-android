@@ -1,0 +1,11 @@
+"""Starter capability catalog for BMO Hybrid Accelerator Brain.
+Metadata only: exact model card/license, runtime, device fit, size, and checksum must be verified before install.
+No model is downloaded automatically by this module.
+"""
+MODEL_CATALOG = [
+ {"id":"small-text-local","task_families":["chat","drafting","summarization","brand_naming","offline_assistant"],"source":"Hugging Face Hub","format":"GGUF or Android-supported runtime export","license_policy":"Allow only verified free/permissive licenses; inspect exact model card","device_policy":"Require device RAM/storage benchmark before install","install_state":"catalog_only","auto_download":False},
+ {"id":"code-reasoning-local","task_families":["coding","planning","structured_reasoning","tool_selection"],"source":"Hugging Face Hub","format":"GGUF or remote inference endpoint","license_policy":"Verify exact free license, restrictions, and attribution","device_policy":"Prefer hosted inference if local memory/thermal budget is insufficient","install_state":"catalog_only","auto_download":False},
+ {"id":"image-generation-local","task_families":["image_generation","concept_art","product_visuals","thumbnails"],"source":"Hugging Face Hub","format":"Android-compatible diffusion runtime or remote endpoint","license_policy":"Check model, VAE, LoRA, and related terms separately","device_policy":"Large download/high compute; manual install by default","install_state":"catalog_only","auto_download":False},
+ {"id":"speech-local","task_families":["speech_to_text","voice_transcription","captions"],"source":"Hugging Face Hub or official upstream","format":"Android-compatible quantized runtime","license_policy":"Verify exact model and package license","device_policy":"Choose small variant first; benchmark battery and latency","install_state":"catalog_only","auto_download":False},
+ {"id":"creative-specialist","task_families":["product_branding","logo_brief","marketing_copy","storyboard","video_script"],"source":"Local model or configured provider plugin","format":"Provider adapter","license_policy":"Check model license and provider terms separately","device_policy":"Route by capability, privacy, availability, and user cost ceiling","install_state":"provider_slot","auto_download":False}
+]
