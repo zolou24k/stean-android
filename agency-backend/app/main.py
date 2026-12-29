@@ -11,6 +11,7 @@ from .models import AgencyJob, AuditEvent, Prospect
 from .schemas import JobCreate, JobRead, ProspectCreate, ProspectRead
 from .creator import router as creator_router
 from .revenue import router as revenue_router
+from .model_catalog import MODEL_CATALOG
 
 API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
 ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo", "publish_demo", "prepare_outreach"}
@@ -77,6 +78,16 @@ def list_jobs(state: str | None = None, limit: int = Query(default=50, ge=1, le=
         stmt = stmt.where(AgencyJob.state == state)
     return list(db.scalars(stmt).all())
 
+
+
+
+@app.get("/api/v1/brain/catalog", dependencies=[Depends(require_token)])
+def list_brain_model_capabilities(task: str | None = None):
+    """Return starter task/model capability metadata; no model downloads are triggered."""
+    items = MODEL_CATALOG
+    if task:
+        items = [item for item in items if task in item["task_families"]]
+    return {"mode": "catalog_only", "auto_download_enabled": False, "items": items}
 
 app.include_router(creator_router)
 app.include_router(revenue_router)
