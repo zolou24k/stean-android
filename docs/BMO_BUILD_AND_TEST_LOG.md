@@ -134,3 +134,13 @@ Never promote a result to a stronger verification level without evidence.
 - Fixed existing backend missing HTTPException import surfaced by the CI test run.
 - Prior CI run #86: Android build/signing/release succeeded; backend tests failed (3 failures). Failure causes were missing import, missing long-form duration validator, and omitted response fields. Fix commits now pushed; new CI run not yet visible at time of log update.
 - Limitation: API gates are operational; no finished video generator, file playback UI, OAuth, comments/analytics connector, or publishing worker exists yet. An approved flag is not an upload.
+
+
+## 2026-12-29 — Whole-app autonomy, business revenue, payment, and BMO notification requirements
+
+- Expanded Creator Lab autonomy spec to cover all app modules: AI-led research/ideation, routine work-record completion, prospect/service discovery, local-first expansion, bounded execution, and fewer repetitive owner inputs.
+- Specified free-tier-first business service discovery and sample creation, existing Agency Builder pipeline reuse, bounded truthful outreach with opt-out handling, and explicit cost limits.
+- Added safe sale-to-payment-to-delivery workflow: written scope/price and acceptance, limited demo before final handoff, payment confirmation before releasing full deliverables, and a client/invoice ledger.
+- Clarified Venmo/Cash App QR is a payment instruction only, not transaction verification or live balance sync. Payment remains awaiting owner confirmation unless official provider integration is connected and tested.
+- BMO is specified as the unified owner-facing update/notification sender; specialist bots report to BMO rather than messaging independently.
+- Updated system map and autonomy specification. Documentation only: live autonomous business discovery, demo production, outreach, payment sync, ledger UI, and BMO notification routing still require implementation and end-to-end verification.
