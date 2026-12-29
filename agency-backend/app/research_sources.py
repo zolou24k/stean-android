@@ -17,6 +17,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from .auth import require_token
 from .db import Base, get_db
 from .models import AuditEvent
+from .creator import CreatorJob
 
 router = APIRouter(prefix="/api/v1/creator/research", tags=["creator-research"])
 
