@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -24,6 +25,7 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 public class SteanBridge {
     private final MainActivity act;
@@ -34,6 +36,22 @@ public class SteanBridge {
     SteanBridge(MainActivity a, WebView w) {
         act = a;
         web = w;
+    }
+
+    @JavascriptInterface
+    public String loadTaskQueue() {
+        return act.getSharedPreferences("bmo_local_data", 0).getString("task_queue_v1", "[]");
+    }
+
+    @JavascriptInterface
+    public boolean saveTaskQueue(String json) {
+        try {
+            JSONArray parsed = new JSONArray(json);
+            return act.getSharedPreferences("bmo_local_data", 0)
+                    .edit().putString("task_queue_v1", parsed.toString()).commit();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     @JavascriptInterface
