@@ -17,8 +17,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build debug APK with stable signing when configured
+        env:
+          BMO_KEYSTORE_BASE64: ${{ secrets.BMO_KEYSTORE_BASE64 }}
+          BMO_KEYSTORE_PASSWORD: ${{ secrets.BMO_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$BMO_KEYSTORE_BASE64" ] || [ -z "$BMO_KEYSTORE_PASSWORD" ]; then
+            echo "::warning::Stable signing secrets are missing. This APK will use a temporary runner debug key and cannot update-install over a differently signed build."
+          fi
+          gradle assembleDebug --no-daemon -PBMO_VERSION_CODE=${{ github.run_number }}
+      - name: Verify APK signature and report certificate
+        run: |
+          $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk stean.apk
       - uses: actions/upload-artifact@v4
