@@ -425,3 +425,46 @@ def test_research_quality_and_claim_support_are_explicitly_heuristic():
     assert result["fact_verified"] is False
     assert result["claims"][0]["status"] == "multi_host_support_signal"
     assert result["claims"][0]["fact_verified"] is False
+
+
+
+def test_research_page_fetch_stores_hashed_snapshot_and_claim_check_uses_page_text(monkeypatch):
+    import app.research_evidence as evidence_module
+    job = client.post("/api/v1/creator/jobs", json={"topic": "Research page retrieval test"}).json()
+    source = client.post("/api/v1/creator/research/sources", json={
+        "job_id": job["id"],
+        "source_url": "https://www.example.com/research",
+        "title": "Example source",
+        "source_type": "web",
+        "summary": "A short listing summary.",
+    }).json()
+
+    monkeypatch.setattr(evidence_module, "retrieve_page", lambda url: {
+        "title": "Independent climate report",
+        "extracted_text": "Independent climate report documents rising global temperatures and measured climate impacts across regions.",
+        "content_sha256": "a" * 64,
+        "content_type": "text/html",
+        "byte_length": 512,
+    })
+    fetched = client.post("/api/v1/creator/research/fetch-source", json={"source_id": source["id"]})
+    assert fetched.status_code == 200
+    assert fetched.json()["status"] == "retrieved_unverified"
+    assert fetched.json()["fact_verified"] is False
+    assert fetched.json()["content_sha256"] == "a" * 64
+
+    listed = client.get("/api/v1/creator/research/snapshots", params={"job_id": job["id"]})
+    assert listed.status_code == 200
+    assert listed.json()["items"][0]["source_id"] == source["id"]
+
+    checked = client.post("/api/v1/creator/research/claim-check", json={
+        "job_id": job["id"], "claims": ["rising global temperatures measured climate impacts"],
+        "minimum_distinct_hosts": 2,
+    })
+    assert checked.status_code == 200
+    assert checked.json()["fact_verified"] is False
+    assert checked.json()["claims"][0]["matching_sources"][0]["evidence_text_used"] == "page_snapshot"
+
+
+def test_research_page_fetch_rejects_unknown_source():
+    response = client.post("/api/v1/creator/research/fetch-source", json={"source_id": "missing-source"})
+    assert response.status_code == 404
