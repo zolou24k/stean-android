@@ -451,4 +451,35 @@ document.addEventListener('DOMContentLoaded',()=>{
  const canvas=document.getElementById('openWorld3D');if(canvas)canvas.style.display='none';
  const hud=document.getElementById('world3dHUD');if(hud)hud.style.display='none';
 });
-</script></body></html>
+</script>
+<style>
+/* Living BMO: gentle floating, squash/stretch, expressive screen face and playful random idle moments */
+#skyWorld .mascot{transform-origin:50% 75%;animation:bmoLivingFloat 3.7s ease-in-out infinite;will-change:transform}
+#skyWorld .mascot:after{content:"";position:absolute;left:17%;right:17%;bottom:-13px;height:12px;border-radius:50%;background:#02132955;filter:blur(5px);animation:bmoShadow 3.7s ease-in-out infinite}
+#bmoFace{transition:transform .18s ease,color .18s ease;text-shadow:0 0 12px #42fff0;min-height:1em}
+#skyWorld .mascot.bmo-blink #bmoFace{transform:scaleY(.12)}
+#skyWorld .mascot.bmo-curious{animation:bmoCurious .85s ease-in-out 2}
+#skyWorld .mascot.bmo-excited{animation:bmoExcited .65s ease-in-out 3}
+#skyWorld .mascot.bmo-spin{animation:bmoSpin 1s cubic-bezier(.2,.8,.2,1)}
+#skyWorld .mascot.bmo-sleepy{animation:bmoSleepy 2.5s ease-in-out}
+#skyWorld .mascot.bmo-wave .buttons span:first-child{animation:bmoWave .4s ease-in-out 4;transform-origin:center}
+#skyWorld .mascot.bmo-sparkle{filter:drop-shadow(0 0 12px #ffe780)}
+@keyframes bmoLivingFloat{0%,100%{translate:0 0;rotate:-1deg;scale:1}25%{translate:0 -9px;rotate:1deg;scale:1.015}50%{translate:0 -15px;rotate:0deg;scale:1.025}75%{translate:0 -6px;rotate:-1.5deg;scale:1.01}}
+@keyframes bmoShadow{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(.72);opacity:.28}}
+@keyframes bmoCurious{0%,100%{rotate:0deg}35%{rotate:9deg;translate:8px -7px}70%{rotate:-8deg;translate:-5px -3px}}
+@keyframes bmoExcited{0%,100%{translate:0 0;scale:1}50%{translate:0 -22px;scale:1.08}}
+@keyframes bmoSpin{0%{rotate:0deg}45%{rotate:12deg;translate:0 -15px}100%{rotate:0deg;translate:0 0}}
+@keyframes bmoSleepy{0%,100%{filter:none}50%{filter:brightness(.82);translate:0 4px;rotate:3deg}}
+@keyframes bmoWave{50%{transform:translateY(-7px) rotate(-18deg);color:#ffe86a}}
+#skyWorld .mascot.bmo-tap-react{animation:bmoExcited .4s ease-in-out 2}
+@media(prefers-reduced-motion:reduce){#skyWorld .mascot,#skyWorld .mascot:after{animation:none!important;translate:0 0!important}}
+</style>
+<script>
+(()=>{const faces=['⌣‿⌣','•‿•','^‿^','◕‿◕','⌒▽⌒','˘ᴗ˘','◠‿◠'];const messages=['BMO is happily floating around!','BMO spotted something interesting ✨','BMO is doing a tiny happy dance!','BMO is thinking… beep boop.','BMO says hello!','BMO is fidgeting with his cube.'];let busy=false;
+function act(){const m=document.getElementById('bmoMascot'),f=document.getElementById('bmoFace'),msg=document.getElementById('worldMessage');if(!m||document.hidden||busy)return;busy=true;const face=faces[Math.floor(Math.random()*faces.length)];if(f)f.textContent=face;const moves=['bmo-curious','bmo-excited','bmo-spin','bmo-sleepy','bmo-wave','bmo-sparkle'];const move=moves[Math.floor(Math.random()*moves.length)];m.classList.add(move);if(move==='bmo-wave')m.classList.add('bmo-wave');if(move==='bmo-sparkle')m.classList.add('bmo-sparkle');if(msg)msg.textContent=messages[Math.floor(Math.random()*messages.length)];if(move==='bmo-excited'||move==='bmo-wave'){m.classList.add('fidgeting');}
+setTimeout(()=>{m.classList.remove(move,'bmo-wave','bmo-sparkle','fidgeting');if(f)f.textContent='⌣‿⌣';busy=false;},move==='bmo-sleepy'?2600:1500);}
+function blink(){const m=document.getElementById('bmoMascot');if(!m||document.hidden)return;m.classList.add('bmo-blink');setTimeout(()=>m.classList.remove('bmo-blink'),160);}
+document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{setInterval(()=>{if(Math.random()<.72)act();else blink();},6500+Math.random()*3500);setInterval(blink,4200+Math.random()*4000);},2500);const m=document.getElementById('bmoMascot');if(m)m.addEventListener('click',()=>{m.classList.add('bmo-tap-react');setTimeout(()=>m.classList.remove('bmo-tap-react'),900);});});
+})();
+</script>
+</body></html>
