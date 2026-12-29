@@ -28,15 +28,34 @@ jobs:
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Discover public research signals
+      - name: Create research record
         if: steps.config.outputs.configured == 'true'
+        id: job
         env:
           BACKEND_URL: ${{ secrets.BMO_BACKEND_URL }}
           API_TOKEN: ${{ secrets.BMO_AGENCY_API_TOKEN }}
         run: |
           BASE="${BACKEND_URL%/}"
+          curl --fail --silent --show-error --max-time 30 \
+            -H "Authorization: Bearer $API_TOKEN" \
+            -H "Content-Type: application/json" \
+            -X POST \
+            -d "{\"topic\":\"Scheduled public creator trend discovery\",\"content_lane\":\"creator research\",\"format\":\"Short\",\"audience\":\"general audience\",\"target_duration_seconds\":60,\"idempotency_key\":\"scheduled-research-${GITHUB_RUN_ID}\"}" \
+            "$BASE/api/v1/creator/jobs" -o creator-job.json
+          JOB_ID="$(python -c "import json; print(json.load(open('creator-job.json'))['id'])")"
+          test -n "$JOB_ID"
+          echo "job_id=$JOB_ID" >> "$GITHUB_OUTPUT"
+          echo "Created/reused Creator research record: $JOB_ID"
+      - name: Discover and save public research signals
+        if: steps.config.outputs.configured == 'true'
+        env:
+          BACKEND_URL: ${{ secrets.BMO_BACKEND_URL }}
+          API_TOKEN: ${{ secrets.BMO_AGENCY_API_TOKEN }}
+          JOB_ID: ${{ steps.job.outputs.job_id }}
+        run: |
+          BASE="${BACKEND_URL%/}"
           curl --fail --silent --show-error --max-time 45 \
             -H "Authorization: Bearer $API_TOKEN" \
-            "$BASE/api/v1/creator/research/discover?limit=30" \
+            "$BASE/api/v1/creator/research/discover?limit=30&job_id=$JOB_ID" \
             -o research-discovery.json
-          python -c "import json; d=json.load(open('research-discovery.json')); print(json.dumps({'counts': d.get('counts', {}), 'configured_public_feeds': d.get('configured_public_feeds', 0), 'signal_only': d.get('signal_only'), 'fact_verified': d.get('fact_verified')}, indent=2))"
+          python -c "import json; d=json.load(open('research-discovery.json')); print(json.dumps({'job_id': d.get('job_id'), 'counts': d.get('counts', {}), 'recorded_to_job': d.get('recorded_to_job', 0), 'duplicates_skipped': d.get('duplicates_skipped', 0), 'configured_public_feeds': d.get('configured_public_feeds', 0), 'signal_only': d.get('signal_only'), 'fact_verified': d.get('fact_verified')}, indent=2))"
