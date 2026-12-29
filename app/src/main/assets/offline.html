@@ -39,6 +39,42 @@ h1{color:#53e6ff;text-shadow:0 0 15px #00bfff55}.panel h2{color:#4fe5ff}.tile{bo
 @keyframes cubeFidget{0%,100%{transform:rotate(-12deg) translateY(0)}50%{transform:rotate(9deg) translateY(-4px)}}
 @keyframes cubeSpin{0%{transform:rotate(-15deg)}50%{transform:rotate(190deg) scale(1.12)}100%{transform:rotate(345deg)}}
 @media(max-width:600px){.bmo-cube{width:31px;height:31px;right:-34px}.mascot.fidgeting .bmo-cube{right:-38px}}
+
+/* Mobile open-world redesign: immersive home, spatial portals, AI-reactive world */
+@media(max-width:600px){
+ body{background:#020713;min-height:100dvh;padding-bottom:92px}
+ header{position:absolute;top:0;left:0;right:0;background:linear-gradient(#020713bb,transparent);border:0;padding:14px 16px}
+ header .brand{font-size:22px;text-shadow:0 0 18px #28dfff}
+ main{padding:58px 10px 22px;max-width:100%}
+ .sky-world{height:calc(100dvh - 160px);min-height:440px;max-height:760px;margin:0 0 14px;border-radius:28px;overflow:hidden;border:1px solid #64eaff55;
+ background:radial-gradient(ellipse at 65% 24%,#8adfff 0,#4578e9 13%,transparent 37%),linear-gradient(180deg,#0d2e75 0%,#2869a7 48%,#53c9d2 72%,#143b66 100%);
+ box-shadow:0 0 45px #00bfff20,inset 0 0 45px #06173c}
+ .sky-world:after{content:"";position:absolute;bottom:-6%;left:-12%;width:130%;height:42%;border-radius:50% 50% 0 0;background:linear-gradient(145deg,#54e0b0,#147f78 48%,#073c59);box-shadow:0 -20px 50px #46ffc455;transform:rotate(-5deg);z-index:0}
+ .moon{width:68px;height:68px;top:13%;right:14%;background:radial-gradient(circle at 30% 25%,#fff,#a8f4ff 42%,#5f9cff 72%);box-shadow:0 0 55px #b5f8ff99}
+ .island{right:9%;top:33%;width:190px;height:82px;background:linear-gradient(#a2f8d5 0 12%,#367fc1 13%,#173e82 52%,#091d51 100%);filter:drop-shadow(0 18px 18px #00163e88);transform:rotate(-4deg);animation:float 6s ease-in-out infinite}
+ .island:after{content:"";position:absolute;top:-50px;left:68px;width:62px;height:57px;font-size:0;background:linear-gradient(90deg,#7cf2d0,#28a9b4);clip-path:polygon(20% 0,80% 0,100% 100%,0 100%);filter:drop-shadow(0 0 8px #8fffff)}
+ .mascot{position:absolute;width:112px;height:145px;left:17%;top:43%;margin:0;border-radius:26px 26px 20px 20px;border:3px solid #a1fff7;background:linear-gradient(145deg,#7ffff0 0%,#24d9c9 35%,#087a9c 100%);box-shadow:0 24px 35px #001c4566,0 0 35px #42f8ff88,inset -12px -9px 22px #034c7b77;transform:perspective(600px) rotateY(-15deg) rotateX(3deg);animation:bmoIdle 5s ease-in-out infinite}
+ .mascot:before{content:"";position:absolute;inset:8px;border-radius:18px;border:1px solid #d7fffc66;pointer-events:none}
+ .mascot .face{height:66px;margin:16px 10px 12px;border-radius:16px;background:linear-gradient(145deg,#06203a,#020d25);border:2px solid #3df0e1;color:#b8ffff;font-size:30px;box-shadow:inset 0 0 20px #20cfff33}
+ .mascot .buttons{font-size:23px;padding:0 10px}
+ .bmo-cube{right:-33px;bottom:9px;width:34px;height:34px;box-shadow:0 0 20px #7fffff}
+ .sky-copy{position:absolute;left:0;right:0;bottom:23%;margin:0;max-width:none;padding:0 20px;text-align:center;z-index:3}
+ .sky-copy h1{font-size:clamp(22px,7vw,32px);color:#f2ffff;text-shadow:0 3px 18px #03244c}
+ .sky-copy p{font-size:13px;color:#e0fbff;text-shadow:0 1px 8px #03244c}
+ .sky-meta{justify-content:center}.chip{background:#06234bc9;border-color:#a1efff66;color:#e0ffff;backdrop-filter:blur(10px)}
+ .mobile-portals{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0 18px}
+ .mobile-portal{border:1px solid #6cecff55;background:linear-gradient(145deg,#0c315dce,#07132de8);border-radius:16px;padding:11px 3px;text-align:center;color:#dfffff;box-shadow:0 5px 18px #00112d66;min-height:68px;font-size:11px}
+ .mobile-portal b{display:block;font-size:20px;margin-bottom:4px}
+ main.mobile-world-mode>.panel,main.mobile-world-mode>.hero{display:none}
+ main.mobile-world-mode>.sky-world{display:block}
+ main.mobile-world-mode>.active-room{display:block;animation:roomReveal .35s ease-out}
+ .room-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+ .room-heading button{padding:8px 12px}
+ .mobile-portals.hidden{display:none}
+ .quick-chat{background:linear-gradient(#06142beF,#020713f5);border-top:1px solid #54dfff77}
+ .chat-preview{max-width:100%;font-size:11px}
+}
+@keyframes roomReveal{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </head>
 <body>
@@ -46,6 +82,12 @@ h1{color:#53e6ff;text-shadow:0 0 15px #00bfff55}.panel h2{color:#4fe5ff}.tile{bo
 <div class="quick-chat"><div class="chat-preview" id="chatPreview"><strong>BMO is here.</strong> Chat interface ready; connect the AI backend for real assistant replies.</div><div class="chat-inner"><button type="button" title="React" onclick="bmoReact()">✦</button><input id="chatInput" placeholder="Talk to BMO…"><button class="primary" type="button" onclick="sendChat()">➤</button></div></div>
 <main>
 <section class="sky-world" id="skyWorld"><div class="moon"></div><div class="island"></div><div class="mascot" id="bmoMascot" onclick="bmoReact()" role="button" aria-label="BMO mascot"><div class="bmo-cube" id="bmoCube" aria-label="Colorful Rubik’s cube BMO is fidgeting with" title="BMO’s Rubik’s Cube"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="face" id="bmoFace">⌣‿⌣</div><div class="buttons"><span>✚</span><span>●</span><span>▲</span></div></div><div class="sky-copy"><h1>Welcome to BMO's World!</h1><p id="worldMessage">A little magic, a lot of imagination. Your AI command hub.</p><div class="sky-meta"><span class="chip" id="clockChip">Loading local time…</span><span class="chip" id="weatherChip">Weather: checking…</span><span class="chip" id="seasonChip">Season theme…</span></div></div></section>
+<nav class="mobile-portals" id="mobilePortals" aria-label="BMO world portals">
+<button class="mobile-portal" onclick="openMobileRoom('calendar')"><b>☀</b>World &amp; time</button>
+<button class="mobile-portal" onclick="openMobileRoom('systems')"><b>◇</b>AI systems</button>
+<button class="mobile-portal" onclick="openMobileRoom('console')"><b>⌘</b>Commands</button>
+<button class="mobile-portal" onclick="openMobileRoom('creator')"><b>✦</b>Creator lab</button>
+</nav>
 <section class="hero"><h1>Welcome to your command center.</h1><div class="muted">A local-first control dashboard. Live integrations are not connected yet; this screen won't pretend tasks ran when they haven't.</div><div class="meter"><i></i></div><div class="muted">Foundation build · 32% project estimate</div></section>
 <section class="hero"><h1>Adventure awaits.</h1><div class="muted">Your colorful command center, with BMO always nearby. Chat is pinned to the bottom on mobile and desktop.</div><div class="meter"><i></i></div><div class="muted">BMO foundation · UI interactions and live calendar active</div></section>
 <section class="panel"><h2>Calendar &amp; upcoming events</h2><div class="grid" id="eventCountdowns"><div class="tile"><strong>New Year's Eve</strong><span>Countdown loading…</span></div><div class="tile"><strong>New Year's Day</strong><span>Countdown loading…</span></div><div class="tile"><strong>Valentine's Day</strong><span>Countdown loading…</span></div></div></section>
@@ -148,5 +190,20 @@ loadTasks();
  function shuffleCube(){const m=document.getElementById('bmoMascot'),cube=document.getElementById('bmoCube');if(!m||!cube)return;const palette=palettes[Math.floor(Math.random()*palettes.length)];cube.classList.remove('variant-mini','variant-puzzle');if(Math.random()<.35)cube.classList.add('variant-mini');if(Math.random()<.18)cube.classList.add('variant-puzzle');cube.querySelectorAll('span').forEach(tile=>tile.style.background=palette[Math.floor(Math.random()*palette.length)]);m.classList.add('fidgeting');setTimeout(()=>m.classList.remove('fidgeting'),2100);setTimeout(shuffleCube,9000+Math.random()*12000);}
  document.addEventListener('DOMContentLoaded',()=>setTimeout(shuffleCube,5000+Math.random()*7000));
 })();
+</script>
+<script>
+/* Phone navigation treats panels as rooms/portals; desktop keeps its broad dashboard. */
+function openMobileRoom(room){
+ const main=document.querySelector('main');if(!main)return;
+ const map={calendar:['Calendar & upcoming events'],systems:['Core systems','Self-code change protection','Safety & status'],console:['Command console','Task queue','Project knowledge','Data backup & restore'],creator:['Company bot & agent factory','Creator & business roadmap']};
+ const all=[...main.querySelectorAll('.panel, .hero')];all.forEach(el=>{el.classList.remove('active-room');el.style.display='';});
+ const titles=map[room]||[];
+ all.forEach(el=>{const h=el.querySelector('h1,h2');if(h&&titles.some(t=>h.textContent.trim().includes(t))){el.classList.add('active-room');}});
+ const portals=document.getElementById('mobilePortals');if(portals)portals.classList.add('hidden');
+ main.classList.add('mobile-world-mode');
+ const active=main.querySelector('.active-room');if(active){const h=active.querySelector('h1,h2');if(h&&!active.querySelector('.room-heading')){const row=document.createElement('div');row.className='room-heading';const back=document.createElement('button');back.textContent='← World';back.onclick=returnToMobileWorld;const title=document.createElement('h2');title.textContent=h.textContent;title.style.margin='0';row.append(back,title);active.insertBefore(row,active.firstChild);}active.scrollIntoView({behavior:'smooth',block:'start'});}
+}
+function returnToMobileWorld(){const main=document.querySelector('main');main.classList.add('mobile-world-mode');main.querySelectorAll('.active-room').forEach(el=>el.classList.remove('active-room'));const p=document.getElementById('mobilePortals');if(p)p.classList.remove('hidden');document.getElementById('skyWorld').scrollIntoView({behavior:'smooth',block:'start'});}
+document.addEventListener('DOMContentLoaded',()=>{if(innerWidth<=600){document.querySelector('main').classList.add('mobile-world-mode');}});
 </script>
 </body></html>
