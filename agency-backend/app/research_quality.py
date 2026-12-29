@@ -1,8 +1,5 @@
-"""Transparent heuristic source scoring and cross-source claim support checks.
-
-This module never fetches pages or declares facts true. It assesses provenance metadata
-and lexical support across separately hosted sources, then leaves final verification
-to a human/editor or a future reviewed fact-checking provider.
+"""Heuristic source scoring and claim-support screening; never declares facts true.
+Retrieved page text is treated as untrusted evidence and requires human/editor review.
 """
 import re
 from datetime import datetime, timezone
