@@ -1,0 +1,83 @@
+import hmac
+import os
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .db import Base, engine, get_db
+from .models import AgencyJob, AuditEvent, Prospect
+from .schemas import JobCreate, JobRead, ProspectCreate, ProspectRead
+
+API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
+ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo", "publish_demo", "prepare_outreach"}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+app = FastAPI(title="BMO Agency Backend", version="0.1.0", description="Initial API and durable records; provider actions are not connected.", lifespan=lifespan)
+
+
+def require_token(authorization: str | None = Header(default=None)) -> None:
+    if not API_TOKEN:
+        raise HTTPException(status_code=503, detail="Backend API token is not configured. Set BMO_AGENCY_API_TOKEN.")
+    supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
+    if not hmac.compare_digest(supplied, API_TOKEN):
+        raise HTTPException(status_code=401, detail="Valid bearer token required.")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "bmo-agency-backend", "version": app.version, "integrations": "mock/not configured"}
+
+
+@app.post("/api/v1/prospects", response_model=ProspectRead, status_code=201, dependencies=[Depends(require_token)])
+def create_prospect(payload: ProspectCreate, db: Session = Depends(get_db)):
+    name_key = payload.business_name.casefold().strip()
+    existing = db.scalars(select(Prospect).where(Prospect.business_name.ilike(name_key))).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="A prospect with this normalized business name already exists; review/update the existing record.")
+    prospect = Prospect(**payload.model_dump(mode="json"))
+    db.add(prospect)
+    db.add(AuditEvent(action="prospect.created", target_id=prospect.id, details="Prospect record created via authenticated API."))
+    db.commit()
+    db.refresh(prospect)
+    return prospect
+
+
+@app.get("/api/v1/prospects", response_model=list[ProspectRead], dependencies=[Depends(require_token)])
+def list_prospects(stage: str | None = None, limit: int = Query(default=50, ge=1, le=200), db: Session = Depends(get_db)):
+    stmt = select(Prospect).order_by(Prospect.created_at.desc()).limit(limit)
+    if stage:
+        stmt = stmt.where(Prospect.stage == stage)
+    return list(db.scalars(stmt).all())
+
+
+@app.post("/api/v1/jobs", response_model=JobRead, status_code=202, dependencies=[Depends(require_token)])
+def enqueue_job(payload: JobCreate, db: Session = Depends(get_db)):
+    if payload.idempotency_key:
+        existing = db.scalars(select(AgencyJob).where(AgencyJob.idempotency_key == payload.idempotency_key)).first()
+        if existing:
+            return existing
+    if payload.entity_id and payload.job_type != "discover":
+        if db.get(Prospect, payload.entity_id) is None:
+            raise HTTPException(status_code=404, detail="Prospect not found for this job.")
+    job = AgencyJob(**payload.model_dump())
+    db.add(job)
+    db.add(AuditEvent(action="job.queued", target_id=job.id, details=f"Job type={job.job_type}; queued only, no worker/provider action executed."))
+    db.commit()
+    db.refresh(job)
+    return job
+
+
+@app.get("/api/v1/jobs", response_model=list[JobRead], dependencies=[Depends(require_token)])
+def list_jobs(state: str | None = None, limit: int = Query(default=50, ge=1, le=200), db: Session = Depends(get_db)):
+    stmt = select(AgencyJob).order_by(AgencyJob.created_at.desc()).limit(limit)
+    if state:
+        stmt = stmt.where(AgencyJob.state == state)
+    return list(db.scalars(stmt).all())
