@@ -144,3 +144,13 @@ Never promote a result to a stronger verification level without evidence.
 - Clarified Venmo/Cash App QR is a payment instruction only, not transaction verification or live balance sync. Payment remains awaiting owner confirmation unless official provider integration is connected and tested.
 - BMO is specified as the unified owner-facing update/notification sender; specialist bots report to BMO rather than messaging independently.
 - Updated system map and autonomy specification. Documentation only: live autonomous business discovery, demo production, outreach, payment sync, ledger UI, and BMO notification routing still require implementation and end-to-end verification.
+
+
+## 2026-12-29 — Revenue ledger API foundation
+
+- Added authenticated `/api/v1/revenue/records` creation/listing plus issue, owner payment confirmation, and delivery-status endpoints in `agency-backend/app/revenue.py`.
+- Reuses the existing prospect and audit-event tables; no separate prospect or job queue added.
+- State sequence: `draft → awaiting_payment → payment_confirmed → delivered`. Invoice issue records owner intent but does not send a client message. Delivery is blocked until payment confirmation.
+- Payment confirmation requires the API caller to affirm checking the official provider app/statement and provide an amount and transaction reference; this is an owner assertion, not independent Venmo/Cash App verification. QR/handles remain payment instructions only.
+- Added tests for underpayment, absent owner-side verification, premature delivery, valid confirmation/delivery, unknown prospects, and invalid amounts.
+- Verification: source committed; CI run triggered by branch push and must be checked. No Android UI wiring, payment-provider API, automated invoice delivery, or live money movement is implemented.
