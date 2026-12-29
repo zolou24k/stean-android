@@ -77,3 +77,11 @@ Never promote a result to a stronger verification level without evidence.
 - Important: this backup currently covers task queue records only. It is manual export/import, not automatic cloud backup, and does not include future provider/account data.
 - Verification: source change committed. Workflow run not yet found; APK build, signature verification, artifact retrieval, and device test pending.
 - No real platform, supplier, payment, or business outreach connections were made.
+
+
+## 2026-12-28 — Immersive open-world mobile UI foundation
+- Commit: `2a1c04846f276271b01de5c92eb7c8721c73f7e8`
+- Change: added a mobile-first immersive world scene with layered sky/island/foreground depth, a larger dimensional BMO mascot, glowing weather/time chips, and four portal-style navigation destinations. On narrow screens the dashboard panels are hidden from the home view and opened as rooms; desktop retains the broad dashboard layout.
+- AI screen interaction: portal navigation and existing mascot reaction hooks are wired in UI; chat remains an offline placeholder and does not yet have a real AI model/backend to control the world.
+- Verification: source committed; workflow run, APK artifact, Android device rendering, and touch/navigation tests pending.
+- Limitation: this is CSS-driven layered 2.5D scenery, not a full real-time 3D engine/open-world game. Desktop expansion is responsive dashboard layout, not yet a synchronized cross-device world engine.
