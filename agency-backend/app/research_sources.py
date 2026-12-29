@@ -89,6 +89,8 @@ class ResearchSourceRead(BaseModel):
 
 @router.post("/sources", response_model=ResearchSourceRead, status_code=201, dependencies=[Depends(require_token)])
 def record_research_source(payload: ResearchSourceCreate, db: Session = Depends(get_db)):
+    if db.get(CreatorJob, payload.job_id) is None:
+        raise HTTPException(status_code=404, detail="Creator job not found.")
     source = db.scalars(
         select(ResearchSource).where(
             ResearchSource.job_id == payload.job_id,
