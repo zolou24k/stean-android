@@ -76,3 +76,37 @@ YouTube comes first. After the workflow is proven and the owner approves, BMO ma
 8. Series expansion/pause decisions with human-visible rationale.
 9. Cross-platform connectors only after YouTube reliability and explicit owner approval.
 10. Optional future likeness/face-reveal workflow only after separate safety/privacy review and explicit consent.
+
+
+## Whole-app autonomy requirement (applies beyond Creator Lab)
+
+The owner should not have to manually provide routine ideas, niche selections, business offer concepts, prospect criteria, research briefs, scripts, or next-step task descriptions. Across every module, AI agents should discover and research opportunities, draft plans and assets, fill internal work records from evidence, de-duplicate tasks, estimate effort/cost, and keep work moving within configured permissions. Manual inputs should primarily be account authorization, essential personal/business facts the AI cannot verify, and approvals for consequential actions.
+
+### Autonomous business opportunity and service discovery
+
+- Continuously research local businesses first, then widen the radius/region when the local prospect pool is exhausted or results justify expansion. Use lawful/public business sources and respect site/API terms, rate limits, opt-outs, and privacy.
+- Discover likely business needs and rank prospects using observable fit signals; do not fabricate business facts, contact details, or claims about a prospect's problems.
+- Independently brainstorm AI-deliverable services that have low/no marginal tool cost when possible: simple landing pages and website refresh demos, menu/service-page redesigns, social post packs, FAQ/knowledge-base drafts, product descriptions, local SEO audit summaries, appointment/lead-form prototypes, brand concept boards, short promotional video samples, and other suitable creative/administrative deliverables.
+- Build a free-tier-first cost plan for each offer. "Free to make" means no paid API, hosting, domain, stock asset, or subscription is silently consumed. Label provider limits and any required paid resources. Never purchase, subscribe, host publicly, or incur usage fees without owner authorization.
+- Create a small individualized sample/demo that clearly states it is a speculative sample, uses only permitted public information, avoids copying protected assets, and does not impersonate the business or expose customer data.
+- Track lead source, evidence, contact channel, qualification, demo link, outreach draft, sent status, reply, opt-out, follow-up limit, proposal, payment state, delivery, and support/maintenance obligation in the existing Agency Builder pipeline—no duplicate dashboard or queue.
+- Live cold outreach is gated by owner approval of campaign policy and sample message, and must be truthful, relevant, low-volume, non-deceptive, and include a simple opt-out where appropriate. Honor opt-outs immediately; no mass spam, repeated harassment, fake urgency, or misleading "AI made this specifically for you" claims. After a policy is approved, routine outreach can run within bounded limits and send BMO a daily/exception report; pause on complaints, bounces, or uncertainty.
+- BMO is the single owner-facing notifier and status narrator. Caesar may recommend strategy, Vegapunk supplies research/evidence, Agency Builder executes permitted prospect/demo/outreach stages, and SENTINEL checks risk/permissions. Specialist notifications should be summarized by BMO, not independently flood the owner.
+
+### Revenue, payment, and delivery safety
+
+- Keep an offer catalog with scope, turnaround estimate, revisions/limits, deliverables, free-vs-paid dependencies, and clear price; AI may recommend pricing but cannot promise unlimited work or unapproved expenses.
+- Before sending a final deliverable or starting paid work, provide a written scope/price and receive the business's acceptance. For custom work, use a staged preview: share a watermarked/limited demo or public-facing mockup, not the full editable source, credentials, private data, or complete high-value deliverable before payment/contract terms are clear.
+- Prefer payment before final source files/transfer, or a trusted platform's escrow/milestone system when available. Do not treat a screenshot, email, text, or buyer claim as payment evidence. Verify payment in the provider's own app/account or supported official API; never ask the buyer for their password, one-time code, or card details.
+- Venmo and Cash App QR codes/payment handles are owner-supplied setup data. Display the correct QR and exact amount/reference on an invoice; the buyer pays through their own app. QR display is not an integration and does not verify receipt. Until official supported APIs/webhooks or reconciled statements are connected, payment status must be manually confirmed by the owner in the provider app; the AI must label it "awaiting owner confirmation", not "paid".
+- Maintain an internal ledger of invoice ID, business/client, agreed amount/currency, payment method, expected/received/refunded amount, date, status, provider transaction reference supplied by owner, delivery status, and reconciliation note. Do not claim the ledger balance is a live Venmo/Cash App account balance without a verified account connection.
+- Owner should provide QR images/payment handles only through a secure settings screen; do not commit them to GitHub, embed them in APK assets, or post them publicly by default. Avoid storing unnecessary sensitive financial information.
+- Payment, contract acceptance, final delivery, public publishing, paid tool use, and account connection are consequential gates; require explicit owner confirmation until trusted integration and tested policy permit bounded automation. Keep invoices/records and follow applicable platform rules, tax/legal requirements, and guardian involvement for a minor-owned business/payment account.
+
+### BMO notification and owner control
+
+- BMO owns the unified notification channel (push/Android notification, app inbox, or configured messaging connector). Caesar and other specialists return events to BMO; they should not independently message the owner unless explicitly configured.
+- Send concise updates on milestones, strategy changes, new qualified leads, sample-ready items, business replies, payment awaiting confirmation, costs/limits, failures, and approval requests.
+- Provide pause/resume, daily work cap, outreach cap, cost ceiling (default zero unapproved spend), allowed services, and connected-account revocation.
+- On startup, BMO should inspect existing projects, queues, docs, credentials status, and capabilities, reuse existing systems, identify missing integrations, and autonomously prepare the next best tasks without duplicating modules.
+- "Autonomous" means self-directed work within permissions, not bypassing account security, owner approvals, provider limits, or legal/ethical boundaries.
