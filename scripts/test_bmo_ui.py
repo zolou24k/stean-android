@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Fast structural and JavaScript syntax checks for BMO's bundled WebView UI."""
+from html.parser import HTMLParser
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+HTML = ROOT / "app/src/main/assets/offline.html"
+
+class UIParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = []
+        self.inline_scripts = []
+        self.current_script = None
+        self.script_src = None
+        self.style_count = 0
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids.append(attrs["id"])
+        if tag == "style":
+            self.style_count += 1
+        if tag == "script":
+            self.current_script = []
+            self.script_src = attrs.get("src")
+
+    def handle_data(self, data):
+        if self.current_script is not None and not self.script_src:
+            self.current_script.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self.current_script is not None:
+            source = "".join(self.current_script).strip()
+            if source:
+                self.inline_scripts.append(source)
+            self.current_script = None
+            self.script_src = None
+
+def fail(message):
+    raise SystemExit("BMO UI CHECK FAILED: " + message)
+
+if not HTML.is_file():
+    fail("offline.html missing")
+source = HTML.read_text(encoding="utf-8")
+parser = UIParser()
+parser.feed(source)
+parser.close()
+
+duplicates = sorted({item for item in parser.ids if parser.ids.count(item) > 1})
+if duplicates:
+    fail("duplicate element IDs: " + ", ".join(duplicates))
+if parser.style_count != 1:
+    fail(f"expected one unified stylesheet, found {parser.style_count}")
+
+required_ids = {
+    "liveStatus", "chatPreview", "chatInput", "skyWorld", "openWorld3D",
+    "bmoMascot", "bmoCube", "bmo3dMount", "bmo3dCanvas", "mobilePortals",
+    "eventCountdowns", "backend", "cmd", "out", "tasks", "knowledgeSearch",
+    "factoryCompany", "factoryGoal", "factoryType", "factoryData",
+    "factoryPermissions", "factoryStatus", "backupData", "backupStatus",
+    "gcNiche", "gcFormat", "gcAudience", "gcSeed", "gcDraft", "gcDraftStatus",
+}
+missing = sorted(required_ids - set(parser.ids))
+if missing:
+    fail("missing feature hooks/markup IDs: " + ", ".join(missing))
+
+for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand",
+                "createFactoryBrief", "exportBmoBackup", "restoreBmoBackup"):
+    if feature not in source:
+        fail("missing existing feature handler: " + feature)
+
+if "prefers-reduced-motion:reduce" not in source.replace(" ", ""):
+    fail("reduced-motion accessibility CSS missing")
+if "#65d9d1" not in source.lower() or "#123b57" not in source.lower():
+    fail("BMO aqua/ocean palette missing")
+
+node = subprocess.run(["node", "--version"], capture_output=True, text=True)
+if node.returncode:
+    fail("Node.js is required in CI to syntax-check embedded JavaScript")
+for index, script in enumerate(parser.inline_scripts, start=1):
+    with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tmp:
+        tmp.write(script)
+        path = tmp.name
+    result = subprocess.run(["node", "--check", path], capture_output=True, text=True)
+    Path(path).unlink(missing_ok=True)
+    if result.returncode:
+        fail(f"inline script #{index} syntax error:\\n{result.stderr}")
+
+for relative in ("bmo-3d-companion.js", "bmo-knowledge.js"):
+    path = HTML.parent / relative
+    if not path.is_file():
+        fail("referenced local asset missing: " + relative)
+    result = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+    if result.returncode:
+        fail(relative + " syntax error:\\n" + result.stderr)
+
+print(f"BMO UI checks passed: {len(parser.ids)} unique IDs, {parser.style_count} stylesheet, "
+      f"{len(parser.inline_scripts)} inline scripts, required handlers/assets present.")
+print("JavaScript syntax checks passed for inline scripts, 3D companion, and knowledge bundle.")
