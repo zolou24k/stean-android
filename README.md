@@ -16,3 +16,5 @@ BMO Android command-center app (WebView shell + assistant role), built by GitHub
 - [BMO Video Pipeline Foundation](docs/BMO_VIDEO_PIPELINE_FOUNDATION.md) — audience research plan, idea scoring, 15–20 minute episodes, Shorts derivatives, storyboard/assets, render/QC/review, publishing gates, and analytics learning loop.
 
 - [BMO Creator AI Plan Provider](docs/BMO_CREATOR_AI_PLAN_PROVIDER.md) — server-side AI script/storyboard generation endpoint, secure provider environment setup, and honest remaining production gaps.
+
+- [BMO Hybrid Accelerator Brain](docs/BMO_HYBRID_ACCELERATOR_BRAIN.md) — task-specialized local/hosted model architecture, free-model/license discovery rules, plugin safety, and download policy.
