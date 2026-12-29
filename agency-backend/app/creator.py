@@ -129,10 +129,24 @@ def generate_creator_plan(job_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Creator job not found.")
     if job.owner_decision in {"approved", "rejected"} or job.publish_approved:
         raise HTTPException(status_code=409, detail="This job is locked after owner decision.")
+    # Attach a bounded, ranked research brief when sources exist. These remain leads,
+    # not verified facts; the plan prompt is instructed not to overstate their status.
+    from .research_sources import ResearchSource
+    from .research_quality import score_source
+    sources = list(db.scalars(select(ResearchSource).where(ResearchSource.job_id == job.id)).all())
+    ranked = sorted((score_source(source) for source in sources),
+                    key=lambda item: item["quality_score"], reverse=True)[:12]
+    by_id = {source.id: source for source in sources}
+    research_context = "\\n".join(
+        f"- {item['title']} | {item['source_url']} | type={item['source_type']} | "
+        f"heuristic_score={item['quality_score']} | summary={by_id[item['source_id']].summary[:500]}"
+        for item in ranked
+    )
     try:
         plan = provider.generate_plan(
             topic=job.topic, content_lane=job.content_lane, video_format=job.format,
             audience=job.audience, duration_seconds=job.target_duration_seconds,
+            research_context=research_context,
         )
     except provider.ProviderNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc))
@@ -147,7 +161,7 @@ def generate_creator_plan(job_id: str, db: Session = Depends(get_db)):
     job.owner_decision = "pending"
     job.publish_approved = False
     db.add(AuditEvent(action="creator.plan.generated", target_id=job.id,
-                      details="AI-generated script/storyboard draft saved; source research, media creation, rendering, and upload not performed."))
+                      details=f"AI-generated script/storyboard draft saved with {len(ranked)} ranked research leads; leads are unverified. Media creation, rendering, and upload not performed."))
     db.commit()
     db.refresh(job)
     return job
