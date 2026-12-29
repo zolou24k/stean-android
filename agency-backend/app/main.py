@@ -103,5 +103,12 @@ def discover_brain_models(task: str = "text-generation", query: str = "", limit:
         raise HTTPException(status_code=502, detail=str(exc))
     return {"mode": "live_discovery_only", "download_enabled": False, "items": items}
 
+
+@app.get("/api/v1/providers/status", dependencies=[Depends(require_token)])
+def provider_setup_status():
+    """Show configured provider key presence only; never return secret values."""
+    from .provider_profiles import provider_status
+    return provider_status()
+
 app.include_router(creator_router)
 app.include_router(revenue_router)
