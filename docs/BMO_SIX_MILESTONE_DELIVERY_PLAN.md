@@ -10,7 +10,9 @@ workflow is live.
 - Existing: research-source provenance ledger; HTTPS/public-host validation; duplicate prevention; authenticated routes.
 - Added in this milestone: bounded Google Trends US daily RSS adapter plus optional configured public YouTube channel RSS and Reddit community RSS feeds. The authenticated `/api/v1/creator/research/discover` endpoint can attach discovered URLs and metadata to a Creator job's provenance ledger, skips duplicates, and records an audit event.
 - Feed setup: set `BMO_RESEARCH_FEED_URLS` to newline-separated HTTPS feed URLs. Only YouTube channel feeds (`youtube.com/feeds/videos.xml?channel_id=...`) and Reddit community feeds (`reddit.com/r/<community>/.rss`) are accepted; maximum eight feeds, bounded response sizes, timeouts, and redirects disabled.
-- Still required: scheduled multi-source search, platform-wide public video discovery, UGC sampling beyond configured feeds, source-quality scoring, independent fact cross-checks, freshness windows, richer creator/video metadata, and provider quota/terms validation. Signals are not factual evidence.
+- Added: heuristic source-quality ranking, a claim-support screening endpoint that checks lexical overlap across distinct source hosts, and ranked research leads passed into script/storyboard generation. Every score and claim result is explicitly marked heuristic/unverified; it is not fact verification.
+- Added: a GitHub Actions research workflow scheduled every six hours. It remains safely skipped until repository secrets `BMO_BACKEND_URL` and `BMO_AGENCY_API_TOKEN` are configured and the backend is deployed.
+- Still required: platform-wide public video discovery, broader UGC sampling, real page retrieval and primary-source comparison, semantic contradiction detection, freshness policies, richer creator/video metadata, and provider quota/terms validation. Signals are not factual evidence.
 - Not included: scraping private content, bypassing access controls, or treating popularity as truth.
 
 ## 2. Content production
