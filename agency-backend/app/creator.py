@@ -137,7 +137,7 @@ def generate_creator_plan(job_id: str, db: Session = Depends(get_db)):
     ranked = sorted((score_source(source) for source in sources),
                     key=lambda item: item["quality_score"], reverse=True)[:12]
     by_id = {source.id: source for source in sources}
-    research_context = "\\n".join(
+    research_context = "\n".join(
         f"- {item['title']} | {item['source_url']} | type={item['source_type']} | "
         f"heuristic_score={item['quality_score']} | summary={by_id[item['source_id']].summary[:500]}"
         for item in ranked
