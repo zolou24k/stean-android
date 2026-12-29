@@ -75,3 +75,15 @@ def test_public_feed_size_limit_is_enforced(monkeypatch):
     monkeypatch.setattr(research_discovery.httpx, "get", lambda *a, **k: Oversized())
     with pytest.raises(research_discovery.ResearchDiscoveryFailure):
         research_discovery.discover_public_feed_items()
+
+
+def test_public_feed_items_reject_lookalike_external_hosts(monkeypatch):
+    import os
+    atom = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Lookalike</title><link href="https://notyoutube.com/watch?v=abc"/></entry></feed>"""
+    class Response:
+        content = atom
+        def raise_for_status(self):
+            return None
+    monkeypatch.setenv("BMO_RESEARCH_FEED_URLS", "https://www.youtube.com/feeds/videos.xml?channel_id=UC123")
+    monkeypatch.setattr(research_discovery.httpx, "get", lambda *a, **k: Response())
+    assert research_discovery.discover_public_feed_items() == []
