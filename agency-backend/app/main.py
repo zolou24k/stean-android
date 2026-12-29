@@ -12,6 +12,7 @@ from .schemas import JobCreate, JobRead, ProspectCreate, ProspectRead
 from .creator import router as creator_router
 from .revenue import router as revenue_router
 from .model_catalog import MODEL_CATALOG
+from . import model_discovery
 
 API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
 ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo", "publish_demo", "prepare_outreach"}
@@ -88,6 +89,19 @@ def list_brain_model_capabilities(task: str | None = None):
     if task:
         items = [item for item in items if task in item["task_families"]]
     return {"mode": "catalog_only", "auto_download_enabled": False, "items": items}
+
+
+
+@app.get("/api/v1/brain/discover", dependencies=[Depends(require_token)])
+def discover_brain_models(task: str = "text-generation", query: str = "", limit: int = Query(default=20, ge=1, le=30)):
+    """Query public Hugging Face model metadata; discovery never downloads or installs."""
+    try:
+        items = model_discovery.discover_models(task=task, query=query, limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except model_discovery.DiscoveryFailure as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    return {"mode": "live_discovery_only", "download_enabled": False, "items": items}
 
 app.include_router(creator_router)
 app.include_router(revenue_router)
