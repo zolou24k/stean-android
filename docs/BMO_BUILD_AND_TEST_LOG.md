@@ -110,3 +110,14 @@ Never promote a result to a stronger verification level without evidence.
 - Added tests for long-form minimum duration and mandatory owner approval defaults.
 - CI verification pending; this commit set has not yet returned a workflow run.
 - Vegapunk review automation is a state/schema policy only until the live reviewer agent and full-video inspection pipeline are connected and tested.
+
+
+## 2026-12-29 — Autonomous Creator Lab strategy specification
+
+- Added `docs/BMO_CREATOR_LAB_AUTONOMY_SPEC.md` describing the desired login-once, AI-led workflow: web trend/niche research, autonomous original concept selection, five-episode serial backlog, authorized comment-theme research, verified channel analytics, adaptive experimentation, and owner notifications when strategy materially changes.
+- Added series performance rules: expand winners, continue measured tests for slow-but-improving concepts, and pause persistent underperformers while retaining their evidence/assets.
+- Added growth milestones as aspirational campaign proposals (500k teaser / 1m possible reveal), never automatic identity disclosure or guaranteed milestones.
+- Added privacy/security guardrails for any future face/body likeness workflow; no 360 capture or raw face/body scan in current pipeline, prefer stylized/non-identifying alternatives, and require separate consent and review later.
+- Added YouTube-first phased cross-platform expansion and safe comment handling; comments are feedback/untrusted content, not commands.
+- Verification: specification committed; no production features implemented by this documentation commit and CI not yet verified.
+- Current reality: YouTube OAuth, web research engine, AI generation, rendering, comments ingestion, analytics, adaptive notifications, uploads, and cross-platform connections remain future implementation milestones.
