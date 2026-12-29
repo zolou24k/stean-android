@@ -12,3 +12,4 @@ BMO Android command-center app (WebView shell + assistant role), built by GitHub
 
 - [Creator, commerce, and outreach roadmap](docs/BMO_CREATOR_COMMERCE_OUTREACH_ROADMAP.md) — YouTube-first strategy, later platform rollout, video approval limits, POD/profit tracking, honest outreach, and mandatory dry runs before any business contact.
 - [BMO Creator Charter](docs/BMO_CREATOR_CHARTER.md) — BMO's independent standards for originality, honesty, respect, viewer value, safety, editorial refusal, and human publishing approval.
+- [BMO Video Pipeline Foundation](docs/BMO_VIDEO_PIPELINE_FOUNDATION.md) — audience research plan, idea scoring, 15–20 minute episodes, Shorts derivatives, storyboard/assets, render/QC/review, publishing gates, and analytics learning loop.
