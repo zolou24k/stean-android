@@ -418,10 +418,10 @@ def test_research_quality_and_claim_support_are_explicitly_heuristic():
     checked = client.post("/api/v1/creator/research/claim-check", json={
         "job_id": job["id"],
         "claims": ["Climate change affects public health"],
-        "minimum_independent_domains": 2,
+        "minimum_distinct_hosts": 2,
     })
     assert checked.status_code == 200
     result = checked.json()
     assert result["fact_verified"] is False
-    assert result["claims"][0]["status"] == "multiple_source_support_signal"
+    assert result["claims"][0]["status"] == "multi_host_support_signal"
     assert result["claims"][0]["fact_verified"] is False
