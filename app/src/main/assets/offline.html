@@ -13,7 +13,7 @@ main{max-width:760px;margin:auto;padding:0 14px 32px}.hero,.panel{background:lin
 h1{font-size:23px;margin:0 0 8px}h2{font-size:14px;letter-spacing:1.5px;text-transform:uppercase;color:#a9c4e8;margin:0 0 13px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{border:1px solid #203550;background:#0a1423;border-radius:13px;padding:13px}.tile strong{display:block;margin-bottom:5px}.tile span{font-size:12px;color:var(--muted)}
 button{font:inherit;color:var(--text);background:#12233a;border:1px solid #31527a;border-radius:12px;padding:12px 14px;cursor:pointer}button.primary{background:#124275;border-color:#3979bb}button:active{transform:scale(.98)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-textarea,input{width:100%;background:#050b14;color:var(--text);border:1px solid #29405e;border-radius:12px;padding:12px;font:inherit}textarea{min-height:95px;resize:vertical}.response{white-space:pre-wrap;color:#c8d9f3;font-size:13px;margin-top:12px}.meter{height:7px;background:#17243a;border-radius:9px;overflow:hidden;margin:12px 0}.meter i{display:block;width:32%;height:100%;background:linear-gradient(90deg,var(--blue),var(--mint))}.footer{text-align:center;color:#60738f;font-size:11px;padding:10px}
+textarea,input{width:100%;background:#050b14;color:var(--text);border:1px solid #29405e;border-radius:12px;padding:12px;font:inherit}textarea{min-height:95px;resize:vertical}.response{white-space:pre-wrap;color:#c8d9f3;font-size:13px;margin-top:12px}.task{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #1c2b43}.task:last-child{border-bottom:0}.task-text{flex:1;min-width:0;overflow-wrap:anywhere}.task.done .task-text{text-decoration:line-through;color:#71839e}.task button{padding:7px 9px;font-size:12px}.meter{height:7px;background:#17243a;border-radius:9px;overflow:hidden;margin:12px 0}.meter i{display:block;width:32%;height:100%;background:linear-gradient(90deg,var(--blue),var(--mint))}.footer{text-align:center;color:#60738f;font-size:11px;padding:10px}
 </style>
 </head>
 <body>
@@ -33,12 +33,41 @@ textarea,input{width:100%;background:#050b14;color:var(--text);border:1px solid 
 <div class="response" id="moduleStatus">This module is a UI placeholder; no agent is connected or running.</div>
 </section>
 <section class="panel"><h2>Command console</h2><textarea id="cmd" placeholder="Enter a command or task idea…"></textarea><div class="actions"><button class="primary" onclick="submitCommand()">Queue local note</button><button onclick="clearCommand()">Clear</button><button onclick="voice()">Voice input</button></div><div id="out" class="response" aria-live="polite">Ready. Commands are stored only in this screen for now; no external action has been taken.</div></section>
-<section class="panel"><h2>Task queue</h2><div id="tasks" class="muted">No tasks queued.</div></section>
+<section class="panel"><h2>Task queue</h2><div id="queueStatus" class="muted">Loading saved tasks…</div><div id="tasks" class="muted">No tasks queued.</div></section>
 <section class="panel"><h2>Safety & status</h2><div class="muted">External actions, publishing, messages, purchases, and destructive changes require explicit approval. Backend, persistent task storage, and connected-agent status are not yet implemented.</div></section>
 <div class="footer">BMO Android · Command Center foundation · offline UI</div>
 </main>
 <script>
-const tasks=[];
+let tasks=[];
+const QUEUE_KEY='bmo.taskQueue.v1';
+function loadTasks(){
+ try{
+  if(window.SteanNative&&typeof window.SteanNative.loadTaskQueue==='function'){
+   const saved=window.SteanNative.loadTaskQueue();tasks=saved?JSON.parse(saved):[];
+  }else{tasks=JSON.parse(localStorage.getItem(QUEUE_KEY)||'[]');}
+  if(!Array.isArray(tasks))tasks=[];
+ }catch(e){tasks=[];document.getElementById('queueStatus').textContent='Saved queue could not be read; starting with an empty queue.';}
+ renderTasks();
+}
+function saveTasks(){
+ try{const data=JSON.stringify(tasks);
+  if(window.SteanNative&&typeof window.SteanNative.saveTaskQueue==='function')window.SteanNative.saveTaskQueue(data);
+  else localStorage.setItem(QUEUE_KEY,data);
+  document.getElementById('queueStatus').textContent=tasks.length+' task(s) saved on this device.';
+ }catch(e){document.getElementById('queueStatus').textContent='Could not save tasks: '+e.message;}
+}
+function renderTasks(){
+ const root=document.getElementById('tasks');root.textContent='';
+ if(!tasks.length){root.textContent='No tasks queued.';document.getElementById('queueStatus').textContent='Queue is empty. Tasks you add will be saved on this device.';return;}
+ tasks.forEach((task,index)=>{
+  const row=document.createElement('div');row.className='task'+(task.done?' done':'');
+  const label=document.createElement('div');label.className='task-text';label.textContent=(index+1)+'. '+task.text+' — '+(task.done?'completed':'queued; not executed');
+  const toggle=document.createElement('button');toggle.type='button';toggle.textContent=task.done?'Reopen':'Done';toggle.onclick=()=>{tasks[index].done=!tasks[index].done;saveTasks();renderTasks();};
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>{tasks.splice(index,1);saveTasks();renderTasks();};
+  row.append(label,toggle,remove);root.appendChild(row);
+ });
+ document.getElementById('queueStatus').textContent=tasks.length+' task(s) saved on this device.';
+}
 const moduleDescriptions={
 'Caesar':'Strategy and coordination: organize priorities, break approved goals into tasks, and report progress.',
 'Vegapunk':'Research and discovery: collect public information, compare ideas, and prepare findings for review.',
@@ -55,8 +84,9 @@ function openModule(name){
 }
 function closeModule(){document.getElementById('modulePanel').hidden=true;}
 function connectBackend(){const s=document.getElementById('backend');s.textContent='Requesting Termux server start…';if(window.SteanNative&&window.SteanNative.startServer)window.SteanNative.startServer();let n=0;const timer=setInterval(()=>{n++;fetch('http://localhost:8000/',{mode:'no-cors'}).then(()=>{clearInterval(timer);s.textContent='Server responded; opening connected assistant…';location.href='http://localhost:8000/';}).catch(()=>{});if(n>=15){clearInterval(timer);s.textContent='Server did not respond. The offline BMO dashboard remains available.';}},1500);}
-function submitCommand(){const v=document.getElementById('cmd').value.trim();if(!v){document.getElementById('out').textContent='Enter a task or note first.';return;}tasks.push(v);document.getElementById('tasks').textContent=tasks.map((t,i)=>(i+1)+'. '+t+' — saved in this page session (not executed)').join('\n');document.getElementById('out').textContent='Added to the local session queue. No external action was performed.';document.getElementById('cmd').value='';}
+function submitCommand(){const v=document.getElementById('cmd').value.trim();if(!v){document.getElementById('out').textContent='Enter a task or note first.';return;}tasks.push({text:v,done:false,createdAt:Date.now()});saveTasks();renderTasks();document.getElementById('out').textContent='Added to the on-device queue. Saved locally; not executed.';document.getElementById('cmd').value='';}
 function clearCommand(){document.getElementById('cmd').value='';document.getElementById('out').textContent='Console cleared.';}
 function voice(){if(window.SteanNative&&window.SteanNative.speechStart){window.SteanNative.speechStart('en-US');document.getElementById('out').textContent='Requested Android speech recognition. Results depend on native bridge support.';}else if('webkitSpeechRecognition'in window){const r=new webkitSpeechRecognition();r.lang='en-US';r.onresult=e=>document.getElementById('cmd').value=e.results[0][0].transcript;r.onerror=()=>document.getElementById('out').textContent='Voice recognition unavailable.';r.start();}else document.getElementById('out').textContent='Voice recognition is not available in this browser context.';}
+loadTasks();
 </script>
 </body></html>
