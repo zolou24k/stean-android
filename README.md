@@ -1,6 +1,5 @@
-# stean-android
-Stean Android app (WebView shell + assistant role), built by GitHub Actions
-
+# BMO Android
+BMO Android command-center app (WebView shell + assistant role), built by GitHub Actions. Launcher label and icon are branded BMO.
 
 ## Project memory and future capabilities
 
