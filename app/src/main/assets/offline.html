@@ -28,13 +28,24 @@ h1{color:#53e6ff;text-shadow:0 0 15px #00bfff55}.panel h2{color:#4fe5ff}.tile{bo
 @media(min-width:850px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.sky-world{min-height:260px}.mascot{width:110px;height:132px}.sky-copy{margin-top:-120px}}
 @media(max-width:600px){header{padding:11px 13px}.brand{font-size:24px}.sky-world{min-height:190px;padding:12px}.moon{width:55px;height:55px;right:9%;top:14px}.island{right:8%;top:74px;transform:scale(.8)}.mascot{width:76px;height:95px;margin:12px 0 0 4%}.mascot .face{height:40px;font-size:21px}.sky-copy{margin-top:-90px;margin-left:34%;max-width:64%}.sky-copy h1{font-size:20px}.sky-copy p{font-size:12px}.responsive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero,.panel{padding:14px}.quick-chat{padding-left:10px;padding-right:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* BMO's occasional Rubik's-cube fidget */
+.mascot{overflow:visible}
+.bmo-cube{position:absolute;right:-42px;bottom:3px;width:38px;height:38px;padding:3px;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border:2px solid #d9f7ff;border-radius:6px;background:#08142b;box-shadow:0 0 13px #25dfff99;transform:rotate(-12deg);z-index:5;animation:cubeFidget 2.8s ease-in-out infinite;}
+.bmo-cube span{border-radius:2px;background:#ff4b59;border:1px solid #06152b}
+.bmo-cube span:nth-child(2),.bmo-cube span:nth-child(4){background:#ffe34d}.bmo-cube span:nth-child(3),.bmo-cube span:nth-child(8){background:#38e6a4}.bmo-cube span:nth-child(5){background:#f8faff}.bmo-cube span:nth-child(6){background:#45bfff}.bmo-cube span:nth-child(7),.bmo-cube span:nth-child(9){background:#a76cff}
+.mascot.fidgeting .bmo-cube{animation:cubeSpin .65s ease-in-out 3;right:-48px;bottom:12px}
+.bmo-cube.variant-mini{width:29px;height:29px;right:-34px;bottom:0;gap:1px}.bmo-cube.variant-puzzle{border-radius:50%;clip-path:polygon(50% 0,100% 100%,0 100%);transform:rotate(18deg)}
+@keyframes cubeFidget{0%,100%{transform:rotate(-12deg) translateY(0)}50%{transform:rotate(9deg) translateY(-4px)}}
+@keyframes cubeSpin{0%{transform:rotate(-15deg)}50%{transform:rotate(190deg) scale(1.12)}100%{transform:rotate(345deg)}}
+@media(max-width:600px){.bmo-cube{width:31px;height:31px;right:-34px}.mascot.fidgeting .bmo-cube{right:-38px}}
 </style>
 </head>
 <body>
 <header><div class="brand">BMO <small style="font-size:10px;letter-spacing:1px;color:#a4dfff">AI · ASSIST · EXPLORE</small></div><div class="status" id="liveStatus">● COMMAND HUB</div></header>
 <div class="quick-chat"><div class="chat-preview" id="chatPreview"><strong>BMO is here.</strong> Chat interface ready; connect the AI backend for real assistant replies.</div><div class="chat-inner"><button type="button" title="React" onclick="bmoReact()">✦</button><input id="chatInput" placeholder="Talk to BMO…"><button class="primary" type="button" onclick="sendChat()">➤</button></div></div>
 <main>
-<section class="sky-world" id="skyWorld"><div class="moon"></div><div class="island"></div><div class="mascot" id="bmoMascot" onclick="bmoReact()" role="button" aria-label="BMO mascot"><div class="face" id="bmoFace">⌣‿⌣</div><div class="buttons"><span>✚</span><span>●</span><span>▲</span></div></div><div class="sky-copy"><h1>Welcome to BMO's World!</h1><p id="worldMessage">A little magic, a lot of imagination. Your AI command hub.</p><div class="sky-meta"><span class="chip" id="clockChip">Loading local time…</span><span class="chip" id="weatherChip">Weather: checking…</span><span class="chip" id="seasonChip">Season theme…</span></div></div></section>
+<section class="sky-world" id="skyWorld"><div class="moon"></div><div class="island"></div><div class="mascot" id="bmoMascot" onclick="bmoReact()" role="button" aria-label="BMO mascot"><div class="bmo-cube" id="bmoCube" aria-label="Colorful Rubik’s cube BMO is fidgeting with" title="BMO’s Rubik’s Cube"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="face" id="bmoFace">⌣‿⌣</div><div class="buttons"><span>✚</span><span>●</span><span>▲</span></div></div><div class="sky-copy"><h1>Welcome to BMO's World!</h1><p id="worldMessage">A little magic, a lot of imagination. Your AI command hub.</p><div class="sky-meta"><span class="chip" id="clockChip">Loading local time…</span><span class="chip" id="weatherChip">Weather: checking…</span><span class="chip" id="seasonChip">Season theme…</span></div></div></section>
 <section class="hero"><h1>Welcome to your command center.</h1><div class="muted">A local-first control dashboard. Live integrations are not connected yet; this screen won't pretend tasks ran when they haven't.</div><div class="meter"><i></i></div><div class="muted">Foundation build · 32% project estimate</div></section>
 <section class="hero"><h1>Adventure awaits.</h1><div class="muted">Your colorful command center, with BMO always nearby. Chat is pinned to the bottom on mobile and desktop.</div><div class="meter"><i></i></div><div class="muted">BMO foundation · UI interactions and live calendar active</div></section>
 <section class="panel"><h2>Calendar &amp; upcoming events</h2><div class="grid" id="eventCountdowns"><div class="tile"><strong>New Year's Eve</strong><span>Countdown loading…</span></div><div class="tile"><strong>New Year's Day</strong><span>Countdown loading…</span></div><div class="tile"><strong>Valentine's Day</strong><span>Countdown loading…</span></div></div></section>
@@ -123,5 +134,14 @@ function clearCommand(){document.getElementById('cmd').value='';document.getElem
 function voice(){if(window.SteanNative&&window.SteanNative.speechStart){window.SteanNative.speechStart('en-US');document.getElementById('out').textContent='Requested Android speech recognition. Results depend on native bridge support.';}else if('webkitSpeechRecognition'in window){const r=new webkitSpeechRecognition();r.lang='en-US';r.onresult=e=>document.getElementById('cmd').value=e.results[0][0].transcript;r.onerror=()=>document.getElementById('out').textContent='Voice recognition unavailable.';r.start();}else document.getElementById('out').textContent='Voice recognition is not available in this browser context.';}
 document.addEventListener('DOMContentLoaded',()=>{const k=document.getElementById('knowledgeSearch');if(k)k.addEventListener('input',()=>renderKnowledge(k.value));renderKnowledge('');});
 loadTasks();
+</script>
+
+<script>
+// BMO occasionally fidgets with different colorful twisty puzzles.
+(function(){
+ const palettes=[['#ff4b59','#ffe34d','#38e6a4','#f8faff','#45bfff','#a76cff'],['#ff8a32','#34d8ff','#f5f5f5','#8c62ff','#45e19b','#ffd447'],['#f03b9b','#32e5d0','#ffcf3f','#f7faff','#5b91ff','#ff773c']];
+ function shuffleCube(){const m=document.getElementById('bmoMascot'),cube=document.getElementById('bmoCube');if(!m||!cube)return;const palette=palettes[Math.floor(Math.random()*palettes.length)];cube.classList.remove('variant-mini','variant-puzzle');if(Math.random()<.35)cube.classList.add('variant-mini');if(Math.random()<.18)cube.classList.add('variant-puzzle');cube.querySelectorAll('span').forEach(tile=>tile.style.background=palette[Math.floor(Math.random()*palette.length)]);m.classList.add('fidgeting');setTimeout(()=>m.classList.remove('fidgeting'),2100);setTimeout(shuffleCube,9000+Math.random()*12000);}
+ document.addEventListener('DOMContentLoaded',()=>setTimeout(shuffleCube,5000+Math.random()*7000));
+})();
 </script>
 </body></html>
