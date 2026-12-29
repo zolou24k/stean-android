@@ -57,3 +57,13 @@ Never promote a result to a stronger verification level without evidence.
 - CI validation: workflow run `52415639328` successfully compiled, signed, and verified the APK. The log confirmed that secrets were absent and the APK used a temporary `Android Debug` certificate (SHA-256 `a9d12bd74b6b6fb92401d99729f464ae0d761bb2ed2c87fff943cee46e792968`); this artifact is intentionally not for installation.
 - Safety improvement: the workflow was tightened to fail before APK creation unless both stable-signing secrets exist, preventing future accidental distribution of ephemeral-signed builds.
 - Verification: Gradle configuration and APK signing-verification step passed; stable-secret build and on-device update install remain pending secret setup and device test.
+
+
+## 2026-12-28 — Mandatory self-code edit approval policy
+
+- Requirement added: every proposed BMO self-code modification must trigger a large, prominent on-screen approval popup describing affected files, proposed changes, reason, risks, and validation/rollback plan.
+- Authorization: only the user may approve the specific request. BMO and its agents cannot approve for the user. Reject, timeout, no response, or ambiguous input means no edit. A materially changed proposal requires fresh approval.
+- Completion report: after an approved edit, BMO must notify the user with changed files, a plain-language change summary, and test/build/rollback results.
+- UI update: added a Self-code change protection panel to app/src/main/assets/offline.html, clearly stating that self-editing remains locked and no self-edit engine is connected.
+- Verification: source change committed; build and device verification pending.
+- Important limitation: this is currently a documented policy and dashboard status notice, not an operational approval workflow. Enforcement must be implemented in a trusted native/backend layer before any self-edit capability is enabled.
