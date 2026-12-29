@@ -65,3 +65,11 @@ Only those host/path patterns are accepted. At most eight configured feeds are r
 ## Scheduled research workflow
 
 The repository workflow `.github/workflows/research-discovery.yml` runs every six hours or by manual dispatch. After a backend is deployed and the repository secrets `BMO_BACKEND_URL` and `BMO_AGENCY_API_TOKEN` are configured, it creates or reuses an idempotent Creator research record and attaches up to 30 discovered signals to that record. The workflow only discovers and records leads; it does not generate a script, verify facts, publish content, or connect a YouTube account. Without both secrets, it skips without making a network request.
+
+
+
+## Retrieved research evidence snapshots
+
+For a recorded source, call the authenticated `POST /api/v1/creator/research/fetch-source` endpoint with its `source_id`. The bounded reader accepts public HTTPS HTML pages only, resolves the hostname and rejects non-public IP answers, disables redirects and environment proxy inheritance, uses an eight-second timeout, and caps each response at 1 MB. It extracts readable text (up to 30,000 characters), stores a SHA-256 hash and retrieval timestamp, and exposes snapshot metadata through `GET /api/v1/creator/research/snapshots?job_id=...`.
+
+The claim-support screen now includes retrieved page text when available, while still grouping evidence by distinct hostname. It remains lexical/heuristic screening: page retrieval, hashes, source scores, and multi-host text overlap do not establish source authenticity, context, independence, or factual truth. Pages may contain misleading or adversarial content; treat extracted text as untrusted input. No browser execution, JavaScript, PDF parsing, redirect following, or automatic publication occurs. DNS is checked before retrieval, but this initial adapter is not a substitute for production-grade egress controls and network isolation. Existing deployments need a versioned database migration for the new snapshot table before rollout.
