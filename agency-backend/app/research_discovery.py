@@ -121,7 +121,9 @@ def discover_public_feed_items(limit: int = 30) -> list[dict]:
                 published = entry.findtext("pubDate") or ""
             parsed_link = urlsplit(link_url)
             expected = "youtube.com" if source_type == "video" else "reddit.com"
-            if not title or parsed_link.scheme != "https" or not (parsed_link.hostname or "").lower().endswith(expected):
+            link_host = (parsed_link.hostname or "").lower().rstrip(".")
+            valid_host = link_host == expected or link_host.endswith("." + expected)
+            if not title or parsed_link.scheme != "https" or not valid_host:
                 continue
             items.append({
                 "title": title[:500], "source_url": link_url[:2000],
