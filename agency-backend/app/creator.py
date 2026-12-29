@@ -12,7 +12,7 @@ from sqlalchemy import DateTime, String, Text, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base, get_db
-from .main import require_token
+from .auth import require_token
 from .models import AuditEvent
 
 router = APIRouter(prefix="/api/v1/creator", tags=["creator"])
