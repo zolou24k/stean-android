@@ -67,3 +67,13 @@ Never promote a result to a stronger verification level without evidence.
 - UI update: added a Self-code change protection panel to app/src/main/assets/offline.html, clearly stating that self-editing remains locked and no self-edit engine is connected.
 - Verification: source change committed; build and device verification pending.
 - Important limitation: this is currently a documented policy and dashboard status notice, not an operational approval workflow. Enforcement must be implemented in a trusted native/backend layer before any self-edit capability is enabled.
+
+
+## 2026-12-28 — Creator roadmap and manual queue backup UI
+
+- Commit: `256227eaca718317bca2cb4547595e75aa39eb7b`
+- Change: added a dashboard roadmap panel for YouTube-first creator operations, later TikTok/Instagram, future one-at-a-time daytime video review, six-item overnight approval cap (not live), POD cost/profit tracking (not live), and business outreach draft-only with three simulated pre-launch tests (not live sending).
+- Change: added manual queue backup export to JSON text and restore with format/version validation and explicit replacement confirmation. This protects the current local task queue if the user copies the backup outside the app before uninstalling.
+- Important: this backup currently covers task queue records only. It is manual export/import, not automatic cloud backup, and does not include future provider/account data.
+- Verification: source change committed. Workflow run not yet found; APK build, signature verification, artifact retrieval, and device test pending.
+- No real platform, supplier, payment, or business outreach connections were made.
