@@ -108,7 +108,9 @@ def check_claim_support(payload: ClaimCheckRequest, db: Session = Depends(get_db
             if ratio >= 0.25 and len(overlap) >= 2:
                 matches.append({"source_id": source.id, "domain": (urlsplit(source.source_url).hostname or "").lower(),
                                 "overlap_terms": sorted(overlap), "support_signal": round(ratio, 3),
-                                "quality_score": score_source(source)["quality_score"],\n                                "retrieved_snapshot_count": len(source_snapshots),\n                                "evidence_text_used": "page_snapshot" if source_snapshots else "recorded_metadata_only"})
+                                "quality_score": score_source(source)["quality_score"],
+                                "retrieved_snapshot_count": len(source_snapshots),
+                                "evidence_text_used": "page_snapshot" if source_snapshots else "recorded_metadata_only"})
         domains = sorted({item["domain"] for item in matches})
         supported = len(domains) >= payload.minimum_distinct_hosts
         results.append({"claim": claim, "matching_sources": matches, "distinct_host_count": len(domains),
