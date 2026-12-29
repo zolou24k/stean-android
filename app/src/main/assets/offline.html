@@ -105,6 +105,36 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 <div class="muted">Publishing rule: creator output stays in draft/review. No upload, schedule, comment reply, account change, or external action occurs from this offline panel. YouTube is the planned first platform; TikTok and Instagram remain later, separately approved phases.</div>
 </div>
 <div class="grid" style="margin-top:12px">
+<div class="panel" id="bmoVideoPipeline" style="margin-top:14px;background:linear-gradient(145deg,#123b57,#0c2437)">
+<h2>BMO Studio · AI Video Production Pipeline</h2>
+<div class="muted">End-to-end creator workflow foundation: research signals → original concept → verified script → storyboard → generated assets → edit/render → quality gate → owner review → publish-ready package → analytics learning loop. The panels below define the workflow and generate a structured production brief locally. Live AI research, media generation, rendering, analytics connections and publishing are not yet connected.</div>
+<div class="grid" style="margin-top:12px">
+<label class="tile"><strong>Studio format</strong><select id="bmoStudioFormat"><option value="long">Long episode · 15–20 minutes</option><option value="short">Short vertical · 20–60 seconds</option><option value="series">Long episode + 3–5 Shorts cutdowns</option></select></label>
+<label class="tile"><strong>Visual style</strong><select id="bmoStudioStyle"><option>UGC / creator-style gameplay and commentary</option><option>Original Roblox-inspired gameplay stories (use own/licensed assets)</option><option>Original 2D cartoon scenario / comedy</option><option>Original 3D animated scenario / adventure</option><option>Mixed documentary / explainer animation</option></select></label>
+<label class="tile"><strong>Series concept</strong><input id="bmoStudioSeries" value="Original funny story, challenge, or unexpected scenario"></label>
+<label class="tile"><strong>Audience signal to investigate</strong><select id="bmoStudioSignal"><option>Audience questions and recurring comments</option><option>Search interest and topic demand</option><option>Strong story premise / curiosity gap</option><option>Retention patterns from our own channel</option><option>Seasonal or timely subject with reliable sources</option></select></label>
+<label class="tile"><strong>Research mode</strong><select id="bmoStudioResearch"><option value="manual">Research plan only · no automatic web research</option><option value="source">Source-backed research packet · future connected AI</option><option value="audience">Audience/format analysis · future analytics connection</option></select></label>
+<label class="tile"><strong>Episode seed (optional)</strong><input id="bmoStudioSeed" placeholder="e.g. a funny game story, mystery, or cartoon scenario"></label>
+</div>
+<div class="actions"><button class="primary" type="button" onclick="bmoBuildVideoBrief()">Build structured video production brief</button><button type="button" onclick="bmoQueueVideoBrief()">Queue pipeline plan</button></div>
+<label style="display:block;margin-top:12px"><strong>Studio production brief</strong><textarea id="bmoStudioBrief" style="min-height:280px" placeholder="Build the video pipeline brief here."></textarea></label>
+<div class="response" id="bmoStudioStatus" aria-live="polite">Pipeline stages are ready. Creating a brief does not research, generate, render, or publish a video.</div>
+<h3>Production stages and deliverables</h3>
+<ol class="muted">
+<li><strong>Audience &amp; idea research:</strong> review permitted public trend/topic signals, audience questions and our own analytics; log source links/date, audience fit, saturation, evergreen value and production effort. No copying competitor videos or scripts.</li>
+<li><strong>Concept gate:</strong> create several original premises; score audience relevance, clear promise, novelty, visual potential, story payoff, safe suitability, and realistic production cost. BMO may reject weak or charter-breaking ideas.</li>
+<li><strong>Fact/source packet:</strong> for factual content, gather credible sources and check key claims; for fictional gameplay/cartoon stories, maintain a continuity bible and clearly avoid presenting fiction as fact.</li>
+<li><strong>Script &amp; pacing:</strong> write a strong opening, clear premise, rising beats, surprises or demonstrations, satisfying payoff and natural close. Avoid padding just to hit duration.</li>
+<li><strong>Storyboard &amp; shot plan:</strong> break script into scenes/shots, narration, dialogue, camera, character/action, asset prompt, duration, continuity notes and rights/safety checks.</li>
+<li><strong>Asset generation:</strong> create original or properly licensed images, animation, gameplay footage, voice, music and sound effects; maintain character/style consistency and provenance records.</li>
+<li><strong>Assembly &amp; render:</strong> sync narration/dialogue, visuals, captions, sound mix, transitions and pacing; render landscape episode and separate vertical Shorts versions.</li>
+<li><strong>Automated quality checks:</strong> detect missing media, black frames, audio clipping/silence, caption mismatch, continuity errors, unsupported factual claims, copyright/asset uncertainty, misleading title/thumbnail and policy concerns.</li>
+<li><strong>Watch-through review:</strong> inspect the full final render, not just a preview; hold if any key check is uncertain. One video at a time in the review queue.</li>
+<li><strong>Packaging &amp; owner approval:</strong> propose title options, thumbnail, description, chapters, captions and disclosure; require your approval before upload or scheduling.</li>
+<li><strong>Analytics learning loop:</strong> after publishing, compare click-through, early retention, average view duration, returning viewers, comments and satisfaction signals by format/series; use patterns to inform future ideas, not to justify clickbait.</li>
+</ol>
+<div class="muted"><strong>Target durations:</strong> long episodes 15–20 minutes when the story earns it; Shorts 20–60 seconds, each with a complete mini-story or a compelling excerpt. Build one long episode into 3–5 distinct vertical cutdowns where suitable. Start with one carefully reviewed pilot before scaling.</div>
+</div>
 <label class="tile"><strong>Content lane</strong><select id="gcNiche"><option value="funny skits and relatable moments">Funny skits &amp; relatable moments</option><option value="fictional and realistic what-if stories">What-if stories</option><option value="useful everyday tips and life hacks">Everyday tips</option><option value="short mysteries and surprising facts">Mysteries &amp; surprising facts</option><option value="original character adventures">Original character adventures</option></select></label>
 <label class="tile"><strong>Format</strong><select id="gcFormat"><option value="YouTube Short (vertical, under 60 seconds)">YouTube Short</option><option value="long-form YouTube video">Long-form video</option></select></label>
 <label class="tile"><strong>Audience / tone</strong><input id="gcAudience" value="general audience, upbeat and curious"></label>
