@@ -63,6 +63,7 @@ required_ids = {
     "factoryPermissions", "factoryStatus", "backupData", "backupStatus",
     "gcNiche", "gcFormat", "gcAudience", "gcSeed", "gcDraft", "gcDraftStatus",
     "bmoCreatorCharter", "gcReviewIdea", "gcCharterReview",
+    "bmoVideoPipeline", "bmoStudioFormat", "bmoStudioStyle", "bmoStudioBrief", "bmoStudioStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -70,7 +71,8 @@ if missing:
 
 for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand",
                 "createFactoryBrief", "exportBmoBackup", "restoreBmoBackup",
-                "gcReviewAgainstCharter", "gcClearCharterReview"):
+                "gcReviewAgainstCharter", "gcClearCharterReview",
+                "bmoBuildVideoBrief", "bmoQueueVideoBrief"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
