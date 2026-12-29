@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api/v1/creator/research", tags=["creator-research-qu
 
 OFFICIAL_SUFFIXES = (".gov", ".edu")
 HIGH_TRUST_DOMAINS = {"who.int", "www.who.int", "un.org", "www.un.org", "data.gov"}
-STOPWORDS = {"about","after","again","also","among","because","before","being","between","could","does","during","from","have","into","more","most","other","over","said","should","some","such","than","that","their","them","then","there","these","they","this","those","through","under","were","what","when","where","which","while","with","would","your","will","been","were","that","video","source"}
+STOPWORDS = {"the","a","an","about","after","again","also","among","because","before","being","between","could","does","during","from","have","into","more","most","other","over","said","should","some","such","than","that","their","them","then","there","these","they","this","those","through","under","were","what","when","where","which","while","with","would","your","will","been","were","that","video","source"}
 
 
 def _tokens(value: str) -> set[str]:
