@@ -45,6 +45,13 @@ These four names currently open informational UI panels. They are not yet connec
 - The interface supports marking a task Done, reopening it, and removing it.
 - The interface explicitly states that queued tasks are saved but not executed.
 
+### Bundled knowledge retrieval in the Android dashboard
+- The dashboard now loads a local index from `app/src/main/assets/bmo-knowledge.js`, so core lessons can be searched without a network connection.
+- The index covers navigation controls, artifact/commit identity, uninstall data loss, persistent queue behavior, honest agent status, WebView bridge boundaries, customer data isolation, solution selection, evaluation, and approval gates.
+- Before a normal queue item or company factory brief is saved, BMO performs a keyword-based lookup and stores the matched lesson IDs and review timestamp with the record.
+- The UI displays the retrieved lessons so the user can inspect what was considered.
+- This is a deterministic local keyword retrieval prototype, not semantic/vector search, not an LLM, and not autonomous reasoning. The full Markdown documents remain the authoritative source and must be kept aligned with the bundled index.
+
 ## Known failures, corrections, and lessons
 
 1. **Core tiles originally did nothing.**
