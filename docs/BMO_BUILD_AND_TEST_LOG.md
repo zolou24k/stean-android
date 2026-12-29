@@ -44,3 +44,14 @@ Append new entries chronologically. Record exact commit, workflow run, artifact,
 - **Production verified:** deployed system observed under real approved operating conditions.
 
 Never promote a result to a stronger verification level without evidence.
+
+## 2026-12-28 — Android update-signing diagnosis and fix preparation
+
+- Root cause confirmed from build configuration: CI runs on fresh hosted runners and builds the `debug` variant without a configured stable signing key. Android's default debug keystore is runner-local and therefore changes between runs; the installed app's signer does not match the next APK signer. This explains the uninstall/reinstall requirement.
+- Additional issue: `versionCode` was hardcoded to `1`.
+- Changes committed: `app/build.gradle` now accepts a stable CI keystore through environment secrets and supports a monotonically increasing CI-provided version code; workflow uses the run number, verifies APK signing certificate, and warns when stable signing secrets are absent.
+- Added `docs/ANDROID_UPDATE_SIGNING.md` with the required one-time secret setup and migration explanation.
+- Required repository Actions secrets: `BMO_KEYSTORE_BASE64`, `BMO_KEYSTORE_PASSWORD`; alias is `bmo`.
+- A new stable development keystore was generated outside the public repository. Its setup bundle is supplied separately; never commit its contents.
+- Important transition: the currently installed APK was signed by a temporary key that was not retained. Once stable secrets are configured and a new build is made, one final uninstall/reinstall is necessary. Subsequent same-key updates should install over the existing app.
+- Verification: source/configuration diagnosis confirmed; stable-secret CI build and on-device update install are pending secret setup and device test.
