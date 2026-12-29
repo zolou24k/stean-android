@@ -49,3 +49,14 @@ Tests use an in-memory SQLite database and mock dependency overrides; they do no
 - Prospect deduplication is currently a normalized name check; stronger domain/location matching and user review are needed.
 - Job records do not execute. A worker and explicit approval workflow are later milestones.
 - No external provider is configured, and no paid service is enabled.
+
+
+## Creator public research discovery
+
+The authenticated `GET /api/v1/creator/research/discover` endpoint collects Google Trends US daily RSS signals and optional configured public RSS feeds. To attach results to a Creator job, pass its `job_id`; the API records source URLs and metadata in the research provenance ledger, skips duplicate URLs for that job, and adds an audit event.
+
+Optional feed configuration uses `BMO_RESEARCH_FEED_URLS`, containing newline-separated HTTPS URLs. Supported feed shapes are:
+- YouTube public channel RSS: `https://www.youtube.com/feeds/videos.xml?channel_id=PUBLIC_CHANNEL_ID`
+- Reddit public community RSS: `https://www.reddit.com/r/COMMUNITY/.rss`
+
+Only those host/path patterns are accepted. At most eight configured feeds are read; redirects are disabled, requests time out, and each response is size-limited. This does not provide platform-wide search, comments ingestion, or fact-checking. Treat results as idea-discovery signals and independently verify factual claims before scripting. Tests mock feed responses and do not access external services.
