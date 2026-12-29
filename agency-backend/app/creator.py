@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import DateTime, String, Text, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -30,6 +30,10 @@ class CreatorJob(Base):
     content_lane: Mapped[str] = mapped_column(String(120), default="general")
     format: Mapped[str] = mapped_column(String(40), default="Short")
     audience: Mapped[str] = mapped_column(String(240), default="general audience")
+    target_duration_seconds: Mapped[int] = mapped_column(default=60)
+    vegapunk_review: Mapped[str] = mapped_column(String(40), default="not_reviewed")
+    vegapunk_recommendation: Mapped[str] = mapped_column(String(40), default="pending")
+    owner_decision: Mapped[str] = mapped_column(String(40), default="pending")
     state: Mapped[str] = mapped_column(String(30), default="queued", index=True)
     stage: Mapped[str] = mapped_column(String(40), default="idea")
     idempotency_key: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True)
@@ -45,6 +49,7 @@ class CreatorJobCreate(BaseModel):
     content_lane: str = Field(default="general", max_length=120)
     format: str = Field(default="Short", pattern="^(Short|Long-form)$")
     audience: str = Field(default="general audience", max_length=240)
+    target_duration_seconds: int = Field(default=60, ge=15, le=7200)
     idempotency_key: str | None = Field(default=None, max_length=120)
 
 
