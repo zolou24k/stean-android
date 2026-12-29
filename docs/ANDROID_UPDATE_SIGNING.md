@@ -15,7 +15,7 @@ Add these two GitHub Actions repository secrets:
 
 In GitHub: repository **Settings → Secrets and variables → Actions → New repository secret**. The key alias is fixed as `bmo`.
 
-The workflow now reads these secrets only during the build. If they are absent, it warns and falls back to a temporary runner debug key; such an APK is not suitable for update-installing over a build signed with another certificate. CI sets `versionCode` from the monotonically increasing workflow run number and derives `versionName` from it.
+The workflow now reads these secrets only during the build and refuses to create a distributable APK if either secret is missing. This prevents accidentally shipping an APK signed by a temporary runner key. CI sets `versionCode` from the monotonically increasing workflow run number 
 
 ## One-time transition
 
