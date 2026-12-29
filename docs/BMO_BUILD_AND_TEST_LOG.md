@@ -85,3 +85,15 @@ Never promote a result to a stronger verification level without evidence.
 - AI screen interaction: portal navigation and existing mascot reaction hooks are wired in UI; chat remains an offline placeholder and does not yet have a real AI model/backend to control the world.
 - Verification: source committed; workflow run, APK artifact, Android device rendering, and touch/navigation tests pending.
 - Limitation: this is CSS-driven layered 2.5D scenery, not a full real-time 3D engine/open-world game. Desktop expansion is responsive dashboard layout, not yet a synchronized cross-device world engine.
+
+
+## 2026-12-29 — YouTube-first Creator Lab backend queue foundation
+
+- Added `agency-backend/app/creator.py` with authenticated `POST /api/v1/creator/jobs` and `GET /api/v1/creator/jobs` routes.
+- Added durable CreatorJob records for topic, lane, format, audience, state/stage, idempotency, script placeholder, output URI, publish approval, provider result, and timestamp.
+- Extracted shared bearer-token validation to `agency-backend/app/auth.py` to avoid duplicate auth logic and circular router imports.
+- Mounted Creator Lab routes into the existing backend; reused the existing database and audit event model, no second task queue or creator dashboard added.
+- Added API tests for job enqueue, idempotency, listing, format validation, and default unapproved/no-render/no-upload state.
+- Verification: source committed. CI test/build result pending for these commits.
+- Limitation: this is a real durable backend queue, not an AI generation worker. LLM provider, media renderer, YouTube OAuth/upload/scheduling, analytics, and Android-to-backend connection are still not implemented or authorized.
+- Design checklist: `docs/BMO_YOUTUBE_CREATOR_PIPELINE.md`.
