@@ -114,6 +114,43 @@ body[data-weather="rain"] .world-snow,body[data-weather="stormy"] .world-snow{op
 #bmo3dMount.no3d{display:none}
 @media(max-width:600px){#bmo3dMount{width:78%;min-width:0;min-height:290px;margin:4px auto 0}#bmo3dCanvas{height:280px}.bmo3d-controls button{font-size:11px;padding:7px 9px}}
 @media(prefers-reduced-motion:reduce){#bmo3dMount.materializing,#bmo3dMount.vanishing{animation:none}}
+
+/* BMO UI rebuild v1: single-column, phone-first, no legacy overlap */
+:root{color-scheme:dark;--bg:#07111b;--panel:#0d1e2c;--line:#245265;--blue:#55d9ef;--mint:#71f0c6;--text:#eafaff;--muted:#9abac8}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{margin:0;min-height:100dvh;background:linear-gradient(180deg,#081726 0%,#07111b 60%,#040b12 100%);color:var(--text);font:15px/1.45 system-ui,-apple-system,sans-serif;overflow-x:hidden;padding:0 0 calc(100px + env(safe-area-inset-bottom));background-attachment:scroll}
+body:before{display:none}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#071522f2;border-bottom:1px solid #2c5668;backdrop-filter:blur(14px)}
+.brand{font-size:22px;letter-spacing:2px;color:#75f1e3;text-shadow:none;display:flex;align-items:center;gap:9px}.brand:before{content:"";width:28px;height:28px;border-radius:8px;background:linear-gradient(145deg,#8effec,#14aeb9);box-shadow:inset -3px -3px 6px #06617c;display:inline-block}.brand small{font-size:9px!important;letter-spacing:.7px!important;color:#9bbfce!important}
+.status{white-space:nowrap;font-size:10px;padding:6px 9px;border:1px solid #2c796d;border-radius:20px;background:#102b2e;color:#8cf2cd}
+main{width:100%;max-width:760px;margin:0 auto;padding:12px 14px 26px}
+.sky-world{height:auto;min-height:0;max-height:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;border:1px solid #28617a;border-radius:24px;padding:22px 16px 18px;margin:0 0 14px;background:radial-gradient(ellipse at 50% 18%,#245c78 0%,#12334c 40%,#0b1d30 78%);box-shadow:0 12px 30px #0004;isolation:isolate}
+.sky-world:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-32px;height:100px;border-radius:50%;background:linear-gradient(145deg,#1e877f,#0c4d66);z-index:-1}
+.world-orbit{opacity:.6}.world-cloud{opacity:.22}.world-mountain{opacity:.2}.world-tree{opacity:.25}.world-snow{opacity:.16}
+.moon{width:54px;height:54px;top:24px;right:28px;box-shadow:0 0 28px #7bdfff44;animation:none}
+.island{display:none}
+#bmoMascot{display:none!important}
+#bmo3dMount{width:min(100%,340px);min-width:0;min-height:280px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:3}
+#bmo3dCanvas{width:100%;height:270px;max-width:330px;display:block;touch-action:pan-y}
+#bmo3dFace{top:3px;font-size:22px}#bmo3dStatus{font-size:11px;letter-spacing:1.3px;color:#92f5d7;margin:0 0 8px}
+.bmo3d-controls{gap:7px}.bmo3d-controls button{border-radius:20px;padding:8px 12px;background:#102f43;border:1px solid #32718a;font-size:11px;box-shadow:none}
+.sky-copy{position:relative;inset:auto;margin:0;padding:0;max-width:100%;text-align:center;z-index:3}.sky-copy h1{font-size:23px;margin:8px 0;color:#eaffff;text-shadow:none}.sky-copy p{font-size:13px;color:#b9d7e2;margin:0}.sky-meta{justify-content:center;gap:6px;margin-top:12px}.chip{background:#0b2637;border:1px solid #2b657c;color:#c8f5f4;font-size:10px;padding:6px 9px}
+.mobile-portals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:0}
+.mobile-portal{min-width:0;min-height:72px;border:1px solid #28536a;background:#102436;border-radius:16px;padding:10px 3px;text-align:center;color:#d9f7ff;font-size:10px;box-shadow:none;line-height:1.2}.mobile-portal b{font-size:19px;margin-bottom:5px}
+.hero,.panel{margin:0 0 12px;padding:17px;border:1px solid #24495c;border-radius:18px;background:#0d1d2b;box-shadow:0 8px 22px #0002;backdrop-filter:none}
+.hero h1{font-size:19px;color:#eaffff;text-shadow:none}.panel h2{font-size:13px;letter-spacing:1px;color:#86e9e6;margin:0 0 12px}.muted{color:#a2bfcc;font-size:12px;line-height:1.55}
+.grid,.responsive-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{min-width:0;border:1px solid #2a5368;background:#102436;border-radius:14px;padding:13px;box-shadow:none;transform:none!important}.tile strong{font-size:13px;color:#e6fbff}.tile span{font-size:11px;color:#9ab9c9}
+button{font:inherit;color:#eaffff;background:#143247;border:1px solid #32647a;border-radius:12px;padding:11px 13px;box-shadow:none;transform:none!important}button.primary{background:#176071;border-color:#45a5b2}button:hover{filter:brightness(1.08)}button:active{filter:brightness(.95)}
+.actions{gap:7px;margin-top:10px}.actions button{font-size:12px}input,textarea,select{width:100%;min-width:0;background:#071522;color:#eaffff;border:1px solid #2b5368;border-radius:12px;padding:12px;font:inherit;margin:5px 0}textarea{min-height:90px;resize:vertical}
+.task{gap:7px;border-color:#214256}.task button{font-size:10px;padding:7px}.response{font-size:12px;color:#b7d9e5;overflow-wrap:anywhere}.meter{height:6px;background:#1b3445}.meter i{background:linear-gradient(90deg,#4acbdc,#75f0c6)}
+.quick-chat{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:#06131ff5;border-top:1px solid #28566a;box-shadow:0 -8px 22px #0003;backdrop-filter:blur(12px)}.chat-inner{max-width:760px;display:flex;gap:7px}.chat-inner input{border-radius:24px;padding:12px 14px;margin:0;flex:1}.chat-inner button{width:43px;height:43px;flex-shrink:0;border-radius:50%;padding:0}.chat-preview{max-width:760px;margin:0 auto 6px;font-size:10px;color:#a7c9d6}.chat-preview strong{color:#8df0d3}
+.footer{color:#7394a5}
+[hidden]{display:none!important}
+@media(min-width:700px){main{padding-top:18px}.sky-world{display:grid;grid-template-columns:1fr;min-height:0}.mobile-portals{grid-template-columns:repeat(4,1fr)}.grid,.responsive-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:380px){header{padding:10px 12px}.brand{font-size:19px}.brand small{display:none}.status{font-size:9px}.mobile-portals{gap:5px}.mobile-portal{font-size:9px;min-height:65px}.sky-world{padding:17px 10px}.bmo3d-controls button{padding:7px 9px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
 </style>
 </head>
 <body>
