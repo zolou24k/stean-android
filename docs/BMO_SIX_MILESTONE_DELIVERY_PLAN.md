@@ -8,8 +8,9 @@ workflow is live.
 
 ## 1. Public research and trend discovery
 - Existing: research-source provenance ledger; HTTPS/public-host validation; duplicate prevention; authenticated routes.
-- Added in this milestone: bounded Google Trends US daily RSS adapter. Trend entries are signals, not factual sources.
-- Still required: multi-source web/video/UGC adapters, source-quality scoring, fact cross-checks, freshness windows, rate limits, creator/video metadata, and tests against provider terms and quotas.
+- Added in this milestone: bounded Google Trends US daily RSS adapter plus optional configured public YouTube channel RSS and Reddit community RSS feeds. The authenticated `/api/v1/creator/research/discover` endpoint can attach discovered URLs and metadata to a Creator job's provenance ledger, skips duplicates, and records an audit event.
+- Feed setup: set `BMO_RESEARCH_FEED_URLS` to newline-separated HTTPS feed URLs. Only YouTube channel feeds (`youtube.com/feeds/videos.xml?channel_id=...`) and Reddit community feeds (`reddit.com/r/<community>/.rss`) are accepted; maximum eight feeds, bounded response sizes, timeouts, and redirects disabled.
+- Still required: scheduled multi-source search, platform-wide public video discovery, UGC sampling beyond configured feeds, source-quality scoring, independent fact cross-checks, freshness windows, richer creator/video metadata, and provider quota/terms validation. Signals are not factual evidence.
 - Not included: scraping private content, bypassing access controls, or treating popularity as truth.
 
 ## 2. Content production
