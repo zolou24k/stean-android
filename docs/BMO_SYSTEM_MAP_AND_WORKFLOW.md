@@ -69,3 +69,15 @@ No self-approval, approval bypass, or autonomous full self-copy/backup. User man
 ## Completion rule
 
 A screen, plan, queued record, or mock response is not an executed integration. Mark a capability `LIVE` only after provider connection, real action result, logs, and repeatable test exist. Otherwise label it `LOCAL`, `PLANNED`, `MOCK`, `QUEUED`, or `BLOCKED`.
+
+
+## Expanded autonomous operations and payment workflow (specification)
+
+- Whole-app default: BMO and specialist models autonomously research, ideate, fill routine task records, rank opportunities, and prepare deliverables; owner inputs are limited to account connections, essential unverified facts, and consequential approvals. No repeated manual niche/topic/lead entry.
+- Agency Builder discovers local businesses first and expands outward based on qualified prospect supply and performance; it researches likely needs and builds bounded AI-made samples using free tools where feasible. It records evidence and cost/terms and avoids fabricated claims.
+- Live outreach is truthful, targeted, bounded, opt-out-aware, and starts only after the owner approves the campaign policy and sample. Then approved low-volume routine execution may proceed within limits, with BMO reporting progress and pausing on complaints or uncertainty.
+- Offer-to-payment workflow: prospect research → sample/demo → approved outreach → business interest → written scope/price → business acceptance → invoice/payment instructions → owner/provider-confirmed payment → final delivery → support/closeout. Never hand over complete editable high-value deliverables before terms/payment are settled; use limited previews.
+- Venmo/Cash App QR codes are client payment methods, not payment verification. Internal ledger records expected/received amounts and status; payment remains awaiting owner confirmation until checked in the provider app or connected official integration. Never represent ledger totals as a live account balance without verified sync.
+- BMO is the single owner-facing notification channel; Caesar, Vegapunk, MUSE SPARK, and Agency Builder report to BMO rather than independently flooding the owner.
+- Keep costs at zero by default unless the owner authorizes a specific spend. Free-tier quotas, hosting/domain requirements, AI API costs, and ongoing maintenance must be disclosed before committing.
+- These are documented target behaviors; they are not live integrations until implemented, connected, and acceptance-tested.
