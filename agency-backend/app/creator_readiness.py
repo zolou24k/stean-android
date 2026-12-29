@@ -1,0 +1,62 @@
+"""Honest readiness report for BMO's video-to-YouTube workflow.
+
+This module reports configuration presence only. It never exposes secret values and
+does not claim that integrations are implemented merely because credentials exist.
+"""
+import os
+import shutil
+
+from . import provider
+
+
+def _present(name: str) -> bool:
+    return bool(os.getenv(name, "").strip())
+
+
+def creator_readiness() -> dict:
+    provider_ready = bool(provider.configured_provider_ids())
+    media_key = _present("BMO_VIDEO_API_KEY")
+    media_base = _present("BMO_VIDEO_API_BASE")
+    image_key = _present("BMO_IMAGE_API_KEY")
+    speech_key = _present("BMO_TTS_API_KEY")
+    storage = _present("BMO_MEDIA_STORAGE_URL")
+    oauth_client = _present("BMO_YOUTUBE_CLIENT_ID")
+    oauth_secret = _present("BMO_YOUTUBE_CLIENT_SECRET")
+    ffmpeg = shutil.which("ffmpeg") is not None
+
+    checks = [
+        {"id": "text_ai", "label": "AI script and storyboard provider", "configured": provider_ready,
+         "status": "configured" if provider_ready else "needs_configuration"},
+        {"id": "image_generation", "label": "Image/visual generation provider", "configured": image_key,
+         "status": "configured" if image_key else "needs_provider"},
+        {"id": "video_generation", "label": "Video generation provider", "configured": media_key and media_base,
+         "status": "configured" if media_key and media_base else "needs_provider"},
+        {"id": "voice", "label": "Narration / text-to-speech provider", "configured": speech_key,
+         "status": "configured" if speech_key else "needs_provider"},
+        {"id": "render", "label": "FFmpeg rendering runtime", "configured": ffmpeg,
+         "status": "configured" if ffmpeg else "needs_runtime"},
+        {"id": "storage", "label": "Persistent media storage", "configured": storage,
+         "status": "configured" if storage else "needs_storage"},
+        {"id": "youtube_oauth_app", "label": "YouTube OAuth application credentials", "configured": oauth_client and oauth_secret,
+         "status": "configured" if oauth_client and oauth_secret else "needs_app_setup"},
+    ]
+    # These are deliberately false until their actual integrations and tests are shipped.
+    implementation = [
+        {"id": "web_research", "label": "Scheduled web/UGC research with source tracking", "implemented": False},
+        {"id": "youtube_comments", "label": "YouTube comments and replies ingestion", "implemented": False},
+        {"id": "youtube_analytics", "label": "YouTube analytics history and performance diagnosis", "implemented": False},
+        {"id": "media_generation", "label": "End-to-end media generation and rendering orchestration", "implemented": False},
+        {"id": "youtube_upload", "label": "YouTube OAuth, private upload, and upload verification", "implemented": False},
+        {"id": "approval_ui", "label": "In-app finished-video preview and explicit upload approval", "implemented": False},
+    ]
+    configured = sum(1 for item in checks if item["configured"])
+    total = len(checks)
+    return {
+        "mode": "readiness_preflight",
+        "ready_to_generate_and_publish": False,
+        "configuration": checks,
+        "implementation": implementation,
+        "configuration_score": {"configured": configured, "total": total},
+        "next_step": "Implement and test the missing integrations before asking the channel owner to connect YouTube.",
+        "security": "Secret values are never returned. YouTube channel authorization is a separate user-consent step.",
+    }
