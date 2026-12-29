@@ -92,6 +92,16 @@ These four names currently open informational UI panels. They are not yet connec
 - APK was downloaded from that workflow artifact.
 - Verification performed: build job success and artifact retrieval. The queue behavior after a real app restart has **not yet been confirmed by the user**.
 
+## Current knowledge retrieval milestone
+
+- Bundled index: `app/src/main/assets/bmo-knowledge.js`.
+- Dashboard search: Project Knowledge panel in `app/src/main/assets/offline.html`.
+- Queue preflight: task and factory brief records include `knowledgeReviewedAt` and matched `knowledgeMatches` lesson IDs.
+- Retrieval method: deterministic keyword matching against the bundled index; not semantic search or model reasoning.
+- Factory intake: saves a local project brief only; no actual company bot, agent, or model is generated or deployed.
+- Build verified: workflow run `52414015880`, artifact `18098463305`, source commit `facecb288685538a54e49fd32fe4ca6dddde4309`.
+- Device verification: pending user installation and testing.
+
 ## Current known limitations / open work
 
 - User still needs to install the persistent-queue APK and verify a test task survives a full app close/reopen.
@@ -100,7 +110,7 @@ These four names currently open informational UI panels. They are not yet connec
 - Caesar, Vegapunk, MUSE SPARK, and SENTINEL are UI placeholders, not live AI agents.
 - Voice input, backend connectivity, Telegram coordination, durable workflow orchestration, retries, handoffs, and live notifications require further implementation and testing.
 - A portable Windows/Linux core is a future milestone.
-- Company bot/agent/model creation is a product capability to design and implement; it is not present yet.
+- The Android dashboard now has an initial company factory brief intake and keyword-based project-knowledge lookup. It can save a brief for a workflow bot, AI agent, or small model; it does not implement, train, or deploy those systems yet.
 
 ## Safety, autonomy, and change-control rules
 
