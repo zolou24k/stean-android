@@ -220,3 +220,50 @@ def test_revenue_record_rejects_unknown_prospect_and_invalid_amount():
         "amount_expected": 0,
     })
     assert invalid.status_code == 422
+
+
+def test_generate_plan_calls_provider_and_saves_script_storyboard(monkeypatch):
+    import app.creator as creator_module
+
+    def fake_generate_plan(**kwargs):
+        assert kwargs["topic"] == "A robot's first cooking show"
+        assert kwargs["video_format"] == "Short"
+        return {
+            "title": "BMO's Kitchen Chaos",
+            "script": "A concise original script with setup, action, and payoff.",
+            "scenes": [{"scene_number": 1, "estimated_seconds": 30, "visual": "Original cartoon kitchen"}],
+            "research_needed": [],
+            "source_notes": "No web research performed.",
+        }
+
+    monkeypatch.setattr(creator_module.provider, "generate_plan", fake_generate_plan)
+    job = client.post("/api/v1/creator/jobs", json={
+        "topic": "A robot's first cooking show", "format": "Short", "target_duration_seconds": 45,
+    }).json()
+    response = client.post(f"/api/v1/creator/jobs/{job['id']}/generate-plan")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["script_text"].startswith("A concise original script")
+    assert data["stage"] == "script_storyboard_plan"
+    assert data["state"] == "plan_ready"
+    assert "BMO's Kitchen Chaos" in data["provider_result"]
+    assert data["publish_approved"] is False
+    assert data["output_uri"] == ""
+
+
+def test_generate_plan_reports_provider_not_configured(monkeypatch):
+    import app.creator as creator_module
+
+    def missing_provider(**kwargs):
+        raise creator_module.provider.ProviderNotConfigured("Provider key missing for test.")
+
+    monkeypatch.setattr(creator_module.provider, "generate_plan", missing_provider)
+    job = client.post("/api/v1/creator/jobs", json={"topic": "An original test idea"}).json()
+    response = client.post(f"/api/v1/creator/jobs/{job['id']}/generate-plan")
+    assert response.status_code == 503
+    assert "Provider key missing" in response.json()["detail"]
+
+
+def test_generate_plan_rejects_unknown_job():
+    response = client.post("/api/v1/creator/jobs/not-a-real-job/generate-plan")
+    assert response.status_code == 404
