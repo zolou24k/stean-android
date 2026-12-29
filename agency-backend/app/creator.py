@@ -1,6 +1,8 @@
 """YouTube-first Creator Lab queue with explicit review gates.
 
-Queue records are not AI generation, rendering, OAuth, or YouTube publishing.
+AI plan generation requires a separately configured server-side provider.
+Plans are drafts; no factual web research, video rendering, OAuth, or publishing
+is performed by this API.
 """
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -13,6 +15,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from .db import Base, get_db
 from .auth import require_token
 from .models import AuditEvent
+from . import provider
 
 router = APIRouter(prefix="/api/v1/creator", tags=["creator"])
 
@@ -105,7 +108,7 @@ def enqueue_creator_job(payload: CreatorJobCreate, db: Session = Depends(get_db)
     job = CreatorJob(**payload.model_dump())
     db.add(job)
     db.add(AuditEvent(action="creator.job.queued", target_id=job.id,
-                      details="Queued only; no AI generation, rendering, or publishing executed."))
+                      details="Queued only; AI plan generation, rendering, and publishing are separate actions."))
     db.commit()
     db.refresh(job)
     return job
@@ -119,6 +122,37 @@ def list_creator_jobs(state: str | None = None, limit: int = Query(default=50, g
     return list(db.scalars(stmt).all())
 
 
+@router.post("/jobs/{job_id}/generate-plan", response_model=CreatorJobRead, dependencies=[Depends(require_token)])
+def generate_creator_plan(job_id: str, db: Session = Depends(get_db)):
+    job = db.get(CreatorJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Creator job not found.")
+    if job.owner_decision in {"approved", "rejected"} or job.publish_approved:
+        raise HTTPException(status_code=409, detail="This job is locked after owner decision.")
+    try:
+        plan = provider.generate_plan(
+            topic=job.topic, content_lane=job.content_lane, video_format=job.format,
+            audience=job.audience, duration_seconds=job.target_duration_seconds,
+        )
+    except provider.ProviderNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except provider.ProviderFailure as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    job.script_text = plan["script"]
+    job.provider_result = __import__("json").dumps(plan, ensure_ascii=False)
+    job.state = "plan_ready"
+    job.stage = "script_storyboard_plan"
+    job.vegapunk_review = "not_reviewed"
+    job.vegapunk_recommendation = "pending"
+    job.owner_decision = "pending"
+    job.publish_approved = False
+    db.add(AuditEvent(action="creator.plan.generated", target_id=job.id,
+                      details="AI-generated script/storyboard draft saved; source research, media creation, rendering, and upload not performed."))
+    db.commit()
+    db.refresh(job)
+    return job
+
+
 @router.post("/jobs/{job_id}/vegapunk-review", response_model=CreatorJobRead, dependencies=[Depends(require_token)])
 def submit_vegapunk_review(job_id: str, payload: VegapunkReviewRequest, db: Session = Depends(get_db)):
     job = db.get(CreatorJob, job_id)
@@ -126,6 +160,8 @@ def submit_vegapunk_review(job_id: str, payload: VegapunkReviewRequest, db: Sess
         raise HTTPException(status_code=404, detail="Creator job not found.")
     if job.format != "Long-form":
         raise HTTPException(status_code=409, detail="Vegapunk finished-video review is reserved for long-form; Shorts go to owner review.")
+    if not job.output_uri:
+        raise HTTPException(status_code=409, detail="A rendered video must exist before finished-video review.")
     job.vegapunk_review = "completed"
     job.vegapunk_recommendation = payload.recommendation
     job.vegapunk_report = payload.report
