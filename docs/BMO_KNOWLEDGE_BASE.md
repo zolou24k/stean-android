@@ -148,3 +148,11 @@ Required flow whenever a self-edit is proposed:
 7. Preserve review, tests, and rollback safeguards. Do not create autonomous full backup copies of BMO.
 
 The current Android dashboard does not have a self-edit engine or a connected approval backend. Its new Self-code change protection panel communicates the locked state and required policy; it is not evidence that a live code-edit approval workflow is already operational. A future implementation must enforce the decision in a trusted native/backend layer, not only with JavaScript UI state.
+
+## 2026-12-29 — 2D cartoon BMO and idle world direction
+
+- User-approved direction: make the Android dashboard feel like a living 2D cartoon world, with a hand-drawn/rubber-hose-inspired animation feel while retaining BMO's recognizable design; do not keep a 3D mascot as the main UI character.
+- Implemented foundation in `app/src/main/assets/offline.html`: hide the 3D companion mount, restyle BMO with bold cartoon outlines and flat colors, add front/side/back turn transitions and a back-facing design, walking/talking/fidget states, timed idle wandering, a small house with opening door and periodic enter/exit gag, plus playful scenery props.
+- Updated `app/src/main/assets/bmo-open-world.svg` with brighter sky, cartoon house, vivid hill and cloud details for the standalone background art.
+- Verification: source changes committed; automated APK build and on-device visual/animation QA pending.
+- Limitation: current character motion is CSS/DOM animation, not a frame-by-frame Cuphead-quality hand-drawn sprite rig. Front/back is a stylized CSS turn transition; detailed custom side/back sprite art and richer world interactions remain future work.
