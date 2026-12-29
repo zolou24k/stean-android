@@ -18,3 +18,5 @@ BMO Android command-center app (WebView shell + assistant role), built by GitHub
 - [BMO Creator AI Plan Provider](docs/BMO_CREATOR_AI_PLAN_PROVIDER.md) — server-side AI script/storyboard generation endpoint, secure provider environment setup, and honest remaining production gaps.
 
 - [BMO Hybrid Accelerator Brain](docs/BMO_HYBRID_ACCELERATOR_BRAIN.md) — task-specialized local/hosted model architecture, free-model/license discovery rules, plugin safety, and download policy.
+
+- [Hybrid Brain Model Discovery](docs/BMO_HYBRID_ACCELERATOR_BRAIN.md#live-model-discovery-milestone) — live public model metadata search and the phone dashboard's session-only model-card viewer; downloads remain disabled pending device-side integrity/runtime work.
