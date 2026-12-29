@@ -11,3 +11,4 @@ BMO Android command-center app (WebView shell + assistant role), built by GitHub
 - [BMO Bot, Agent, and Small-Model Factory](docs/BMO_BOT_AGENT_MODEL_FACTORY.md) — planned company solution-creation workflow and safeguards.
 
 - [Creator, commerce, and outreach roadmap](docs/BMO_CREATOR_COMMERCE_OUTREACH_ROADMAP.md) — YouTube-first strategy, later platform rollout, video approval limits, POD/profit tracking, honest outreach, and mandatory dry runs before any business contact.
+- [BMO Creator Charter](docs/BMO_CREATOR_CHARTER.md) — BMO's independent standards for originality, honesty, respect, viewer value, safety, editorial refusal, and human publishing approval.
