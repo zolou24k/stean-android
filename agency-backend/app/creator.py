@@ -1,13 +1,12 @@
-"""YouTube-first Creator Lab queue.
+"""YouTube-first Creator Lab queue with explicit review gates.
 
-This module records production requests and exposes their state. It deliberately
-has no AI provider, renderer, YouTube OAuth client, or publishing worker yet.
+Queue records are not AI generation, rendering, OAuth, or YouTube publishing.
 """
 from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import DateTime, String, Text, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -33,7 +32,9 @@ class CreatorJob(Base):
     target_duration_seconds: Mapped[int] = mapped_column(default=60)
     vegapunk_review: Mapped[str] = mapped_column(String(40), default="not_reviewed")
     vegapunk_recommendation: Mapped[str] = mapped_column(String(40), default="pending")
+    vegapunk_report: Mapped[str] = mapped_column(Text, default="")
     owner_decision: Mapped[str] = mapped_column(String(40), default="pending")
+    owner_note: Mapped[str] = mapped_column(Text, default="")
     state: Mapped[str] = mapped_column(String(30), default="queued", index=True)
     stage: Mapped[str] = mapped_column(String(40), default="idea")
     idempotency_key: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True)
@@ -52,13 +53,39 @@ class CreatorJobCreate(BaseModel):
     target_duration_seconds: int = Field(default=60, ge=15, le=7200)
     idempotency_key: str | None = Field(default=None, max_length=120)
 
+    @model_validator(mode="after")
+    def validate_duration(self):
+        if self.format == "Long-form" and self.target_duration_seconds < 900:
+            raise ValueError("Long-form videos must be at least 15 minutes.")
+        if self.format == "Short" and self.target_duration_seconds > 180:
+            raise ValueError("Shorts must be 180 seconds or less.")
+        return self
+
+
+class VegapunkReviewRequest(BaseModel):
+    recommendation: str = Field(pattern="^(publish_recommended|revise|reject)$")
+    report: str = Field(min_length=10, max_length=12000)
+
+
+class OwnerDecisionRequest(BaseModel):
+    decision: str = Field(pattern="^(approve|reject|revise)$")
+    note: str = Field(default="", max_length=4000)
+
 
 class CreatorJobRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     topic: str
     content_lane: str
     format: str
     audience: str
+    target_duration_seconds: int
+    vegapunk_review: str
+    vegapunk_recommendation: str
+    vegapunk_report: str
+    owner_decision: str
+    owner_note: str
     state: str
     stage: str
     idempotency_key: str | None
@@ -67,9 +94,6 @@ class CreatorJobRead(BaseModel):
     publish_approved: bool
     provider_result: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 @router.post("/jobs", response_model=CreatorJobRead, status_code=202, dependencies=[Depends(require_token)])
@@ -81,7 +105,7 @@ def enqueue_creator_job(payload: CreatorJobCreate, db: Session = Depends(get_db)
     job = CreatorJob(**payload.model_dump())
     db.add(job)
     db.add(AuditEvent(action="creator.job.queued", target_id=job.id,
-                      details="YouTube-first creator request queued; no AI generation, rendering, or publishing executed."))
+                      details="Queued only; no AI generation, rendering, or publishing executed."))
     db.commit()
     db.refresh(job)
     return job
@@ -93,3 +117,58 @@ def list_creator_jobs(state: str | None = None, limit: int = Query(default=50, g
     if state:
         stmt = stmt.where(CreatorJob.state == state)
     return list(db.scalars(stmt).all())
+
+
+@router.post("/jobs/{job_id}/vegapunk-review", response_model=CreatorJobRead, dependencies=[Depends(require_token)])
+def submit_vegapunk_review(job_id: str, payload: VegapunkReviewRequest, db: Session = Depends(get_db)):
+    job = db.get(CreatorJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Creator job not found.")
+    if job.format != "Long-form":
+        raise HTTPException(status_code=409, detail="Vegapunk finished-video review is reserved for long-form; Shorts go to owner review.")
+    job.vegapunk_review = "completed"
+    job.vegapunk_recommendation = payload.recommendation
+    job.vegapunk_report = payload.report
+    job.publish_approved = False
+    job.owner_decision = "pending"
+    job.state = "ready_for_owner" if payload.recommendation == "publish_recommended" else "needs_revision"
+    job.stage = "vegapunk_review_complete"
+    db.add(AuditEvent(action="creator.vegapunk.reviewed", target_id=job.id,
+                      details=f"Recommendation={payload.recommendation}; owner approval still required."))
+    db.commit()
+    db.refresh(job)
+    return job
+
+
+@router.post("/jobs/{job_id}/owner-decision", response_model=CreatorJobRead, dependencies=[Depends(require_token)])
+def submit_owner_decision(job_id: str, payload: OwnerDecisionRequest, db: Session = Depends(get_db)):
+    job = db.get(CreatorJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Creator job not found.")
+    if payload.decision == "approve":
+        if not job.output_uri:
+            raise HTTPException(status_code=409, detail="A finished video output must exist before owner approval.")
+        if job.format == "Long-form" and (
+            job.vegapunk_review != "completed" or job.vegapunk_recommendation != "publish_recommended"
+        ):
+            raise HTTPException(status_code=409, detail="Long-form approval requires a completed positive Vegapunk review.")
+        job.owner_decision = "approved"
+        job.publish_approved = True
+        job.state = "owner_approved"
+        job.stage = "owner_approval_complete"
+    elif payload.decision == "reject":
+        job.owner_decision = "rejected"
+        job.publish_approved = False
+        job.state = "rejected"
+        job.stage = "owner_review_complete"
+    else:
+        job.owner_decision = "revision_requested"
+        job.publish_approved = False
+        job.state = "needs_revision"
+        job.stage = "revision_requested"
+    job.owner_note = payload.note
+    db.add(AuditEvent(action="creator.owner.decision", target_id=job.id,
+                      details=f"Decision={payload.decision}; publishing remains a separate integration/action."))
+    db.commit()
+    db.refresh(job)
+    return job
