@@ -349,3 +349,50 @@ def test_creator_trends_endpoint_marks_results_as_unverified_signals(monkeypatch
 def test_creator_trends_endpoint_rejects_out_of_range_limit():
     response = client.get("/api/v1/creator/research/trends?limit=0")
     assert response.status_code == 422
+
+
+
+def test_creator_research_discovery_can_record_public_signals_to_job(monkeypatch):
+    import app.main as main_module
+    job = client.post("/api/v1/creator/jobs", json={"topic": "Research-backed original video"}).json()
+    sample = {
+        "title": "Public video idea signal",
+        "source_url": "https://www.youtube.com/watch?v=public123",
+        "published_at": "2026-12-29T12:00:00+00:00",
+        "source_type": "video",
+        "signal_type": "public_video",
+        "interpretation": "Public feed discovery only; verify independently.",
+    }
+    monkeypatch.setattr(main_module.research_discovery, "discover_research_signals", lambda **kwargs: {
+        "items": [sample],
+        "counts": {"search_trends": 0, "public_video_and_community_feeds": 1},
+        "configured_public_feeds": 1,
+        "signal_only": True,
+        "fact_verified": False,
+    })
+    response = client.get("/api/v1/creator/research/discover", params={"job_id": job["id"]})
+    assert response.status_code == 200
+    assert response.json()["recorded_to_job"] == 1
+    listed = client.get("/api/v1/creator/research/sources", params={"job_id": job["id"]})
+    assert listed.status_code == 200
+    assert listed.json()[0]["source_type"] == "video"
+
+    duplicate = client.get("/api/v1/creator/research/discover", params={"job_id": job["id"]})
+    assert duplicate.status_code == 200
+    assert duplicate.json()["recorded_to_job"] == 0
+    assert duplicate.json()["duplicates_skipped"] == 1
+
+
+def test_creator_research_discovery_rejects_unknown_job(monkeypatch):
+    import app.main as main_module
+    monkeypatch.setattr(main_module.research_discovery, "discover_research_signals", lambda **kwargs: {
+        "items": [], "counts": {}, "configured_public_feeds": 0,
+        "signal_only": True, "fact_verified": False,
+    })
+    response = client.get("/api/v1/creator/research/discover", params={"job_id": "missing-job"})
+    assert response.status_code == 404
+
+
+def test_creator_research_discovery_rejects_invalid_limit():
+    response = client.get("/api/v1/creator/research/discover?limit=0")
+    assert response.status_code == 422
