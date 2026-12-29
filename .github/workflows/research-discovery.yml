@@ -36,7 +36,7 @@ jobs:
         run: |
           BASE="${BACKEND_URL%/}"
           curl --fail --silent --show-error --max-time 45 \
-            -H "X-BMO-API-Token: $API_TOKEN" \
+            -H "Authorization: Bearer $API_TOKEN" \
             "$BASE/api/v1/creator/research/discover?limit=30" \
             -o research-discovery.json
           python -c "import json; d=json.load(open('research-discovery.json')); print(json.dumps({'counts': d.get('counts', {}), 'configured_public_feeds': d.get('configured_public_feeds', 0), 'signal_only': d.get('signal_only'), 'fact_verified': d.get('fact_verified')}, indent=2))"
