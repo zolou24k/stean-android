@@ -107,7 +107,7 @@ def check_claim_support(payload: ClaimCheckRequest, db: Session = Depends(get_db
         domains = sorted({item["domain"] for item in matches})
         supported = len(domains) >= payload.minimum_distinct_hosts
         results.append({"claim": claim, "matching_sources": matches, "distinct_host_count": len(domains),
-                        "status": "multi_host_support_signal" if supported else "insufficient_independent_support",
+                        "status": "multi_host_support_signal" if supported else "insufficient_distinct_host_support",
                         "fact_verified": False,
                         "editor_note": "Lexical overlap and distinct domains are screening signals only; open sources, check primary evidence, dates, context, and conflicts before treating this claim as factual."})
     return {"job_id": payload.job_id, "claims": results, "fact_verified": False,
