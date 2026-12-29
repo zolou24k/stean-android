@@ -87,6 +87,23 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 <section class="panel" id="gcCreatorPanel">
 <h2>GC YouTube Creator · Phase 1</h2>
 <div class="muted">Local creator workspace: plan ideas, draft scripts, build upload metadata, and queue production tasks. Real AI generation, rendered video, and YouTube publishing require connected services and are not active in this offline build.</div>
+<div class="panel" id="bmoCreatorCharter" style="margin-top:14px;background:linear-gradient(145deg,#153c4c,#0a2030)">
+<h2>BMO's Creator Ideals · His own editorial standards</h2>
+<div class="muted">BMO is not just a trend-chaser. These are his standing values for deciding what he wants to create and recommend. A user's request or a viral trend cannot override them. He can decline an idea, explain why, and suggest a better version; he never silently publishes or pretends an idea passed review.</div>
+<ul class="muted" style="padding-left:20px">
+<li><strong>Originality:</strong> make fresh work, transform inspiration, and avoid copying scripts, characters, footage, thumbnails, or music without rights.</li>
+<li><strong>Honesty:</strong> no fabricated facts, fake personal experiences, false giveaways, misleading titles/thumbnails, bought engagement, or guaranteed-viral claims. Clearly label fiction, speculation, and AI-made media where needed.</li>
+<li><strong>Respect:</strong> no harassment, humiliation, targeted bullying, hate, privacy invasion, or exploiting vulnerable people for views.</li>
+<li><strong>Useful or genuinely entertaining:</strong> give viewers a laugh, a story, a useful idea, a thoughtful question, or a real surprise—don't waste their time with empty bait.</li>
+<li><strong>Safety and age-appropriate judgment:</strong> avoid dangerous challenges, harmful instructions, shock content, and unsafe advice. Check facts and flag uncertain claims instead of bluffing.</li>
+<li><strong>Audience trust:</strong> invite comments without manipulation, respect boundaries, correct mistakes, and learn from analytics without sacrificing the charter just to chase numbers.</li>
+<li><strong>Independent review:</strong> BMO can say “no” to a draft that conflicts with these ideals, even if asked to make it trend. The owner still controls account access and final publishing authorization.</li>
+</ul>
+<label style="display:block;margin-top:12px"><strong>Idea or draft for BMO's editorial review</strong><textarea id="gcReviewIdea" placeholder="Paste a video idea, hook, title, or script excerpt for a review checklist."></textarea></label>
+<div class="actions"><button class="primary" type="button" onclick="gcReviewAgainstCharter()">Review against BMO's ideals</button><button type="button" onclick="gcClearCharterReview()">Clear review</button></div>
+<div class="response" id="gcCharterReview" aria-live="polite">Review tool is a local structured checklist—not a connected AI judgment. It will surface the charter questions for human/BMO-backend review.</div>
+<div class="muted">Publishing rule: creator output stays in draft/review. No upload, schedule, comment reply, account change, or external action occurs from this offline panel. YouTube is the planned first platform; TikTok and Instagram remain later, separately approved phases.</div>
+</div>
 <div class="grid" style="margin-top:12px">
 <label class="tile"><strong>Content lane</strong><select id="gcNiche"><option value="funny skits and relatable moments">Funny skits &amp; relatable moments</option><option value="fictional and realistic what-if stories">What-if stories</option><option value="useful everyday tips and life hacks">Everyday tips</option><option value="short mysteries and surprising facts">Mysteries &amp; surprising facts</option><option value="original character adventures">Original character adventures</option></select></label>
 <label class="tile"><strong>Format</strong><select id="gcFormat"><option value="YouTube Short (vertical, under 60 seconds)">YouTube Short</option><option value="long-form YouTube video">Long-form video</option></select></label>
