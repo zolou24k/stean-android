@@ -16,6 +16,7 @@ from . import model_discovery, creator_readiness
 from .research_sources import router as research_sources_router, ResearchSource
 from . import research_discovery
 from .research_quality import router as research_quality_router
+from .research_evidence import router as research_evidence_router
 
 API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
 ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo", "publish_demo", "prepare_outreach"}
@@ -117,6 +118,7 @@ app.include_router(creator_router)
 app.include_router(revenue_router)
 app.include_router(research_sources_router)
 app.include_router(research_quality_router)
+app.include_router(research_evidence_router)
 
 
 @app.get("/api/v1/creator/research/trends", dependencies=[Depends(require_token)])
