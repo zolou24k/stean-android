@@ -1,11 +1,11 @@
-import hmac
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .auth import require_token
 from .db import Base, engine, get_db
 from .models import AgencyJob, AuditEvent, Prospect
 from .schemas import JobCreate, JobRead, ProspectCreate, ProspectRead
@@ -23,13 +23,6 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="BMO Agency Backend", version="0.1.0", description="Initial API and durable records; provider actions are not connected.", lifespan=lifespan)
 
-
-def require_token(authorization: str | None = Header(default=None)) -> None:
-    if not API_TOKEN:
-        raise HTTPException(status_code=503, detail="Backend API token is not configured. Set BMO_AGENCY_API_TOKEN.")
-    supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
-    if not hmac.compare_digest(supplied, API_TOKEN):
-        raise HTTPException(status_code=401, detail="Valid bearer token required.")
 
 
 @app.get("/health")
