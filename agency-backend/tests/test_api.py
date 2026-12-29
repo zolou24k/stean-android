@@ -468,3 +468,39 @@ def test_research_page_fetch_stores_hashed_snapshot_and_claim_check_uses_page_te
 def test_research_page_fetch_rejects_unknown_source():
     response = client.post("/api/v1/creator/research/fetch-source", json={"source_id": "missing-source"})
     assert response.status_code == 404
+
+
+
+def test_youtube_oauth_requires_server_configuration(monkeypatch):
+    import app.youtube_oauth as youtube_module
+    monkeypatch.delenv("BMO_YOUTUBE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("BMO_YOUTUBE_CLIENT_SECRET", raising=False)
+    monkeypatch.delenv("BMO_YOUTUBE_REDIRECT_URI", raising=False)
+    response = client.post("/api/v1/youtube/connect")
+    assert response.status_code == 503
+    status = client.get("/api/v1/youtube/status")
+    assert status.status_code == 200
+    assert status.json()["connected"] is False
+    assert status.json()["uploads_enabled"] is False
+    assert status.json()["public_publishing_enabled"] is False
+
+
+def test_youtube_oauth_start_uses_pkce_and_read_only_scope(monkeypatch):
+    from cryptography.fernet import Fernet
+    monkeypatch.setenv("BMO_YOUTUBE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
+    monkeypatch.setenv("BMO_YOUTUBE_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.setenv("BMO_YOUTUBE_REDIRECT_URI", "https://bmo.example.com/api/v1/youtube/oauth/callback")
+    monkeypatch.setenv("BMO_YOUTUBE_TOKEN_ENCRYPTION_KEY", Fernet.generate_key().decode("ascii"))
+    response = client.post("/api/v1/youtube/connect")
+    assert response.status_code == 200
+    data = response.json()
+    assert "accounts.google.com/o/oauth2/v2/auth" in data["authorization_url"]
+    assert "code_challenge_method=S256" in data["authorization_url"]
+    assert "youtube.readonly" in data["authorization_url"]
+    assert "youtube.upload" not in data["authorization_url"]
+    assert data["expires_in_seconds"] == 600
+
+
+def test_youtube_oauth_callback_rejects_unknown_state():
+    response = client.get("/api/v1/youtube/oauth/callback", params={"state": "x" * 32, "code": "fake-code"})
+    assert response.status_code == 400
