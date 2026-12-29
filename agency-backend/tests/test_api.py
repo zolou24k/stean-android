@@ -296,3 +296,34 @@ def test_live_model_discovery_endpoint_returns_metadata_only(monkeypatch):
 def test_live_model_discovery_rejects_unsupported_task():
     response = client.get("/api/v1/brain/discover?task=unsupported")
     assert response.status_code == 422
+
+
+def test_creator_research_source_requires_existing_job_and_records_provenance():
+    missing = client.post("/api/v1/creator/research/sources", json={
+        "job_id": "missing-creator-job",
+        "source_url": "https://www.example.com/research",
+        "title": "Example research source",
+    })
+    assert missing.status_code == 404
+
+    job = client.post("/api/v1/creator/jobs", json={"topic": "Research-backed original short"}).json()
+    body = {
+        "job_id": job["id"],
+        "source_url": "https://www.example.com/research",
+        "title": "Example research source",
+        "source_type": "official",
+        "published_at": "2026-12-01",
+        "summary": "A concise factual source note.",
+        "relevance_note": "Use only as a fact-checking reference.",
+    }
+    created = client.post("/api/v1/creator/research/sources", json=body)
+    assert created.status_code == 201
+    assert created.json()["job_id"] == job["id"]
+    assert created.json()["source_url"] == body["source_url"]
+
+    duplicate = client.post("/api/v1/creator/research/sources", json=body)
+    assert duplicate.status_code == 409
+
+    listed = client.get("/api/v1/creator/research/sources", params={"job_id": job["id"]})
+    assert listed.status_code == 200
+    assert len(listed.json()) == 1
