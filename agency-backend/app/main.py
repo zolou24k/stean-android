@@ -10,6 +10,7 @@ from .db import Base, engine, get_db
 from .models import AgencyJob, AuditEvent, Prospect
 from .schemas import JobCreate, JobRead, ProspectCreate, ProspectRead
 from .creator import router as creator_router
+from .revenue import router as revenue_router
 
 API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
 ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo", "publish_demo", "prepare_outreach"}
@@ -78,3 +79,4 @@ def list_jobs(state: str | None = None, limit: int = Query(default=50, ge=1, le=
 
 
 app.include_router(creator_router)
+app.include_router(revenue_router)
