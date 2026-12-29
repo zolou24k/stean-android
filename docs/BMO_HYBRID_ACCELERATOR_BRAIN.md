@@ -36,3 +36,6 @@ Local inference avoids per-request hosted inference charges, but still uses stor
 The backend now exposes authenticated `GET /api/v1/brain/discover?task=text-generation&query=...`, which queries public Hugging Face metadata and returns model cards, task tags, download/like counts, and a license tag hint. It explicitly marks licenses as unverified and downloads disabled. The Android dashboard includes a session-only backend URL/token form and displays model cards using text-safe DOM rendering. It does not save the token, download weights, or install code.
 
 The model hub endpoint is public metadata discovery, not an allowlist or guarantee of quality, safety, free use, Android runtime compatibility, or commercial permission. Review the exact model card and dependencies. The next implementation step is device-side model download manager plus checksum/revision pinning and a tested local runtime.
+
+
+Current feature branch includes the live discovery API, dashboard search UI, API tests, and long-form review fixture correction. CI must be run against the final branch tip before an APK from these commits is called verified.
