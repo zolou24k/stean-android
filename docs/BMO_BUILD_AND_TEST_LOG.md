@@ -97,3 +97,16 @@ Never promote a result to a stronger verification level without evidence.
 - Verification: source committed. CI test/build result pending for these commits.
 - Limitation: this is a real durable backend queue, not an AI generation worker. LLM provider, media renderer, YouTube OAuth/upload/scheduling, analytics, and Android-to-backend connection are still not implemented or authorized.
 - Design checklist: `docs/BMO_YOUTUBE_CREATOR_PIPELINE.md`.
+
+
+## 2026-12-29 — YouTube channel content policy and review gates
+
+- Clarified that our own YouTube channel content is a separate pipeline from future UGC ad services for businesses.
+- Channel strategy: UGC-style Shorts plus long-form videos at least 15 minutes, targeting 20 minutes.
+- Creator API now records target duration, Vegapunk review state/recommendation, and owner decision.
+- API validation rejects long-form videos shorter than 15 minutes and caps Shorts requests at 180 seconds.
+- Long-form default review status is pending; no publish approval is granted by default.
+- Documented review flow: Shorts require the owner to watch and approve every finished video; long-form requires Vegapunk's review/recommendation followed by the owner's full watch and final approval.
+- Added tests for long-form minimum duration and mandatory owner approval defaults.
+- CI verification pending; this commit set has not yet returned a workflow run.
+- Vegapunk review automation is a state/schema policy only until the live reviewer agent and full-video inspection pipeline are connected and tested.
