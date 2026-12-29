@@ -277,3 +277,22 @@ def test_generate_plan_reports_provider_not_configured(monkeypatch):
 def test_generate_plan_rejects_unknown_job():
     response = client.post("/api/v1/creator/jobs/not-a-real-job/generate-plan")
     assert response.status_code == 404
+
+
+def test_live_model_discovery_endpoint_returns_metadata_only(monkeypatch):
+    import app.main as main_module
+    monkeypatch.setattr(main_module.model_discovery, "discover_models", lambda **kwargs: [{
+        "id": "test/model", "pipeline_tag": kwargs["task"], "license": "apache-2.0",
+        "verified_license": False, "download_enabled": False, "install_state": "not_installed",
+    }])
+    response = client.get("/api/v1/brain/discover?task=text-generation&query=brand")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["mode"] == "live_discovery_only"
+    assert data["download_enabled"] is False
+    assert data["items"][0]["verified_license"] is False
+
+
+def test_live_model_discovery_rejects_unsupported_task():
+    response = client.get("/api/v1/brain/discover?task=unsupported")
+    assert response.status_code == 422
