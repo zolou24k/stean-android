@@ -132,6 +132,16 @@ def test_long_form_owner_approval_requires_vegapunk_positive_review_and_output()
     }).json()
     decision = client.post(f"/api/v1/creator/jobs/{job['id']}/owner-decision", json={"decision": "approve"})
     assert decision.status_code == 409
+    # Simulate the rendered-file stage in this API workflow test; review must refuse
+    # to run until a real output URI exists, and this fixture is not a real video.
+    db = TestingSessionLocal()
+    try:
+        from app.creator import CreatorJob
+        stored_job = db.get(CreatorJob, job["id"])
+        stored_job.output_uri = "test-fixture://rendered-video.mp4"
+        db.commit()
+    finally:
+        db.close()
     reviewed = client.post(f"/api/v1/creator/jobs/{job['id']}/vegapunk-review", json={
         "recommendation": "publish_recommended",
         "report": "The pacing, clarity, and originality meet review criteria.",
