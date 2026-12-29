@@ -261,6 +261,19 @@ input,textarea{background:#fffdf7!important;color:#1b2d39!important;border:2px s
 @keyframes retroFloat{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -14px;rotate:2deg}}
 @keyframes retroBob{50%{translate:0 8px}}
 @media(max-width:600px){header{padding:12px 15px!important}main{padding:14px 11px 24px!important}#skyWorld{height:390px!important;min-height:390px!important;margin-top:8px!important}#bmoMascot{top:20%!important;width:112px!important;height:137px!important}#bmoMascot .face{height:64px!important;font-size:27px!important}.sky-copy{bottom:8%!important}.mobile-portals{grid-template-columns:repeat(2,minmax(0,1fr))!important}.mobile-portal{min-height:68px!important;font-size:13px!important}.mobile-portal b{font-size:22px!important}}
+
+/* BMO interaction repair v2 — functional phone-first room navigation */
+main.bmo-room-mode>.panel,main.bmo-room-mode>.hero,main.bmo-room-mode>#mobilePortals{display:none!important}
+main.bmo-room-mode>.sky-world{display:none!important}
+main.bmo-room-mode>.active-room{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;max-height:none!important;overflow:visible!important}
+.active-room .bmo-room-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #245265}
+.bmo-room-heading h2{margin:0;color:#65d9d1;font-size:17px;letter-spacing:1px}
+.bmo-room-heading button{min-height:42px;padding:8px 14px;background:#164b62;border:1px solid #65d9d177;border-radius:12px;color:#f4fff9}
+#mobilePortals .mobile-portal{cursor:pointer;touch-action:manipulation;transition:transform .12s,filter .15s}
+#mobilePortals .mobile-portal:active{transform:scale(.96);filter:brightness(1.25)}
+button,[role=button]{touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #65d9d1;outline-offset:2px}
+@media(max-width:600px){main.bmo-room-mode{padding-top:62px}main.bmo-room-mode>.active-room{margin-top:8px}main.bmo-room-mode>.active-room .grid,main.bmo-room-mode>.active-room .responsive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body>
 <header><div class="brand">BMO <small style="font-size:10px;letter-spacing:1px;color:#a4dfff">AI · ASSIST · EXPLORE</small></div><div class="status" id="liveStatus">● COMMAND HUB</div></header>
@@ -482,4 +495,16 @@ function blink(){const m=document.getElementById('bmoMascot');if(!m||document.hi
 document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{setInterval(()=>{if(Math.random()<.72)act();else blink();},6500+Math.random()*3500);setInterval(blink,4200+Math.random()*4000);},2500);const m=document.getElementById('bmoMascot');if(m)m.addEventListener('click',()=>{m.classList.add('bmo-tap-react');setTimeout(()=>m.classList.remove('bmo-tap-react'),900);});});
 })();
 </script>
+
+/* BMO interaction repair v2: reliable portal navigation, room return, and chat keyboard submit. */
+(function(){
+ const roomMap={calendar:{selector:'#eventCountdowns',title:'World & time'},systems:{selector:'.responsive-grid',title:'AI systems'},console:{selector:'#cmd',title:'Commands & knowledge'},creator:{selector:'#factoryCompany',title:'Creator lab'}};
+ function getRoom(key){const cfg=roomMap[key],node=cfg&&document.querySelector(cfg.selector);return node?node.closest('section'):null;}
+ window.openMobileRoom=function(key){const main=document.querySelector('main'),nav=document.getElementById('mobilePortals'),section=getRoom(key),cfg=roomMap[key];if(!main||!section||!cfg){const out=document.getElementById('out');if(out)out.textContent='Could not open room: '+key;return;}
+  main.classList.add('bmo-room-mode');main.querySelectorAll(':scope > section').forEach(s=>s.classList.remove('active-room'));section.classList.add('active-room');if(nav)nav.classList.add('hidden');
+  let heading=section.querySelector('.bmo-room-heading');if(!heading){heading=document.createElement('div');heading.className='bmo-room-heading';const h=document.createElement('h2');h.textContent=cfg.title;const back=document.createElement('button');back.type='button';back.textContent='← Hub';back.setAttribute('aria-label','Return to BMO command hub');back.addEventListener('click',window.closeMobileRoom);heading.append(h,back);section.insertBefore(heading,section.firstChild);}
+  section.scrollIntoView({behavior:'smooth',block:'start'});const status=document.getElementById('liveStatus');if(status)status.textContent='● '+cfg.title.toUpperCase();};
+ window.closeMobileRoom=function(){const main=document.querySelector('main'),nav=document.getElementById('mobilePortals');if(!main)return;main.classList.remove('bmo-room-mode','mobile-world-mode');main.querySelectorAll('.active-room').forEach(s=>s.classList.remove('active-room'));if(nav)nav.classList.remove('hidden');const status=document.getElementById('liveStatus');if(status)status.textContent='● COMMAND HUB';const world=document.getElementById('skyWorld');if(world)world.scrollIntoView({behavior:'smooth',block:'start'});};
+ document.addEventListener('DOMContentLoaded',function(){const chat=document.getElementById('chatInput');if(chat&&!chat.dataset.bmoInteractionV2){chat.dataset.bmoInteractionV2='1';chat.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(typeof window.sendChat==='function')window.sendChat();}});}document.querySelectorAll('#mobilePortals .mobile-portal').forEach(b=>{b.type='button';b.setAttribute('aria-haspopup','true');});});
+})();
 </body></html>
