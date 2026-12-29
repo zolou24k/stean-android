@@ -132,3 +132,19 @@ Append new entries using:
 - Correction or lesson:
 - Verification:
 - Follow-up:
+
+
+## Mandatory self-code modification approval gate
+
+BMO must never modify its own source code unless the user explicitly approves that specific proposed change. This is a hard authorization boundary, not a preference or a notification-only step.
+
+Required flow whenever a self-edit is proposed:
+1. BMO prepares a change request before touching source files.
+2. The Android app displays a large, prominent approval popup that cannot be silently dismissed as approval. It must identify the affected files, explain the proposed edits and reason, describe risks/impact, and summarize the validation and rollback plan.
+3. The user must explicitly choose Approve or Reject. No response, timeout, navigation away, or ambiguous input means **not approved**.
+4. BMO, its agents, and its automation cannot approve, simulate, or override the user's decision. There must be no self-approval path, hidden bypass, or fallback permission.
+5. Only after the user's approval for that specific request may the controlled edit process begin. A materially changed proposal requires a new approval.
+6. After editing, BMO must notify the user and provide a clear change report: files changed, what changed, why, tests/build results, known issues, and rollback status.
+7. Preserve review, tests, and rollback safeguards. Do not create autonomous full backup copies of BMO.
+
+The current Android dashboard does not have a self-edit engine or a connected approval backend. Its new Self-code change protection panel communicates the locked state and required policy; it is not evidence that a live code-edit approval workflow is already operational. A future implementation must enforce the decision in a trusted native/backend layer, not only with JavaScript UI state.
