@@ -396,3 +396,32 @@ def test_creator_research_discovery_rejects_unknown_job(monkeypatch):
 def test_creator_research_discovery_rejects_invalid_limit():
     response = client.get("/api/v1/creator/research/discover?limit=0")
     assert response.status_code == 422
+
+
+
+def test_research_quality_and_claim_support_are_explicitly_heuristic():
+    job = client.post("/api/v1/creator/jobs", json={"topic": "Research claim verification"}).json()
+    for url, title, summary, kind in [
+        ("https://www.cdc.gov/example", "Public health climate change report", "Climate change affects public health according to published data.", "official"),
+        ("https://www.who.int/example", "Climate change and public health", "Public health impacts of climate change are documented.", "official"),
+    ]:
+        created = client.post("/api/v1/creator/research/sources", json={
+            "job_id": job["id"], "source_url": url, "title": title,
+            "source_type": kind, "summary": summary,
+        })
+        assert created.status_code == 201
+
+    ranked = client.get("/api/v1/creator/research/quality", params={"job_id": job["id"]})
+    assert ranked.status_code == 200
+    assert ranked.json()["items"][0]["score_is_heuristic"] is True
+
+    checked = client.post("/api/v1/creator/research/claim-check", json={
+        "job_id": job["id"],
+        "claims": ["Climate change affects public health"],
+        "minimum_independent_domains": 2,
+    })
+    assert checked.status_code == 200
+    result = checked.json()
+    assert result["fact_verified"] is False
+    assert result["claims"][0]["status"] == "multiple_source_support_signal"
+    assert result["claims"][0]["fact_verified"] is False
