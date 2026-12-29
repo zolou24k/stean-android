@@ -20,15 +20,6 @@ if (bmoSigningEnabled) {
         logger.lifecycle('BMO signing: removed an accidental .txt filename suffix from the secret value.')
     }
 
-    // A period is never part of standard or URL-safe Base64. Remove stray
-    // periods wherever they were pasted, then rely on keystore/password
-    // validation below to reject any value that is still not the real key.
-    int removedPeriods = normalizedKeystoreBase64.count('.')
-    if (removedPeriods > 0) {
-        normalizedKeystoreBase64 = normalizedKeystoreBase64.replace('.', '')
-        logger.lifecycle("BMO signing: removed ${removedPeriods} stray period character(s) from the secret value.")
-    }
-
     def invalidIndex = -1
     for (int i = 0; i < normalizedKeystoreBase64.length(); i++) {
         char ch = normalizedKeystoreBase64.charAt(i)
