@@ -10,8 +10,69 @@ def bmoSigningEnabled = bmoKeystoreBase64 != null && !bmoKeystoreBase64.trim().i
 def bmoKeystoreFile = file("$buildDir/secure-signing/bmo-development.keystore")
 
 if (bmoSigningEnabled) {
+    // GitHub Secrets may contain copied line breaks. Remove whitespace, but do
+    // not silently discard arbitrary invalid characters from the key.
+    def normalizedKeystoreBase64 = bmoKeystoreBase64.replaceAll(/\s+/, '')
+
+    // Recover only two common copy/paste mistakes without changing key data.
+    if (normalizedKeystoreBase64.toLowerCase().endsWith('.txt')) {
+        normalizedKeystoreBase64 = normalizedKeystoreBase64.substring(0, normalizedKeystoreBase64.length() - 4)
+        logger.lifecycle('BMO signing: removed an accidental .txt filename suffix from the secret value.')
+    } else if (normalizedKeystoreBase64.endsWith('.')) {
+        normalizedKeystoreBase64 = normalizedKeystoreBase64.substring(0, normalizedKeystoreBase64.length() - 1)
+        logger.lifecycle('BMO signing: removed one accidental trailing period from the secret value.')
+    }
+
+    def invalidIndex = -1
+    for (int i = 0; i < normalizedKeystoreBase64.length(); i++) {
+        char ch = normalizedKeystoreBase64.charAt(i)
+        if (!(ch >= 'A' && ch <= 'Z') &&
+                !(ch >= 'a' && ch <= 'z') &&
+                !(ch >= '0' && ch <= '9') &&
+                ch != '+' && ch != '/' && ch != '=' && ch != '-' && ch != '_') {
+            invalidIndex = i
+            break
+        }
+    }
+    if (invalidIndex >= 0) {
+        def badCode = Integer.toHexString((int) normalizedKeystoreBase64.charAt(invalidIndex))
+        throw new GradleException("BMO_KEYSTORE_BASE64 contains an invalid character at position ${invalidIndex} (hex ${badCode}). The secret must contain the encoded file contents only, not its filename or label. The secret value was not printed.")
+    }
+
+    byte[] decodedKeystore
+    try {
+        decodedKeystore = java.util.Base64.getDecoder().decode(normalizedKeystoreBase64)
+    } catch (IllegalArgumentException basicError) {
+        try {
+            decodedKeystore = java.util.Base64.getUrlDecoder().decode(normalizedKeystoreBase64)
+        } catch (IllegalArgumentException urlError) {
+            throw new GradleException('BMO_KEYSTORE_BASE64 is not valid standard or URL-safe Base64. Re-copy the complete encoded contents from the .txt file; do not include the filename.', urlError)
+        }
+    }
+
+    // Validate the decoded bytes and password before configuring Android signing.
+    boolean validKeystore = false
+    for (String storeType : ['PKCS12', 'JKS']) {
+        try {
+            def keyStore = java.security.KeyStore.getInstance(storeType)
+            keyStore.load(new java.io.ByteArrayInputStream(decodedKeystore), bmoKeystorePassword.toCharArray())
+            if (!keyStore.containsAlias('bmo')) {
+                throw new GradleException("The decoded signing keystore does not contain the required 'bmo' alias.")
+            }
+            validKeystore = true
+            break
+        } catch (GradleException e) {
+            throw e
+        } catch (Exception ignored) {
+            // Try the other supported Android signing keystore format.
+        }
+    }
+    if (!validKeystore) {
+        throw new GradleException('The secret decoded, but it is not a readable PKCS12/JKS keystore for the supplied password. Check that BMO_KEYSTORE_BASE64 and BMO_KEYSTORE_PASSWORD come from the matching setup files. No secret values were printed.')
+    }
+
     bmoKeystoreFile.parentFile.mkdirs()
-    bmoKeystoreFile.bytes = java.util.Base64.getUrlDecoder().decode(bmoKeystoreBase64.trim())
+    bmoKeystoreFile.bytes = decodedKeystore
 }
 
 android {
