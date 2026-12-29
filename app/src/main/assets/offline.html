@@ -151,6 +151,15 @@ button{font:inherit;color:#eaffff;background:#143247;border:1px solid #32647a;bo
 @media(max-width:380px){header{padding:10px 12px}.brand{font-size:19px}.brand small{display:none}.status{font-size:9px}.mobile-portals{gap:5px}.mobile-portal{font-size:9px;min-height:65px}.sky-world{padding:17px 10px}.bmo3d-controls button{padding:7px 9px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
+
+/* Open-world fantasy ambience restored behind the clean hub; same art direction as companion wallpaper. */
+body{background:#07111b url('bmo-open-world.svg') center top/cover fixed no-repeat!important;background-blend-mode:normal!important}
+body:before{display:block!important;content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#05182a44 0%,#06142188 50%,#06101bdc 100%)}
+.sky-world{background:linear-gradient(180deg,#0c244a66,#163d4b88),url('bmo-open-world.svg') center 35%/cover!important;border-color:#5caac2!important}
+.hero,.panel{background:#0a1b2be8!important;border-color:#39617a!important}
+.mobile-portal,.tile{background:#0b2033e8!important}
+header,.quick-chat{background:#061522e8!important}
+
 </style>
 </head>
 <body>
