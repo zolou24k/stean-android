@@ -14,3 +14,5 @@ BMO Android command-center app (WebView shell + assistant role), built by GitHub
 - [BMO Creator Charter](docs/BMO_CREATOR_CHARTER.md) — BMO's independent standards for originality, honesty, respect, viewer value, safety, editorial refusal, and human publishing approval.
 - [BMO Creator Setup & Activation Guide](docs/BMO_CREATOR_SETUP_ACTIVATION.md) — one-time YouTube/provider/cloud setup, test mode, activation gates, and current implementation gaps.
 - [BMO Video Pipeline Foundation](docs/BMO_VIDEO_PIPELINE_FOUNDATION.md) — audience research plan, idea scoring, 15–20 minute episodes, Shorts derivatives, storyboard/assets, render/QC/review, publishing gates, and analytics learning loop.
+
+- [BMO Creator AI Plan Provider](docs/BMO_CREATOR_AI_PLAN_PROVIDER.md) — server-side AI script/storyboard generation endpoint, secure provider environment setup, and honest remaining production gaps.
