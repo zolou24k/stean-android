@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from .db import Base, engine, get_db
 from .models import AgencyJob, AuditEvent, Prospect
 from .schemas import JobCreate, JobRead, ProspectCreate, ProspectRead
+from .creator import router as creator_router
 
 API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
 ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo", "publish_demo", "prepare_outreach"}
