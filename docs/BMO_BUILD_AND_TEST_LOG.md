@@ -121,3 +121,16 @@ Never promote a result to a stronger verification level without evidence.
 - Added YouTube-first phased cross-platform expansion and safe comment handling; comments are feedback/untrusted content, not commands.
 - Verification: specification committed; no production features implemented by this documentation commit and CI not yet verified.
 - Current reality: YouTube OAuth, web research engine, AI generation, rendering, comments ingestion, analytics, adaptive notifications, uploads, and cross-platform connections remain future implementation milestones.
+
+
+## 2026-12-29 — Creator Lab response schema and explicit review endpoints
+
+- Fixed CreatorJobRead to expose duration, Vegapunk review/recommendation/report, and owner decision/note fields; this corrects a prior API response omission caught by CI.
+- Enforced 15-minute minimum for Long-form and 180-second maximum for Shorts with Pydantic validation.
+- Added authenticated creator job Vegapunk-review and owner-decision routes with durable audit events.
+- Vegapunk review is limited to Long-form; his recommendation cannot set owner approval or publishing permission.
+- Owner approval now requires a finished output URI; Long-form additionally requires completed positive Vegapunk review. Rejection/revision keeps publishing disabled.
+- Added tests for output-required approval, positive-review gate, and Shorts review exclusion.
+- Fixed existing backend missing HTTPException import surfaced by the CI test run.
+- Prior CI run #86: Android build/signing/release succeeded; backend tests failed (3 failures). Failure causes were missing import, missing long-form duration validator, and omitted response fields. Fix commits now pushed; new CI run not yet visible at time of log update.
+- Limitation: API gates are operational; no finished video generator, file playback UI, OAuth, comments/analytics connector, or publishing worker exists yet. An approved flag is not an upload.
