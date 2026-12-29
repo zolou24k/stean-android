@@ -12,7 +12,7 @@ from .schemas import JobCreate, JobRead, ProspectCreate, ProspectRead
 from .creator import router as creator_router
 from .revenue import router as revenue_router
 from .model_catalog import MODEL_CATALOG
-from . import model_discovery
+from . import model_discovery, creator_readiness
 
 API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
 ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo", "publish_demo", "prepare_outreach"}
@@ -112,3 +112,9 @@ def provider_setup_status():
 
 app.include_router(creator_router)
 app.include_router(revenue_router)
+
+
+@app.get("/api/v1/creator/readiness", dependencies=[Depends(require_token)])
+def get_creator_readiness():
+    """Report creator pipeline blockers without exposing credentials or implying readiness."""
+    return creator_readiness.creator_readiness()
