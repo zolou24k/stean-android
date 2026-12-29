@@ -1,59 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" width="900" height="1600">
 <defs>
- <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#172b59"/><stop offset=".32" stop-color="#426da2"/><stop offset=".63" stop-color="#d0a9bb"/><stop offset="1" stop-color="#f5d5a1"/></linearGradient>
- <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe7b4" stop-opacity=".85"/><stop offset="1" stop-color="#ffb6a1" stop-opacity="0"/></linearGradient>
- <linearGradient id="mountain" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#9eb7d4"/><stop offset=".45" stop-color="#627eaa"/><stop offset="1" stop-color="#344c76"/></linearGradient>
- <linearGradient id="mountain2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6d8db0"/><stop offset="1" stop-color="#243d63"/></linearGradient>
- <linearGradient id="valley" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4b9c89"/><stop offset="1" stop-color="#173e4e"/></linearGradient>
- <linearGradient id="river" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b7f4ed"/><stop offset=".5" stop-color="#54c7d4"/><stop offset="1" stop-color="#287ba7"/></linearGradient>
- <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d7d3cf"/><stop offset="1" stop-color="#7d8ca0"/></linearGradient>
- <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a7a2d6"/><stop offset="1" stop-color="#524d83"/></linearGradient>
- <radialGradient id="sunGlow"><stop stop-color="#ffe5b2" stop-opacity=".9"/><stop offset="1" stop-color="#ffd5aa" stop-opacity="0"/></radialGradient>
- <filter id="blur"><feGaussianBlur stdDeviation="22"/></filter>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#70bdf4"/><stop offset=".45" stop-color="#b9e5f7"/><stop offset=".72" stop-color="#f9d9ad"/><stop offset="1" stop-color="#f5e5c2"/></linearGradient>
+ <linearGradient id="mountain" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#8ba9c5"/><stop offset=".5" stop-color="#526d8c"/><stop offset="1" stop-color="#364d69"/></linearGradient>
+ <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8ed58b"/><stop offset="1" stop-color="#397c59"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6cb96d"/><stop offset="1" stop-color="#2c694e"/></linearGradient>
+ <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c8d3dc"/><stop offset="1" stop-color="#71869a"/></linearGradient>
+ <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8f87bc"/><stop offset="1" stop-color="#51466e"/></linearGradient>
 </defs>
 <rect width="900" height="1600" fill="url(#sky)"/>
-<ellipse cx="485" cy="565" rx="370" ry="320" fill="url(#sunGlow)"/>
-<circle cx="485" cy="570" r="95" fill="#ffe9bf" opacity=".9"/>
-<!-- distant misty mountain range -->
-<path d="M0 730L110 565 205 645 345 405 465 595 585 380 725 610 830 470 900 560V950H0Z" fill="#9eb4c9" opacity=".5"/>
-<path d="M-30 810L120 530 225 690 380 360 515 650 650 425 810 670 950 470V1030H-30Z" fill="url(#mountain)"/>
-<g fill="#e8eef3" opacity=".9"><path d="M310 510l70-150 66 145-57-32-35 26z"/><path d="M585 555l65-130 66 130-54-30-34 25z"/><path d="M80 650l40-120 45 120-40-25z"/></g>
-<!-- dramatic dark ridge and castle -->
-<path d="M0 900Q170 770 300 830T570 790T900 850V1150H0Z" fill="#425c7d"/>
-<g transform="translate(570 650)" stroke="#263e5c" stroke-width="9" stroke-linejoin="round">
- <path d="M0 170V65H50V20H95V65H145V5H190V65H230V170Z" fill="url(#stone)"/>
- <path d="M-12 65L25 25 62 65 82 20 120 65 167 -15 205 65 250 25 265 65Z" fill="#655b88"/>
- <rect x="75" y="105" width="35" height="65" rx="17" fill="#ffd48c"/>
- <rect x="170" y="100" width="30" height="48" rx="15" fill="#ffe2a4"/>
- <path d="M15 170V105H50V170M130 170V105H165V170" fill="#536a86"/>
+<circle cx="730" cy="290" r="82" fill="#fff0c5" opacity=".8"/>
+<!-- cloud banks -->
+<g fill="#fff" opacity=".8"><path d="M-60 250Q10 150 100 230Q180 130 260 230Q350 180 420 270L390 320H-40Z"/><path d="M510 170Q590 80 680 170Q770 90 860 185Q930 150 970 230L900 280H540Z"/></g>
+<!-- low, eye-level mountain horizon -->
+<path d="M-30 650L100 480 190 570 340 330 470 560 600 390 720 565 830 420 950 600V940H-30Z" fill="#9fb7c9" opacity=".65"/>
+<path d="M-30 760L120 480 230 670 370 390 520 670 650 460 790 700 940 500V1010H-30Z" fill="url(#mountain)"/>
+<g fill="#eaf3f8" opacity=".9"><path d="M300 530l70-140 62 138-55-30-36 24z"/><path d="M580 585l70-125 58 125-50-28-36 22z"/><path d="M85 635l35-125 48 125-40-25z"/></g>
+<!-- distant castle on a ridge -->
+<path d="M0 820Q180 700 360 790T650 760T900 800V1100H0Z" fill="#526b83"/>
+<g transform="translate(610 620) scale(.8)" stroke="#334b63" stroke-width="10" stroke-linejoin="round">
+ <path d="M0 190V65H50V20H95V65H145V5H190V65H230V190Z" fill="url(#stone)"/>
+ <path d="M-12 65L25 25 62 65 82 20 120 65 167 -15 205 65 250 25 265 65Z" fill="url(#roof)"/>
+ <rect x="75" y="110" width="35" height="80" rx="17" fill="#ffdda0"/>
+ <rect x="170" y="105" width="30" height="55" rx="15" fill="#ffe7b7"/>
+ <path d="M15 190V110H50V190M130 190V110H165V190" fill="#61788e"/>
 </g>
-<!-- layered forest valley -->
-<path d="M0 930Q180 790 340 930T650 900T900 940V1600H0Z" fill="#315f6b"/>
-<path d="M0 1040Q180 850 340 1020T680 980T900 1030V1600H0Z" fill="url(#valley)"/>
-<path d="M0 1180Q160 1000 310 1150T610 1100T900 1170V1600H0Z" fill="#2c755f"/>
-<!-- winding river for strong depth cue -->
-<path d="M570 930Q490 1050 590 1170T470 1370Q380 1480 430 1640H650Q560 1490 680 1370T650 1170Q740 1030 690 940Z" fill="url(#river)" opacity=".95"/>
-<path d="M610 990Q550 1080 630 1170T540 1370Q480 1460 520 1580" fill="none" stroke="#d2fff4" stroke-width="10" opacity=".65"/>
-<!-- foreground rolling hills -->
-<path d="M-40 1270Q120 1080 300 1220T590 1200T950 1250V1650H-40Z" fill="#235b50"/>
-<path d="M-30 1400Q180 1190 360 1360T730 1300T950 1380V1650H-30Z" fill="#163f43"/>
-<!-- tiny cottage, scaled down in the landscape -->
-<g transform="translate(105 1100) scale(.62)" stroke="#293d4b" stroke-width="13" stroke-linejoin="round">
- <path d="M25 190V75H245V190Z" fill="#d9c9ae"/>
+<!-- rolling green foothills and distant tree line -->
+<path d="M-30 900Q150 760 320 880T650 850T950 900V1200H-30Z" fill="#578e70"/>
+<path d="M-30 1000Q180 830 370 980T700 940T950 980V1350H-30Z" fill="url(#hill)"/>
+<g fill="#245e4b"><path d="M20 980l55-140 55 140z"/><path d="M150 950l45-115 50 115z"/><path d="M760 990l65-170 65 170z"/><path d="M650 1020l45-125 50 125z"/></g>
+<!-- small house tucked to the side, chimney puff -->
+<g transform="translate(90 820) scale(.72)" stroke="#354b58" stroke-width="12" stroke-linejoin="round">
+ <path d="M25 190V75H245V190Z" fill="#e3d2b8"/>
  <path d="M0 85L135 -20 275 85Z" fill="url(#roof)"/>
- <path d="M180 25V-55H220V55" fill="#776a91"/>
- <rect x="75" y="115" width="50" height="75" rx="5" fill="#694f4b"/>
+ <path d="M190 25V-60H230V55" fill="#857b98"/>
+ <rect x="75" y="115" width="50" height="75" rx="5" fill="#76564a"/>
  <rect x="165" y="110" width="45" height="45" rx="4" fill="#9ce6ee"/>
  <path d="M165 132h45M187 110v45" stroke="#fff0be" stroke-width="7"/>
 </g>
-<!-- trees with volume and layered highlights -->
-<g stroke="#183e47" stroke-width="10" stroke-linejoin="round">
- <g transform="translate(35 1110)"><path d="M55 200V100" stroke="#745849" stroke-width="22"/><path d="M0 120L55 0 110 120Z" fill="#276b62"/><path d="M18 92L55 25 88 92Z" fill="#4b9c78"/></g>
- <g transform="translate(690 1060) scale(1.25)"><path d="M55 220V100" stroke="#745849" stroke-width="22"/><path d="M0 120L55 0 110 120Z" fill="#1e5b57"/><path d="M18 92L55 25 88 92Z" fill="#3e9270"/></g>
- <g transform="translate(790 1240) scale(.9)"><path d="M55 220V100" stroke="#745849" stroke-width="22"/><path d="M0 120L55 0 110 120Z" fill="#1e5b57"/><path d="M18 92L55 25 88 92Z" fill="#3e9270"/></g>
-</g>
-<!-- foreground flowers, stones, ambient sparkle -->
-<g fill="#f8d2e4"><circle cx="70" cy="1470" r="12"/><circle cx="95" cy="1510" r="9"/><circle cx="820" cy="1450" r="13"/><circle cx="785" cy="1490" r="9"/></g>
-<g fill="#ffe6a8"><circle cx="145" cy="1435" r="7"/><circle cx="740" cy="1525" r="8"/><circle cx="350" cy="1550" r="6"/></g>
-<g fill="#d5edff" opacity=".65"><circle cx="150" cy="170" r="3"/><circle cx="750" cy="260" r="4"/><circle cx="400" cy="200" r="3"/><circle cx="840" cy="380" r="3"/><circle cx="260" cy="330" r="4"/></g>
+<!-- eye-level walking space: broad lawn and curving path -->
+<path d="M-30 1180Q180 1020 380 1150T720 1120T950 1180V1650H-30Z" fill="#4d9b61"/>
+<path d="M250 1650Q360 1460 470 1350T630 1180Q690 1130 760 1160L900 1210V1650Z" fill="#c6b69a" opacity=".95"/>
+<path d="M340 1650Q430 1470 530 1370T670 1210" fill="none" stroke="#e8d9bd" stroke-width="18" opacity=".8"/>
+<path d="M-30 1350Q180 1200 350 1320T690 1280T950 1350V1650H-30Z" fill="url(#ground)"/>
+<!-- foreground flowers, stones, grass tufts -->
+<g fill="#f6cbe0"><circle cx="70" cy="1430" r="14"/><circle cx="95" cy="1470" r="10"/><circle cx="820" cy="1390" r="15"/><circle cx="785" cy="1440" r="10"/></g>
+<g fill="#ffe6a8"><circle cx="145" cy="1400" r="8"/><circle cx="740" cy="1480" r="9"/><circle cx="350" cy="1520" r="7"/></g>
+<g stroke="#2b6548" stroke-width="7" stroke-linecap="round"><path d="M180 1540l-12-35m12 35 15-28M680 1560l-12-40m12 40 18-28M55 1300l-10-30m10 30 16-24"/></g>
+<g fill="#d5edff" opacity=".65"><circle cx="150" cy="170" r="3"/><circle cx="750" cy="260" r="4"/><circle cx="400" cy="200" r="3"/><circle cx="840" cy="380" r="3"/></g>
 </svg>
