@@ -44,6 +44,8 @@ def creator_readiness() -> dict:
     implementation = [
         {"id": "trend_signals", "label": "On-demand Google Trends US daily RSS signals", "implemented": True,
          "limitations": "Ideation signal only; not multi-source UGC collection or fact verification."},
+        {"id": "configured_public_feeds", "label": "Configured public YouTube channel and Reddit community RSS discovery", "implemented": True,
+         "limitations": "Only explicitly configured public RSS feeds; not platform-wide search, comments ingestion, or fact verification."},
         {"id": "web_research", "label": "Scheduled multi-source web/video/UGC research with fact verification", "implemented": False},
         {"id": "youtube_comments", "label": "YouTube comments and replies ingestion", "implemented": False},
         {"id": "youtube_analytics", "label": "YouTube analytics history and performance diagnosis", "implemented": False},
