@@ -13,7 +13,8 @@ def test_readiness_never_claims_pipeline_is_complete(monkeypatch):
     ids = {item["id"] for item in report["implementation"]}
     assert {"web_research", "youtube_comments", "youtube_analytics", "media_generation", "youtube_upload", "approval_ui"} <= ids
     assert next(x for x in report["implementation"] if x["id"] == "trend_signals")["implemented"] is True
-    assert all(x["implemented"] is False for x in report["implementation"] if x["id"] != "trend_signals")
+    assert next(x for x in report["implementation"] if x["id"] == "configured_public_feeds")["implemented"] is True
+    assert all(x["implemented"] is False for x in report["implementation"] if x["id"] not in {"trend_signals", "configured_public_feeds"})
 
 
 def test_readiness_reports_presence_without_exposing_secret(monkeypatch):
