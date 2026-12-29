@@ -29,8 +29,11 @@ Append new entries chronologically. Record exact commit, workflow run, artifact,
 
 - Changes: added `app/src/main/assets/bmo-knowledge.js` as a bundled offline index of verified project lessons; added searchable Project Knowledge UI; added knowledge lookup before local task and company-factory brief queueing; saved matched lesson IDs and review timestamps with queue records; displayed retrieved lessons in the UI; added a company bot/agent/small-model brief intake that records a plan only.
 - Commits: `0ed60b19d7d6740b160e8a859b4d31c6c72c75cf`, `41e3093f2263838086d6712e346e3114d4c73410`, `facecb288685538a54e49fd32fe4ca6dddde4309` (followed by documentation commits).
-- Build workflow: triggered by pushes to `bmo-command-center-foundation`; final run ID and artifact must be added after CI completes.
-- Verification level: source changes committed; Android build and real-device behavior pending.
+- Build workflow run: `52414015880` (run #12), head commit `facecb288685538a54e49fd32fe4ca6dddde4309`.
+- Build result: completed successfully; all workflow steps, including APK artifact upload and release publishing, succeeded.
+- Artifact: `stean-apk`, artifact ID `18098463305`.
+- APK ZIP integrity verified; extracted APK inspected and confirmed to contain `assets/offline.html`, `assets/bmo-knowledge.js`, the Project Knowledge search UI, factory brief intake, task knowledge review, and native queue bridge calls.
+- Verification level: source checked and build-verified. Real-device behavior remains pending.
 - Limitation: retrieval is keyword-based and bundled, not semantic/LLM reasoning. Factory intake saves a project brief only; it does not build, train, deploy, or contact a company. Queue still does not execute tasks.
 
 ## How to classify future verification
