@@ -11,7 +11,7 @@ def bmoKeystoreFile = file("$buildDir/secure-signing/bmo-development.keystore")
 
 if (bmoSigningEnabled) {
     bmoKeystoreFile.parentFile.mkdirs()
-    bmoKeystoreFile.bytes = java.util.Base64.getDecoder().decode(bmoKeystoreBase64.trim())
+    bmoKeystoreFile.bytes = java.util.Base64.getUrlDecoder().decode(bmoKeystoreBase64.trim())
 }
 
 android {
