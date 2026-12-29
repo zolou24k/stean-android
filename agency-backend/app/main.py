@@ -13,7 +13,7 @@ from .creator import router as creator_router
 from .revenue import router as revenue_router
 from .model_catalog import MODEL_CATALOG
 from . import model_discovery, creator_readiness
-from .research_sources import router as research_sources_router
+from .research_sources import router as research_sources_router, ResearchSource
 from . import research_discovery
 
 API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
@@ -131,6 +131,62 @@ def get_creator_daily_trends(limit: int = Query(default=20, ge=1, le=50)):
         "signal_only": True,
         "fact_verified": False,
         "items": items,
+    }
+
+
+
+@app.get("/api/v1/creator/research/discover", dependencies=[Depends(require_token)])
+def discover_creator_research(
+    limit: int = Query(default=30, ge=1, le=100),
+    job_id: str | None = None,
+    db: Session = Depends(get_db),
+):
+    """Collect public trend/video/community feed signals; optionally attach provenance to a Creator job."""
+    from .creator import CreatorJob
+    if job_id and db.get(CreatorJob, job_id) is None:
+        raise HTTPException(status_code=404, detail="Creator job not found.")
+    try:
+        result = research_discovery.discover_research_signals(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except research_discovery.ResearchDiscoveryFailure as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+    recorded = 0
+    duplicates = 0
+    if job_id:
+        for item in result["items"]:
+            existing = db.scalars(select(ResearchSource).where(
+                ResearchSource.job_id == job_id,
+                ResearchSource.source_url == item["source_url"],
+            )).first()
+            if existing:
+                duplicates += 1
+                continue
+            db.add(ResearchSource(
+                job_id=job_id,
+                source_url=item["source_url"],
+                title=item["title"][:500],
+                source_type=item["source_type"],
+                published_at=item.get("published_at", ""),
+                summary=item["interpretation"],
+                relevance_note="Discovered public signal; independently verify claims before using as factual support.",
+            ))
+            recorded += 1
+        if recorded:
+            db.add(AuditEvent(
+                action="creator.research.discovery_recorded",
+                target_id=job_id,
+                details=f"Recorded {recorded} public discovery signals; skipped {duplicates} duplicates. No fact verification performed.",
+            ))
+        db.commit()
+
+    return {
+        **result,
+        "job_id": job_id,
+        "recorded_to_job": recorded,
+        "duplicates_skipped": duplicates,
+        "discovery_scope": "Google Trends US RSS plus explicitly configured public YouTube channel and Reddit community RSS feeds.",
     }
 
 
