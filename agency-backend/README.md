@@ -1,0 +1,51 @@
+# BMO Agency Backend — M1 Foundation
+
+This is the first backend foundation for BMO's AI Agency Builder. It provides a versioned API, SQLAlchemy relational records, basic bearer-token protection, audit events, prospect CRUD/listing, and idempotent queued-job records.
+
+**Important:** jobs are only recorded as queued. There is no worker, internet discovery, AI model, website generator, demo host, email integration, or live agency automation in M1.
+
+## Local setup
+
+Use Python 3.11+ in a local development environment.
+
+```bash
+cd agency-backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Set `BMO_AGENCY_API_TOKEN` to a long random secret in your local environment or .env file. Never commit .env or put this token in the Android APK/WebView. The current API requires a bearer token for prospect and job routes.
+
+Run:
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Health: `GET http://127.0.0.1:8000/health`
+Interactive API docs: `http://127.0.0.1:8000/docs`
+
+Use `Authorization: Bearer YOUR_LOCAL_TOKEN` for protected API requests.
+
+## Database
+
+SQLite is the default local-development database. Configure `BMO_AGENCY_DATABASE_URL` to a PostgreSQL SQLAlchemy URL for a hosted environment. M1 uses SQLAlchemy metadata creation for the initial schema; production deployment needs versioned migrations, managed PostgreSQL, backup/restore, and access controls.
+
+## Tests
+
+```bash
+pytest -q
+```
+
+Tests use an in-memory SQLite database and mock dependency overrides; they do not call external services or send messages.
+
+## Security and current limitations
+
+- Keep secrets in server-side environment/secrets storage only.
+- Do not expose this service directly to the public internet until TLS, production auth, CORS policy, rate limiting, migration, monitoring, and threat review are completed.
+- API token is a simple initial bearer gate, not production identity/role-based auth.
+- Prospect deduplication is currently a normalized name check; stronger domain/location matching and user review are needed.
+- Job records do not execute. A worker and explicit approval workflow are later milestones.
+- No external provider is configured, and no paid service is enabled.
