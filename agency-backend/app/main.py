@@ -75,3 +75,6 @@ def list_jobs(state: str | None = None, limit: int = Query(default=50, ge=1, le=
     if state:
         stmt = stmt.where(AgencyJob.state == state)
     return list(db.scalars(stmt).all())
+
+
+app.include_router(creator_router)
