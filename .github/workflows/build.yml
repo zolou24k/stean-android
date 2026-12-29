@@ -2,7 +2,7 @@ name: Build APK
 on:
   push:
     branches: [main, bmo-command-center-foundation]
-  workflow_dispatch:
+  workflow_dispatch
 permissions:
   contents: write
 jobs:
@@ -35,14 +35,14 @@ jobs:
         run: |
           $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk stean.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk BMO.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: stean-apk
-          path: stean.apk
+          name: bmo-apk
+          path: BMO.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Stean build ${{ github.run_number }}
-          files: stean.apk
+          name: BMO build ${{ github.run_number }}
+          files: BMO.apk
