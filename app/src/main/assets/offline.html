@@ -217,7 +217,51 @@ header,.quick-chat{background:#061522e8!important}
 #worldMessage{display:none}
 @media(max-width:600px){#skyWorld{height:calc(100dvh - 88px)!important;min-height:490px!important;margin:0 -10px 12px!important;border-radius:0!important}.world3d-title{font-size:14px}.world3d-hint{font-size:10px}.world3d-pad button{width:44px;height:42px}.world3d-actions{right:12px;bottom:20px}}
 </style>
-</head>
+<style>
+/* BMO redesign: vintage hand-inked cartoon robot + spacious clean hub */
+:root{color-scheme:light;--bg:#f4ead7;--panel:#fff8eb;--line:#263c4a;--blue:#167b9a;--mint:#46a77c;--text:#1b2d39;--muted:#657785}
+html,body{background:#f4ead7!important;color:#1b2d39!important;font-family:"Trebuchet MS",system-ui,sans-serif!important}
+body{background-image:radial-gradient(#d9c9aa 1px,transparent 1px)!important;background-size:18px 18px!important;padding-bottom:100px!important}
+body:before{display:none!important}
+header{position:relative!important;background:#f8efdf!important;border-bottom:3px solid #263c4a!important;backdrop-filter:none!important}
+.brand{color:#167b9a!important;text-shadow:none!important;letter-spacing:3px!important}
+.brand:before{content:"▣"!important;color:#167b9a!important}
+.status{background:#e3f2d9!important;border:2px solid #263c4a!important;color:#276d53!important}
+main{max-width:980px!important;padding:20px 16px 35px!important}
+.hero,.panel{background:#fff8eb!important;border:2px solid #263c4a!important;border-radius:17px!important;box-shadow:5px 6px 0 #263c4a!important;backdrop-filter:none!important}
+h1{color:#1b2d39!important;text-shadow:none!important}h2{color:#167b9a!important}
+.muted,.sky-copy p{color:#657785!important}
+.tile,.mobile-portal{background:#fffdf7!important;border:2px solid #263c4a!important;box-shadow:3px 4px 0 #263c4a!important;color:#1b2d39!important}
+.tile strong{color:#1b2d39!important}.tile span{color:#657785!important}
+button{background:#e1f3f1!important;color:#1b2d39!important;border:2px solid #263c4a!important;box-shadow:3px 4px 0 #263c4a!important}
+button.primary{background:#f6ce64!important;color:#1b2d39!important;border-color:#263c4a!important}
+input,textarea{background:#fffdf7!important;color:#1b2d39!important;border:2px solid #263c4a!important}
+.quick-chat{background:#f8efdf!important;border-top:3px solid #263c4a!important;box-shadow:0 -4px 0 #263c4a22!important}
+.chat-inner input{border-radius:24px!important}.chat-inner button{background:#f6ce64!important}
+#skyWorld{height:clamp(330px,48vh,460px)!important;min-height:330px!important;max-height:460px!important;border-radius:24px!important;border:3px solid #263c4a!important;background:linear-gradient(180deg,#8bd9f3 0%,#d8f5fa 62%,#f8e6ac 100%)!important;box-shadow:6px 7px 0 #263c4a!important;overflow:hidden!important;margin-bottom:22px!important}
+#openWorld3D,#world3dHUD{display:none!important}
+#skyWorld .world-orbit{opacity:.12!important}
+#skyWorld .moon{width:75px!important;height:75px!important;right:9%!important;top:12%!important;background:#ffdb67!important;border:4px solid #263c4a!important;box-shadow:5px 6px 0 #263c4a!important;animation:retroBob 6s ease-in-out infinite!important}
+#skyWorld .island{display:none!important}
+#skyWorld:after{content:"";display:block!important;position:absolute!important;bottom:-20%;left:-8%;width:116%;height:48%;border-radius:50% 50% 0 0;background:linear-gradient(#83d99a,#4fae82)!important;border:4px solid #263c4a!important;transform:rotate(-2deg);z-index:0}
+#skyWorld .world-mountain,#skyWorld .world-tree{display:none!important}
+#bmoMascot{display:block!important;position:absolute!important;left:50%!important;top:23%!important;margin:0!important;width:130px!important;height:154px!important;transform:translateX(-50%)!important;z-index:4!important;border:5px solid #263c4a!important;border-radius:25px 25px 21px 21px!important;background:linear-gradient(145deg,#75f0df,#27bcae 70%,#0d8e9b)!important;box-shadow:6px 7px 0 #263c4a!important;filter:none!important;animation:retroFloat 3.2s ease-in-out infinite!important;overflow:visible!important}
+#bmoMascot:before{content:"";position:absolute;left:-17px;top:58px;width:17px;height:38px;border:4px solid #263c4a;border-right:0;border-radius:15px 0 0 15px;background:#62d8cf}
+#bmoMascot:after{content:"";position:absolute;right:-17px;top:58px;width:17px;height:38px;border:4px solid #263c4a;border-left:0;border-radius:0 15px 15px 0;background:#62d8cf}
+#bmoMascot .face{height:76px!important;margin:15px 10px 10px!important;border:4px solid #263c4a!important;border-radius:13px!important;background:#19333c!important;color:#fff4d6!important;text-shadow:none!important;font-size:31px!important;box-shadow:inset 0 0 0 3px #ffffff16!important}
+#bmoMascot .buttons{color:#f6ce64!important;font-size:24px!important;text-shadow:1px 2px #263c4a}
+#bmoMascot .bmo-cube{border:3px solid #263c4a!important;box-shadow:3px 4px 0 #263c4a!important;animation:cubeFidget 2.8s ease-in-out infinite!important}
+#bmo3dMount{display:none!important}
+.sky-copy{position:absolute!important;left:0!important;right:0!important;bottom:8%!important;margin:0!important;padding:0 16px!important;max-width:none!important;text-align:center!important;z-index:5!important}
+.sky-copy h1{font-size:clamp(22px,5vw,30px)!important;color:#1b2d39!important;margin-bottom:4px!important}
+.sky-copy p{color:#334f5b!important;font-size:13px!important}
+.sky-meta{justify-content:center!important}.chip{background:#fff8ebdd!important;color:#263c4a!important;border:2px solid #263c4a!important}
+.mobile-portals{gap:10px!important}.mobile-portal{border-radius:14px!important;padding:12px 5px!important}
+.mobile-portal b{color:#167b9a!important}
+@keyframes retroFloat{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -14px;rotate:2deg}}
+@keyframes retroBob{50%{translate:0 8px}}
+@media(max-width:600px){header{padding:12px 15px!important}main{padding:14px 11px 24px!important}#skyWorld{height:390px!important;min-height:390px!important;margin-top:8px!important}#bmoMascot{top:20%!important;width:112px!important;height:137px!important}#bmoMascot .face{height:64px!important;font-size:27px!important}.sky-copy{bottom:8%!important}.mobile-portals{grid-template-columns:repeat(2,minmax(0,1fr))!important}.mobile-portal{min-height:68px!important;font-size:13px!important}.mobile-portal b{font-size:22px!important}}
+</style></head>
 <body>
 <header><div class="brand">BMO <small style="font-size:10px;letter-spacing:1px;color:#a4dfff">AI · ASSIST · EXPLORE</small></div><div class="status" id="liveStatus">● COMMAND HUB</div></header>
 <div class="quick-chat"><div class="chat-preview" id="chatPreview"><strong>BMO is here.</strong> Offline chat preview. Real AI replies need the assistant backend connected.</div><div class="chat-inner"><button type="button" title="React" onclick="bmoReact()">✦</button><input id="chatInput" placeholder="Talk to BMO…"><button class="primary" type="button" onclick="sendChat()">➤</button></div></div>
@@ -397,4 +441,14 @@ function frame(now){let t=now/1000,dt=Math.min(.04,(now-last)/1000);last=now;let
 document.querySelectorAll('[data-walk]').forEach(b=>{let k=b.dataset.walk;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});c.addEventListener('pointerdown',e=>{c.dataset.drag=String(e.clientX);c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(c.hasPointerCapture(e.pointerId)&&c.dataset.drag){let dx=e.clientX-Number(c.dataset.drag);yaw+=dx*.006;c.dataset.drag=String(e.clientX)}});c.addEventListener('pointerup',()=>delete c.dataset.drag);document.getElementById('worldHome').onclick=()=>{px=0;pz=1.2;yaw=0};document.getElementById('worldCube').onclick=()=>{cubeSpin=1;setTimeout(()=>cubeSpin=0,2500)};document.addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))keys.forward=true;if(['ArrowDown','s','S'].includes(e.key))keys.back=true;if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true});document.addEventListener('keyup',e=>{if(['ArrowUp','w','W'].includes(e.key))keys.forward=false;if(['ArrowDown','s','S'].includes(e.key))keys.back=false;if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;});c.addEventListener('webglcontextlost',e=>{e.preventDefault();document.querySelector('.world3d-hint').textContent='3D graphics paused — reopen BMO to restore the world';});requestAnimationFrame(frame);
 })();
 </script>
-</body></html>
+<script>
+/* Character-only mode: stop open-world wandering; BMO stays as a floating animated cartoon companion. */
+document.addEventListener('DOMContentLoaded',()=>{
+ if(typeof bmoWorldTimer!=='undefined'&&bmoWorldTimer)clearInterval(bmoWorldTimer);
+ const mascot=document.getElementById('bmoMascot');
+ if(mascot){mascot.style.display='block';mascot.classList.remove('walking','turning','back-facing');mascot.style.opacity='1';mascot.style.left='50%';mascot.style.top='23%';mascot.setAttribute('aria-label','BMO floating cartoon robot companion');}
+ const msg=document.getElementById('worldMessage');if(msg)msg.textContent='Your floating cartoon robot companion. Tap BMO to make him react!';
+ const canvas=document.getElementById('openWorld3D');if(canvas)canvas.style.display='none';
+ const hud=document.getElementById('world3dHUD');if(hud)hud.style.display='none';
+});
+</script></body></html>
