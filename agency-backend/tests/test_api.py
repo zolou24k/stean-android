@@ -92,3 +92,27 @@ def test_creator_job_list_endpoint():
     response = client.get("/api/v1/creator/jobs")
     assert response.status_code == 200
     assert any(item["topic"] == "A second original video idea" for item in response.json())
+
+
+def test_long_form_requires_at_least_fifteen_minutes():
+    response = client.post("/api/v1/creator/jobs", json={
+        "topic": "A deep dive long video topic",
+        "format": "Long-form",
+        "target_duration_seconds": 899,
+    })
+    assert response.status_code == 422
+
+
+def test_long_form_review_defaults_to_vegapunk_pending_and_owner_required():
+    response = client.post("/api/v1/creator/jobs", json={
+        "topic": "A 20 minute original documentary style video",
+        "format": "Long-form",
+        "target_duration_seconds": 1200,
+    })
+    assert response.status_code == 202
+    data = response.json()
+    assert data["target_duration_seconds"] == 1200
+    assert data["vegapunk_review"] == "not_reviewed"
+    assert data["vegapunk_recommendation"] == "pending"
+    assert data["owner_decision"] == "pending"
+    assert data["publish_approved"] is False
