@@ -14,6 +14,7 @@ from .revenue import router as revenue_router
 from .model_catalog import MODEL_CATALOG
 from . import model_discovery, creator_readiness
 from .research_sources import router as research_sources_router
+from . import research_discovery
 
 API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
 ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo", "publish_demo", "prepare_outreach"}
@@ -114,6 +115,23 @@ def provider_setup_status():
 app.include_router(creator_router)
 app.include_router(revenue_router)
 app.include_router(research_sources_router)
+
+
+@app.get("/api/v1/creator/research/trends", dependencies=[Depends(require_token)])
+def get_creator_daily_trends(limit: int = Query(default=20, ge=1, le=50)):
+    """Return public Google Trends signals; this is ideation data, not fact verification."""
+    try:
+        items = research_discovery.discover_daily_trends(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except research_discovery.ResearchDiscoveryFailure as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    return {
+        "source": "Google Trends public US daily RSS",
+        "signal_only": True,
+        "fact_verified": False,
+        "items": items,
+    }
 
 
 @app.get("/api/v1/creator/readiness", dependencies=[Depends(require_token)])
