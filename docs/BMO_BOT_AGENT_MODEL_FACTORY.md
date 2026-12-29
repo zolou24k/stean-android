@@ -7,7 +7,7 @@ BMO should eventually help companies create tailored:
 - AI agents that use approved tools and follow defined workflows.
 - Small or compact AI models adapted to a company's permitted data and use cases.
 
-This is a planned capability, not a feature currently implemented in the Android app.
+The Android dashboard now includes an initial local project-brief intake for these solution types. It stores a brief in the on-device queue and checks the bundled project knowledge index. This is not yet a build/train/deploy engine; full company solution development remains future work.
 
 ## Important distinction: bot vs agent vs model
 
