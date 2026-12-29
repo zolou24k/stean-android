@@ -61,3 +61,34 @@ def test_job_is_queued_not_executed_and_idempotent():
 def test_invalid_job_type_rejected():
     response = client.post("/api/v1/jobs", json={"job_type": "send_everything"})
     assert response.status_code == 422
+
+
+def test_creator_job_is_queued_and_idempotent():
+    body = {
+        "topic": "A funny original short about a robot learning to cook",
+        "content_lane": "comedy",
+        "format": "Short",
+        "audience": "general audience",
+        "idempotency_key": "creator-short-test-001",
+    }
+    first = client.post("/api/v1/creator/jobs", json=body)
+    second = client.post("/api/v1/creator/jobs", json=body)
+    assert first.status_code == 202
+    assert first.json()["state"] == "queued"
+    assert first.json()["stage"] == "idea"
+    assert first.json()["publish_approved"] is False
+    assert first.json()["id"] == second.json()["id"]
+    assert first.json()["script_text"] == ""
+    assert first.json()["output_uri"] == ""
+
+
+def test_creator_rejects_invalid_format():
+    response = client.post("/api/v1/creator/jobs", json={"topic": "A video idea", "format": "spam"})
+    assert response.status_code == 422
+
+
+def test_creator_job_list_endpoint():
+    client.post("/api/v1/creator/jobs", json={"topic": "A second original video idea"})
+    response = client.get("/api/v1/creator/jobs")
+    assert response.status_code == 200
+    assert any(item["topic"] == "A second original video idea" for item in response.json())
