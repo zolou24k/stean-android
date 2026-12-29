@@ -148,3 +148,75 @@ def test_vegapunk_cannot_review_shorts():
         "report": "Review is not applicable to this format.",
     })
     assert response.status_code == 409
+
+
+def test_revenue_ledger_requires_owner_confirmed_payment_before_delivery():
+    prospect = client.post("/api/v1/prospects", json={"business_name": "Revenue Ledger Test Co"}).json()
+    created = client.post("/api/v1/revenue/records", json={
+        "prospect_id": prospect["id"],
+        "offer_title": "Small website refresh",
+        "scope_summary": "Draft preview only; final scope to be accepted",
+        "amount_expected": 125.00,
+        "currency": "USD",
+        "payment_method": "venmo",
+        "payment_instruction": "Owner-configured payment instructions only",
+    })
+    assert created.status_code == 201
+    record = created.json()
+    assert record["status"] == "draft"
+    assert record["amount_received"] == 0
+    assert record["owner_payment_confirmed_at"] is None
+
+    issued = client.post(f"/api/v1/revenue/records/{record['id']}/issue", json={
+        "accepted_scope": "Business accepted a one-page site refresh at $125."
+    })
+    assert issued.status_code == 200
+    assert issued.json()["status"] == "awaiting_payment"
+
+    no_owner_check = client.post(f"/api/v1/revenue/records/{record['id']}/confirm-payment", json={
+        "amount_received": 125,
+        "transaction_reference": "test-ref-123",
+        "owner_checked_provider": False,
+    })
+    assert no_owner_check.status_code == 409
+
+    underpaid = client.post(f"/api/v1/revenue/records/{record['id']}/confirm-payment", json={
+        "amount_received": 100,
+        "transaction_reference": "test-ref-123",
+        "owner_checked_provider": True,
+    })
+    assert underpaid.status_code == 409
+
+    delivered_early = client.post(f"/api/v1/revenue/records/{record['id']}/mark-delivered", json={
+        "delivery_note": "Sent deliverable"
+    })
+    assert delivered_early.status_code == 409
+
+    paid = client.post(f"/api/v1/revenue/records/{record['id']}/confirm-payment", json={
+        "amount_received": 125,
+        "transaction_reference": "owner-verified-test-123",
+        "owner_checked_provider": True,
+    })
+    assert paid.status_code == 200
+    assert paid.json()["status"] == "payment_confirmed"
+
+    delivered = client.post(f"/api/v1/revenue/records/{record['id']}/mark-delivered", json={
+        "delivery_note": "Final deliverable handed over after payment confirmation."
+    })
+    assert delivered.status_code == 200
+    assert delivered.json()["status"] == "delivered"
+
+
+def test_revenue_record_rejects_unknown_prospect_and_invalid_amount():
+    missing = client.post("/api/v1/revenue/records", json={
+        "prospect_id": "no-such-prospect",
+        "offer_title": "Test offer",
+        "amount_expected": 25,
+    })
+    assert missing.status_code == 404
+    invalid = client.post("/api/v1/revenue/records", json={
+        "prospect_id": "no-such-prospect",
+        "offer_title": "Test offer",
+        "amount_expected": 0,
+    })
+    assert invalid.status_code == 422
