@@ -116,3 +116,35 @@ def test_long_form_review_defaults_to_vegapunk_pending_and_owner_required():
     assert data["vegapunk_recommendation"] == "pending"
     assert data["owner_decision"] == "pending"
     assert data["publish_approved"] is False
+
+
+def test_creator_owner_cannot_approve_without_finished_output():
+    job = client.post("/api/v1/creator/jobs", json={"topic": "Test approval gate"}).json()
+    response = client.post(f"/api/v1/creator/jobs/{job['id']}/owner-decision", json={"decision": "approve"})
+    assert response.status_code == 409
+
+
+def test_long_form_owner_approval_requires_vegapunk_positive_review_and_output():
+    job = client.post("/api/v1/creator/jobs", json={
+        "topic": "An original 20 minute story",
+        "format": "Long-form",
+        "target_duration_seconds": 1200,
+    }).json()
+    decision = client.post(f"/api/v1/creator/jobs/{job['id']}/owner-decision", json={"decision": "approve"})
+    assert decision.status_code == 409
+    reviewed = client.post(f"/api/v1/creator/jobs/{job['id']}/vegapunk-review", json={
+        "recommendation": "publish_recommended",
+        "report": "The pacing, clarity, and originality meet review criteria.",
+    })
+    assert reviewed.status_code == 200
+    assert reviewed.json()["publish_approved"] is False
+    assert reviewed.json()["owner_decision"] == "pending"
+
+
+def test_vegapunk_cannot_review_shorts():
+    job = client.post("/api/v1/creator/jobs", json={"topic": "Short comedy story"}).json()
+    response = client.post(f"/api/v1/creator/jobs/{job['id']}/vegapunk-review", json={
+        "recommendation": "publish_recommended",
+        "report": "Review is not applicable to this format.",
+    })
+    assert response.status_code == 409
