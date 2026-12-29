@@ -1,6 +1,19 @@
 plugins {
     id 'com.android.application'
 }
+
+def bmoVersionCode = (project.findProperty('BMO_VERSION_CODE') ?: '1').toString().toInteger()
+def bmoKeystoreBase64 = System.getenv('BMO_KEYSTORE_BASE64')
+def bmoKeystorePassword = System.getenv('BMO_KEYSTORE_PASSWORD')
+def bmoSigningEnabled = bmoKeystoreBase64 != null && !bmoKeystoreBase64.trim().isEmpty()
+        && bmoKeystorePassword != null && !bmoKeystorePassword.trim().isEmpty()
+def bmoKeystoreFile = file("$buildDir/secure-signing/bmo-development.keystore")
+
+if (bmoSigningEnabled) {
+    bmoKeystoreFile.parentFile.mkdirs()
+    bmoKeystoreFile.bytes = java.util.Base64.getDecoder().decode(bmoKeystoreBase64.trim())
+}
+
 android {
     namespace 'com.stean.app'
     compileSdk 34
@@ -8,8 +21,25 @@ android {
         applicationId 'com.stean.app'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode bmoVersionCode
+        versionName "1.0.${bmoVersionCode}"
+    }
+    signingConfigs {
+        if (bmoSigningEnabled) {
+            stableDebug {
+                storeFile bmoKeystoreFile
+                storePassword bmoKeystorePassword
+                keyAlias 'bmo'
+                keyPassword bmoKeystorePassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (bmoSigningEnabled) {
+                signingConfig signingConfigs.stableDebug
+            }
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
