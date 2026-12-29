@@ -38,3 +38,12 @@ BMO's provider hub recognizes these backend secret names (readiness only; this i
 ## Current capability boundary
 
 Provider status and setup guide are being added now. This does not provision accounts, create keys, run cloud deployment, download weights, or automatically switch the Creator runtime between all listed providers.
+
+
+## Automatic provider failover
+
+Creator plan generation now tries configured OpenAI-compatible providers in priority order and falls through on request errors, timeouts, rate limits, or invalid responses. Set `BMO_PROVIDER_ORDER` as comma-separated IDs; default order is `openrouter,openai,groq,together,fireworks,deepseek,mistral,xai,gemini,custom,legacy_creator`. Providers without keys are skipped. It stops at the first valid plan and records `provider_used` and `provider_failover` in the provider result. This is text-plan routing only; separate image/video/audio, browsing, and task-specific integrations remain to be built.
+
+For each supported provider set its backend secret key, optional base URL, and model ID using the `BMO_<PROVIDER>_API_KEY`, `BMO_<PROVIDER>_API_BASE`, and `BMO_<PROVIDER>_MODEL` variables (provider-specific prefixes shown in the provider table above). OpenRouter is the easiest single-key multi-model gateway, but model use can cost money and has account limits. Never put keys in the APK, source control, or chat. The user must create/authorize accounts and supply keys; BMO cannot provision them automatically.
+
+Failover is currently request-by-request, without persistent provider health scoring or cost/quality benchmarking. Local model weights are separate from hosted APIs and still need a safe download manager, license checks, storage/runtime checks, integrity validation, and explicit install approval.
