@@ -282,4 +282,25 @@ document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{setInterval(()
  window.closeMobileRoom=function(){const main=document.querySelector('main'),nav=document.getElementById('mobilePortals');if(!main)return;main.classList.remove('bmo-room-mode','mobile-world-mode');main.querySelectorAll('.active-room').forEach(s=>s.classList.remove('active-room'));if(nav)nav.classList.remove('hidden');const status=document.getElementById('liveStatus');if(status)status.textContent='● COMMAND HUB';const world=document.getElementById('skyWorld');if(world)world.scrollIntoView({behavior:'smooth',block:'start'});};
  document.addEventListener('DOMContentLoaded',function(){const chat=document.getElementById('chatInput');if(chat&&!chat.dataset.bmoInteractionV2){chat.dataset.bmoInteractionV2='1';chat.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(typeof window.sendChat==='function')window.sendChat();}});}document.querySelectorAll('#mobilePortals .mobile-portal').forEach(b=>{b.type='button';b.setAttribute('aria-haspopup','true');});});
 })();
+
+<script>
+/* Creator charter review: display an honest human-readable checklist, never fake an AI verdict. */
+function gcReviewAgainstCharter(){
+ const idea=(document.getElementById('gcReviewIdea')?.value||'').trim();
+ const out=document.getElementById('gcCharterReview');
+ if(!out)return;
+ if(!idea){out.textContent='Add an idea, title, hook, or script excerpt first. No review was performed.';return;}
+ const checks=[
+ 'ORIGINALITY — Is this clearly original, or are all borrowed assets properly licensed/authorized?',
+ 'HONESTY — Are claims factual and verifiable? Is fiction/speculation/synthetic media clearly identified?',
+ 'RESPECT — Does it avoid harassment, humiliation, hate, privacy invasion, and exploiting people?',
+ 'VALUE — Does it entertain, inform, tell a good story, or offer a worthwhile surprise beyond clickbait?',
+ 'SAFETY — Could a viewer imitate something dangerous? Are health/safety claims checked and responsibly framed?',
+ 'TRUST — Is the title/thumbnail accurate? Are engagement requests fair, and can errors be corrected?',
+ 'BMO’S INDEPENDENCE — Would BMO still stand behind this if it were not trending? If not, revise or decline.'
+ ];
+ out.textContent='BMO Creator Charter Review · CHECKLIST ONLY (not an AI verdict or publication approval)\n\nIdea received: '+idea+'\n\n'+checks.map((c,i)=>(i+1)+'. '+c+'\n   Status: NEEDS REVIEW').join('\n\n')+'\n\nRecommendation: review each point honestly. Any unresolved safety, rights, privacy, or deception concern means revise or decline—not publish. This panel does not upload or send anything.';
+}
+function gcClearCharterReview(){const idea=document.getElementById('gcReviewIdea'),out=document.getElementById('gcCharterReview');if(idea)idea.value='';if(out)out.textContent='Review cleared. No content was uploaded or published.';}
+</script>
 </body></html>
