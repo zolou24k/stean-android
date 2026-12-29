@@ -1,0 +1,63 @@
+import os
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+os.environ["BMO_AGENCY_API_TOKEN"] = "test-token"
+
+from app.db import Base, get_db
+from app.main import app, require_token
+
+test_engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+TestingSessionLocal = sessionmaker(bind=test_engine, autoflush=False, autocommit=False)
+Base.metadata.create_all(bind=test_engine)
+
+
+def override_db():
+    db = TestingSessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+app.dependency_overrides[get_db] = override_db
+app.dependency_overrides[require_token] = lambda: None
+client = TestClient(app)
+
+
+def test_health_is_public_and_reports_no_live_integrations():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["integrations"] == "mock/not configured"
+
+
+def test_create_and_list_prospect():
+    response = client.post("/api/v1/prospects", json={"business_name": "Sample Roof Co", "industry": "roofing", "location": "Test City"})
+    assert response.status_code == 201
+    prospect_id = response.json()["id"]
+    listed = client.get("/api/v1/prospects").json()
+    assert any(item["id"] == prospect_id for item in listed)
+
+
+def test_duplicate_prospect_rejected():
+    client.post("/api/v1/prospects", json={"business_name": "Unique Demo Business"})
+    response = client.post("/api/v1/prospects", json={"business_name": "unique demo business"})
+    assert response.status_code == 409
+
+
+def test_job_is_queued_not_executed_and_idempotent():
+    prospect = client.post("/api/v1/prospects", json={"business_name": "Job Demo Business"}).json()
+    body = {"job_type": "verify", "entity_id": prospect["id"], "idempotency_key": "test-verify-1"}
+    first = client.post("/api/v1/jobs", json=body)
+    second = client.post("/api/v1/jobs", json=body)
+    assert first.status_code == 202
+    assert first.json()["state"] == "queued"
+    assert first.json()["id"] == second.json()["id"]
+    assert first.json()["attempts"] == 0
+
+
+def test_invalid_job_type_rejected():
+    response = client.post("/api/v1/jobs", json={"job_type": "send_everything"})
+    assert response.status_code == 422
