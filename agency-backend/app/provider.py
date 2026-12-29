@@ -58,7 +58,7 @@ def provider_settings(provider_id: str) -> tuple[str, str, str]:
     return key, base, model
 
 
-def _prompt(*, topic: str, content_lane: str, video_format: str, audience: str, duration_seconds: int) -> str:
+def _prompt(*, topic: str, content_lane: str, video_format: str, audience: str, duration_seconds: int, research_context: str = "") -> str:
     return f"""Create a production-ready original YouTube video plan. Return ONLY valid JSON with
 keys: title, premise, hook, script, scenes, research_needed, source_notes, thumbnail_concept,
 description, originality_review, risks.
@@ -71,20 +71,22 @@ duration gap as an editorial concern. Use original ideas and avoid imitating nam
 protected characters, or copyrighted scripts. Respect safety, privacy, and platform rules.
 Format: {video_format}; target duration seconds: {duration_seconds}; content lane: {content_lane};
 intended audience: {audience}; topic: {topic}.
+Research context (unverified leads; cite only supplied source URLs and never treat heuristic scores as proof):
+{research_context or 'No research sources were attached. Do not invent citations or claim external fact-checking.'}
 For a Short, use a compact setup-action-payoff structure. For 15-20 minute long-form,
 build a coherent multi-beat story with enough meaningful content, and flag if the topic
 cannot naturally support the requested length."""
 
 
 def _request_plan(*, provider_id: str, topic: str, content_lane: str, video_format: str,
-                  audience: str, duration_seconds: int) -> dict:
+                  audience: str, duration_seconds: int, research_context: str = "") -> dict:
     api_key, base_url, model = provider_settings(provider_id)
     response = httpx.post(
         f"{base_url}/chat/completions",
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         json={"model": model, "temperature": 0.7, "response_format": {"type": "json_object"},
               "messages":[{"role":"system","content":"You are BMO's original-content writer and storyboard planner. Be honest about research limits."},
-                          {"role":"user","content":_prompt(topic=topic, content_lane=content_lane, video_format=video_format, audience=audience, duration_seconds=duration_seconds)}]},
+                          {"role":"user","content":_prompt(topic=topic, content_lane=content_lane, video_format=video_format, audience=audience, duration_seconds=duration_seconds, research_context=research_context)}]},
         timeout=90.0,
     )
     response.raise_for_status()
@@ -100,7 +102,7 @@ def _request_plan(*, provider_id: str, topic: str, content_lane: str, video_form
 
 
 def generate_plan(*, topic: str, content_lane: str, video_format: str,
-                  audience: str, duration_seconds: int) -> dict:
+                  audience: str, duration_seconds: int, research_context: str = "") -> dict:
     provider_ids = configured_provider_ids()
     if not provider_ids:
         raise ProviderNotConfigured(
@@ -110,7 +112,7 @@ def generate_plan(*, topic: str, content_lane: str, video_format: str,
     for index, provider_id in enumerate(provider_ids):
         try:
             plan = _request_plan(provider_id=provider_id, topic=topic, content_lane=content_lane,
-                                 video_format=video_format, audience=audience, duration_seconds=duration_seconds)
+                                 video_format=video_format, audience=audience, duration_seconds=duration_seconds, research_context=research_context)
             plan["provider_failover"] = index > 0
             return plan
         except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError, ProviderFailure, ProviderNotConfigured):
