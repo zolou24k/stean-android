@@ -1,6 +1,6 @@
 """Local, review-gated media assembly for Creator jobs.
 
-This renders only owner-supplied image/audio assets. It does not generate media,
+This renders owner-supplied image/audio assets and can embed owner-supplied SRT captions. It does not generate media,
 fetch remote media, publish videos, or access YouTube. FFmpeg is invoked with a
 fixed argument list and server-generated file paths.
 """
