@@ -143,7 +143,8 @@ def provider_setup_status():
     from .provider_profiles import provider_status
     return provider_status()
 
-app.include_router(activation.router)\napp.include_router(creator_router)
+app.include_router(activation.router)
+app.include_router(creator_router)
 app.include_router(agent_factory_router)
 app.include_router(provider_vault_router)
 app.include_router(model_router)
