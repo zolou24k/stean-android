@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.addJavascriptInterface(new SteanBridge(this, web), "SteanNative");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -78,12 +78,12 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
-                if (url != null && url.startsWith("http")) {
-                    loaded = true;
-                    if (listenPending) {
-                        listenPending = false;
-                        v.postDelayed(() -> v.evaluateJavascript(CLICK_MIC, null), 700);
-                    }
+                // The bundled offline.html is the normal app entry point. Mark it
+                // ready too, otherwise widget/voice intents remain pending forever.
+                loaded = true;
+                if (listenPending) {
+                    listenPending = false;
+                    v.postDelayed(() -> v.evaluateJavascript(CLICK_MIC, null), 700);
                 }
             }
         });
