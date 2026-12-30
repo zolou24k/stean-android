@@ -134,7 +134,7 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <select id="runtimeTaskType"><option value="plan">Plan</option><option value="research_digest">Research digest</option><option value="quality_review">Quality review</option><option value="status_report">Status report</option><option value="agent_handoff">Agent handoff</option></select>
 <label class="muted" for="runtimeTaskAgent">Assigned agent</label>
 <select id="runtimeTaskAgent"><option>CAESAR</option><option>VEGAPUNK</option><option>MUSE_SPARK</option><option>SENTINEL</option><option>BMO</option></select>
-<div class="actions"><button class="primary" type="button" onclick="bmoRuntimeCreateTask()">Queue internal task</button><button type="button" onclick="bmoRuntimeOrchestrate()">Create specialist team plan</button><button type="button" onclick="bmoRuntimeRunNext()">Process next local task</button></div>
+<div class="actions"><button class="primary" type="button" onclick="bmoRuntimeCreateTask()">Queue internal task</button><button type="button" onclick="bmoRuntimeOrchestrate()">Create specialist team plan</button><button type="button" onclick="bmoRuntimeRunNext()">Process next local task</button><button type="button" onclick="bmoRuntimeRunAiNext()">Process next AI task</button></div>
 <div id="bmoRuntimeActionStatus" class="response" aria-live="polite">Internal tasks are queued for a worker. No external publishing, messaging, purchases, or account changes are enabled here.</div>
 <div class="divider" style="height:1px;background:var(--line);margin:14px 0"></div>
 <strong>Recurring internal schedule</strong>
@@ -775,5 +775,17 @@ async function bmoProviderTest(){
   });
   out.textContent='Live response received from '+result.provider_id+' · '+result.model_id+'\n\n'+result.content+'\n\nCredential exposed: '+result.credential_exposed;
  }catch(e){out.textContent='Live provider test failed: '+e.message;}
+}
+</script>
+<script>
+async function bmoRuntimeRunAiNext(){
+ const out=document.getElementById('bmoRuntimeActionStatus');
+ out.textContent='Running one internal task through the encrypted AI provider vault…';
+ try{
+  const data=await bmoRuntimeApi('/worker/run-ai-next?worker_id=android-command-center','POST');
+  if(data.status==='idle'){out.textContent=data.message;return;}
+  out.textContent='AI worker outcome: '+data.status+'\nTask: '+data.task.title+'\nAgent: '+data.task.assigned_agent+'\nProvider: '+(data.task.result.provider_id||'not reported')+'\n\n'+(data.task.result.content||data.task.error_summary)+'\n\nExternal actions performed: '+(data.task.result.external_actions_performed===true?'yes':'no');
+  await bmoRuntimeRefresh();await bmoRuntimeLoadTasks();
+ }catch(e){out.textContent='AI worker could not complete: '+e.message;}
 }
 </script></body></html>
