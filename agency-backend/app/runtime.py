@@ -1,0 +1,339 @@
+"""Durable BMO agent runtime: task queue, agent routing, schedules, and approval gates.
+
+This runtime coordinates bounded internal tasks. It does not execute arbitrary code,
+publish content, send messages, spend money, alter accounts, or deploy software.
+External/provider execution adapters remain disabled until separately implemented.
+"""
+from datetime import datetime, timedelta, timezone
+from enum import Enum
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import Boolean, DateTime, Integer, JSON, String, Text, select
+from sqlalchemy.orm import Mapped, Session, mapped_column
+
+from .auth import require_token
+from .db import Base, get_db
+from .models import AuditEvent
+
+router = APIRouter(prefix="/api/v1/runtime", tags=["agent-runtime"])
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class TaskState(str, Enum):
+    queued = "queued"
+    pending_approval = "pending_approval"
+    running = "running"
+    completed = "completed"
+    failed = "failed"
+    cancelled = "cancelled"
+
+
+class AgentTask(Base):
+    __tablename__ = "bmo_runtime_tasks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    task_type: Mapped[str] = mapped_column(String(60), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    assigned_agent: Mapped[str] = mapped_column(String(40), default="CAESAR", index=True)
+    state: Mapped[str] = mapped_column(String(30), default="queued", index=True)
+    priority: Mapped[int] = mapped_column(Integer, default=50, index=True)
+    requires_approval: Mapped[bool] = mapped_column(Boolean, default=False)
+    approval_status: Mapped[str] = mapped_column(String(30), default="not_required")
+    idempotency_key: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=3)
+    lease_owner: Mapped[str] = mapped_column(String(80), default="")
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    result: Mapped[dict] = mapped_column(JSON, default=dict)
+    error_summary: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class AgentSchedule(Base):
+    __tablename__ = "bmo_runtime_schedules"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    name: Mapped[str] = mapped_column(String(120))
+    task_type: Mapped[str] = mapped_column(String(60))
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    assigned_agent: Mapped[str] = mapped_column(String(40), default="CAESAR")
+    interval_minutes: Mapped[int] = mapped_column(Integer)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+AGENTS = [
+    {"id": "BMO", "role": "user_interface", "description": "User-facing assistant and status presenter."},
+    {"id": "CAESAR", "role": "coordinator", "description": "Plans work, assigns agents, tracks tasks and dependencies."},
+    {"id": "VEGAPUNK", "role": "independent_reviewer", "description": "Independent research and technical review; separate from Caesar."},
+    {"id": "MUSE_SPARK", "role": "reasoning_and_creative", "description": "Structures reasoning, creative concepts, and model selection."},
+    {"id": "SENTINEL", "role": "security_and_approvals", "description": "Checks permissions, approval gates, and audit requirements."},
+]
+
+# Only internal, bounded workflow tasks are eligible for worker claiming.
+SAFE_TASK_TYPES = {"plan", "research_digest", "quality_review", "status_report", "agent_handoff"}
+SENSITIVE_TASK_TYPES = {"source_edit", "publish", "external_message", "purchase", "payment", "account_change", "deploy"}
+
+
+class TaskCreate(BaseModel):
+    task_type: str = Field(min_length=2, max_length=60)
+    title: str = Field(min_length=2, max_length=200)
+    description: str = Field(default="", max_length=8000)
+    payload: dict = Field(default_factory=dict)
+    assigned_agent: str = Field(default="CAESAR", pattern="^(BMO|CAESAR|VEGAPUNK|MUSE_SPARK|SENTINEL)$")
+    priority: int = Field(default=50, ge=1, le=100)
+    idempotency_key: str | None = Field(default=None, max_length=120)
+    max_attempts: int = Field(default=3, ge=1, le=8)
+
+
+class TaskRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    task_type: str
+    title: str
+    description: str
+    payload: dict
+    assigned_agent: str
+    state: str
+    priority: int
+    requires_approval: bool
+    approval_status: str
+    idempotency_key: str | None
+    attempts: int
+    max_attempts: int
+    lease_owner: str
+    lease_expires_at: datetime | None
+    result: dict
+    error_summary: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ScheduleCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    task_type: str = Field(pattern="^(plan|research_digest|quality_review|status_report|agent_handoff)$")
+    title: str = Field(min_length=2, max_length=200)
+    description: str = Field(default="", max_length=8000)
+    payload: dict = Field(default_factory=dict)
+    assigned_agent: str = Field(default="CAESAR", pattern="^(BMO|CAESAR|VEGAPUNK|MUSE_SPARK|SENTINEL)$")
+    interval_minutes: int = Field(ge=5, le=10080)
+
+
+class ScheduleRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    name: str
+    task_type: str
+    title: str
+    description: str
+    payload: dict
+    assigned_agent: str
+    interval_minutes: int
+    enabled: bool
+    next_run_at: datetime
+    last_run_at: datetime | None
+    created_at: datetime
+
+
+def _audit(db: Session, action: str, target_id: str, details: str) -> None:
+    db.add(AuditEvent(action=action, target_id=target_id, details=details))
+
+
+@router.get("/agents", dependencies=[Depends(require_token)])
+def runtime_agents():
+    return {"mode": "coordinated_runtime", "external_actions_enabled": False, "agents": AGENTS}
+
+
+@router.post("/tasks", response_model=TaskRead, status_code=202, dependencies=[Depends(require_token)])
+def create_task(payload: TaskCreate, db: Session = Depends(get_db)):
+    if payload.task_type not in SAFE_TASK_TYPES | SENSITIVE_TASK_TYPES:
+        raise HTTPException(status_code=422, detail="Unsupported runtime task type.")
+    if payload.idempotency_key:
+        existing = db.scalars(select(AgentTask).where(AgentTask.idempotency_key == payload.idempotency_key)).first()
+        if existing:
+            return existing
+    sensitive = payload.task_type in SENSITIVE_TASK_TYPES
+    task = AgentTask(
+        task_type=payload.task_type, title=payload.title.strip(), description=payload.description,
+        payload=payload.payload, assigned_agent=payload.assigned_agent, priority=payload.priority,
+        requires_approval=sensitive, approval_status="pending" if sensitive else "not_required",
+        state=TaskState.pending_approval.value if sensitive else TaskState.queued.value,
+        idempotency_key=payload.idempotency_key, max_attempts=payload.max_attempts,
+    )
+    db.add(task)
+    _audit(db, "runtime.task.created", task.id,
+           f"Task type={task.task_type}; state={task.state}; external action execution is disabled.")
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@router.get("/tasks", response_model=list[TaskRead], dependencies=[Depends(require_token)])
+def list_tasks(state: TaskState | None = None, limit: int = Query(default=50, ge=1, le=200), db: Session = Depends(get_db)):
+    stmt = select(AgentTask).order_by(AgentTask.priority.asc(), AgentTask.created_at.asc()).limit(limit)
+    if state:
+        stmt = stmt.where(AgentTask.state == state.value)
+    return list(db.scalars(stmt).all())
+
+
+@router.post("/tasks/{task_id}/approve", response_model=TaskRead, dependencies=[Depends(require_token)])
+def approve_task(task_id: str, db: Session = Depends(get_db)):
+    task = db.get(AgentTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Runtime task not found.")
+    if not task.requires_approval or task.state != TaskState.pending_approval.value:
+        raise HTTPException(status_code=409, detail="Task is not awaiting owner approval.")
+    # Approval records authorization only; it does not enable unsupported external adapters.
+    task.approval_status = "approved"
+    task.state = TaskState.queued.value
+    task.updated_at = utc_now()
+    _audit(db, "runtime.task.owner_approved", task.id, "Owner approval recorded; execution remains limited to implemented safe handlers.")
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@router.post("/tasks/{task_id}/claim", response_model=TaskRead, dependencies=[Depends(require_token)])
+def claim_task(task_id: str, worker_id: str = Query(min_length=2, max_length=80), db: Session = Depends(get_db)):
+    task = db.get(AgentTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Runtime task not found.")
+    now = utc_now()
+    if task.state == TaskState.running.value and task.lease_expires_at and task.lease_expires_at > now:
+        raise HTTPException(status_code=409, detail="Task already has an active worker lease.")
+    if task.state not in {TaskState.queued.value, TaskState.running.value}:
+        raise HTTPException(status_code=409, detail="Task is not claimable.")
+    if task.task_type not in SAFE_TASK_TYPES:
+        raise HTTPException(status_code=403, detail="No execution adapter is enabled for this task type.")
+    if task.attempts >= task.max_attempts:
+        task.state = TaskState.failed.value
+        task.error_summary = "Maximum attempts reached."
+        db.commit()
+        raise HTTPException(status_code=409, detail="Task has exhausted its retry limit.")
+    task.state = TaskState.running.value
+    task.lease_owner = worker_id
+    task.lease_expires_at = now + timedelta(minutes=2)
+    task.attempts += 1
+    task.updated_at = now
+    _audit(db, "runtime.task.claimed", task.id, f"Claimed by worker={worker_id}; attempt={task.attempts}.")
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@router.post("/tasks/{task_id}/heartbeat", response_model=TaskRead, dependencies=[Depends(require_token)])
+def heartbeat_task(task_id: str, worker_id: str = Query(min_length=2, max_length=80), db: Session = Depends(get_db)):
+    task = db.get(AgentTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Runtime task not found.")
+    if task.state != TaskState.running.value or task.lease_owner != worker_id:
+        raise HTTPException(status_code=409, detail="Worker does not own an active task lease.")
+    task.lease_expires_at = utc_now() + timedelta(minutes=2)
+    task.updated_at = utc_now()
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@router.post("/tasks/{task_id}/complete", response_model=TaskRead, dependencies=[Depends(require_token)])
+def complete_task(task_id: str, worker_id: str = Query(min_length=2, max_length=80), result: dict, db: Session = Depends(get_db)):
+    task = db.get(AgentTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Runtime task not found.")
+    if task.state != TaskState.running.value or task.lease_owner != worker_id:
+        raise HTTPException(status_code=409, detail="Worker does not own an active task lease.")
+    if task.task_type not in SAFE_TASK_TYPES:
+        raise HTTPException(status_code=403, detail="No execution adapter is enabled for this task type.")
+    task.result = result
+    task.state = TaskState.completed.value
+    task.lease_owner = ""
+    task.lease_expires_at = None
+    task.updated_at = utc_now()
+    _audit(db, "runtime.task.completed", task.id, "Internal task completed by its leased worker.")
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@router.post("/tasks/{task_id}/fail", response_model=TaskRead, dependencies=[Depends(require_token)])
+def fail_task(task_id: str, worker_id: str = Query(min_length=2, max_length=80), error: str = Field(default="Worker failed.", max_length=2000), db: Session = Depends(get_db)):
+    task = db.get(AgentTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Runtime task not found.")
+    if task.state != TaskState.running.value or task.lease_owner != worker_id:
+        raise HTTPException(status_code=409, detail="Worker does not own an active task lease.")
+    task.error_summary = error
+    task.state = TaskState.queued.value if task.attempts < task.max_attempts else TaskState.failed.value
+    task.lease_owner = ""
+    task.lease_expires_at = None
+    task.updated_at = utc_now()
+    _audit(db, "runtime.task.failed", task.id, f"Worker failure recorded; next_state={task.state}.")
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@router.post("/schedules", response_model=ScheduleRead, status_code=201, dependencies=[Depends(require_token)])
+def create_schedule(payload: ScheduleCreate, db: Session = Depends(get_db)):
+    schedule = AgentSchedule(**payload.model_dump(), next_run_at=utc_now() + timedelta(minutes=payload.interval_minutes))
+    db.add(schedule)
+    _audit(db, "runtime.schedule.created", schedule.id, f"Schedule interval={payload.interval_minutes} minutes; task creation occurs on scheduler tick.")
+    db.commit()
+    db.refresh(schedule)
+    return schedule
+
+
+@router.get("/schedules", response_model=list[ScheduleRead], dependencies=[Depends(require_token)])
+def list_schedules(db: Session = Depends(get_db)):
+    return list(db.scalars(select(AgentSchedule).order_by(AgentSchedule.next_run_at)).all())
+
+
+@router.post("/scheduler/tick", dependencies=[Depends(require_token)])
+def scheduler_tick(db: Session = Depends(get_db)):
+    now = utc_now()
+    due = list(db.scalars(select(AgentSchedule).where(
+        AgentSchedule.enabled.is_(True), AgentSchedule.next_run_at <= now
+    ).order_by(AgentSchedule.next_run_at).limit(50)).all())
+    created = 0
+    for schedule in due:
+        task = AgentTask(
+            task_type=schedule.task_type, title=schedule.title, description=schedule.description,
+            payload=schedule.payload, assigned_agent=schedule.assigned_agent, priority=50,
+            state=TaskState.queued.value, approval_status="not_required",
+            idempotency_key=f"schedule:{schedule.id}:{int(schedule.next_run_at.timestamp())}",
+        )
+        db.add(task)
+        schedule.last_run_at = now
+        schedule.next_run_at = now + timedelta(minutes=schedule.interval_minutes)
+        _audit(db, "runtime.schedule.dispatched", schedule.id, f"Created internal task {task.id}.")
+        created += 1
+    db.commit()
+    return {"due_schedules": len(due), "tasks_created": created, "scheduler_mode": "durable_tick", "background_scheduler_enabled": False}
+
+
+@router.get("/status", dependencies=[Depends(require_token)])
+def runtime_status(db: Session = Depends(get_db)):
+    counts = {}
+    for state in TaskState:
+        counts[state.value] = db.scalar(select(__import__("sqlalchemy").func.count()).select_from(AgentTask).where(AgentTask.state == state.value)) or 0
+    return {
+        "runtime": "durable_queue",
+        "agents_registered": len(AGENTS),
+        "task_counts": counts,
+        "scheduler": "persistent schedules; tick endpoint required",
+        "live_model_execution": False,
+        "external_actions_enabled": False,
+        "owner_approval_gates": True,
+    }
