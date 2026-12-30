@@ -178,3 +178,46 @@ def test_ai_worker_executes_internal_task_through_provider_adapter(monkeypatch):
     assert data["status"] == "completed"
     assert data["task"]["result"]["handler"] == "vault_model_agent"
     assert data["task"]["result"]["external_actions_performed"] is False
+
+
+# Simulation coverage: duplicate retries must not create duplicate task records.
+def test_idempotency_key_returns_same_task_on_repeated_submit():
+    payload = {"task_type": "plan", "title": "Simulated retry-safe plan",
+               "idempotency_key": "sim-idempotency-unique-2026"}
+    first = client.post("/api/v1/runtime/tasks", json=payload)
+    second = client.post("/api/v1/runtime/tasks", json=payload)
+    assert first.status_code == 202
+    assert second.status_code == 202
+    assert first.json()["id"] == second.json()["id"]
+    matches = [task for task in client.get("/api/v1/runtime/tasks").json()
+               if task["idempotency_key"] == payload["idempotency_key"]]
+    assert len(matches) == 1
+
+
+def test_simulation_rejects_unknown_task_and_unapproved_sensitive_action():
+    unknown = client.post("/api/v1/runtime/tasks", json={
+        "task_type": "arbitrary_shell", "title": "Attempt unsupported execution"})
+    assert unknown.status_code == 422
+    sensitive = client.post("/api/v1/runtime/tasks", json={
+        "task_type": "deploy", "title": "Simulation only: deploy request"})
+    assert sensitive.status_code == 202
+    task_id = sensitive.json()["id"]
+    assert sensitive.json()["state"] == "pending_approval"
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=sim-worker").status_code == 409
+    approved = client.post(f"/api/v1/runtime/tasks/{task_id}/approve")
+    assert approved.status_code == 200
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=sim-worker").status_code == 403
+
+
+def test_simulation_worker_lease_blocks_competing_worker_and_wrong_owner_completion():
+    task = client.post("/api/v1/runtime/tasks", json={
+        "task_type": "status_report", "title": "Simulate competing workers"}).json()
+    task_id = task["id"]
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=sim-a").status_code == 200
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=sim-b").status_code == 409
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/complete?worker_id=sim-b",
+                       json={"summary": "should be blocked"}).status_code == 409
+    done = client.post(f"/api/v1/runtime/tasks/{task_id}/complete?worker_id=sim-a",
+                       json={"summary": "simulated safe completion"})
+    assert done.status_code == 200
+    assert done.json()["state"] == "completed"
