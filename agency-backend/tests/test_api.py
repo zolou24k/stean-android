@@ -1,4 +1,5 @@
 import os
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -25,6 +26,13 @@ def override_db():
 app.dependency_overrides[get_db] = override_db
 app.dependency_overrides[require_token] = lambda: None
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def isolate_test_database_and_auth():
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[require_token] = lambda: None
+    yield
 
 
 def test_health_is_public_and_reports_no_live_integrations():

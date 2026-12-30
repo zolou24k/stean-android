@@ -66,6 +66,14 @@ required_ids = {
     "bmoVideoPipeline", "bmoStudioFormat", "bmoStudioStyle", "bmoStudioBrief", "bmoStudioStatus",
     "bmoCreatorConnection", "bmoCreatorApiBase", "bmoCreatorApiToken", "bmoCreatorConnectionStatus",
     "bmoCreatorJobStatus", "bmoCreatorJobs", "bmoSelfCodeGate", "bmoSelfCodeStatus",
+    "businessTrustPanel", "businessSampleProspectId", "businessSampleReviewId",
+    "bmoBusinessStatus", "paymentSimulationEventId", "paymentSimulationProvider",
+    "paymentSimulationAmount", "bmoPaymentStatus",
+    "creatorMediaPanel", "creatorMediaJobId", "creatorMediaCaptionScript", "creatorMediaCaptionDraft", "creatorMediaFile", "creatorMediaImageIds",
+    "creatorMediaAudioId", "creatorMediaCaptionId", "creatorMediaRenderId", "creatorMediaStatus",
+    "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput", "bmoResearchHistory",
+    "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus", "bmoVoicePanel", "bmoVoiceName", "bmoVoiceRate", "bmoVoiceStatus", "bmoProgress80",
+    "bmoSystemReadinessPanel", "bmoSystemReadinessStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -76,9 +84,17 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
                 "gcReviewAgainstCharter", "gcClearCharterReview",
                 "bmoBuildVideoBrief", "bmoQueueVideoBrief", "bmoCreatorConnect",
                 "bmoCreatorGeneratePlan", "bmoCreatorDiscover", "bmoCreatorRefreshJobs",
-                "bmoTestSelfCodeApproval", "bmoRequestSelfCodeApproval"):
+                "bmoTestSelfCodeApproval", "bmoRequestSelfCodeApproval",
+                "bmoBusinessApi", "bmoBusinessCreateSample", "bmoBusinessApproveSample",
+                "bmoBusinessRefresh", "bmoPaymentCreateSimulation", "bmoPaymentRefresh",
+                "bmoMediaRequest", "bmoMediaDraftCaptions", "bmoMediaSaveSrt", "bmoMediaUploadAsset", "bmoMediaCreateRender",
+                "bmoMediaRunRender", "bmoMediaDownload", "bmoSystemReadinessCheck",
+                "bmoResearchRecordSource", "bmoResearchRefreshSources", "bmoResearchFetchLatest", "bmoResearchCreateDigest", "bmoResearchLoadDigests", "bmoCreateAndroidShell", "bmoSpeak", "bmoSpeakTest", "bmoStartWakeLoop", "bmoStopWakeLoop", "bmoWakeListenOnce", "bmoWakeResult"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
+
+if "aria-valuenow=\"74\"" not in source or "aria-valuemax=\"80\"" not in source or "7.5% of the target bar remains" not in source:
+    fail("80% progress meter must show the provisional estimate and remaining gap")
 
 if "prefers-reduced-motion:reduce" not in source.replace(" ", ""):
     fail("reduced-motion accessibility CSS missing")
@@ -105,8 +121,18 @@ if "document.getElementById('mic')" in main_activity:
 
 if "sessionStorage.setItem('bmoCreatorApiToken'" not in source:
     fail("creator API token must be held in session storage")
+disconnect_start = source.index("function bmoNexusDisconnect(){")
+disconnect_end = source.index("\n}", disconnect_start) + 2
+disconnect_code = source[disconnect_start:disconnect_end]
+if "sessionStorage.removeItem('bmoNexusApiToken')" not in disconnect_code or "sessionStorage.removeItem('bmoCreatorApiToken')" not in disconnect_code:
+    fail("NEXUS disconnect must clear both backend session tokens")
+if "document.getElementById('brainApiToken')" not in disconnect_code or "document.getElementById('bmoCreatorApiToken')" not in disconnect_code:
+    fail("NEXUS disconnect must clear both visible token fields")
 if "localStorage.setItem('bmoCreatorApiToken'" in source:
     fail("creator API token must never be persisted in local storage")
+if "function bmoNexusOpenWorkspace(" not in source or "while(section&&section.parentElement!==main)" not in source:
+    fail("nested workspace shortcuts must resolve to their visible top-level panel")
+
 if "bmo-code-change-decision" not in source or "requestSelfCodeChangeApproval" not in source:
     fail("native self-code approval decision bridge is not connected")
 if "No source files were changed" not in source:
@@ -137,6 +163,32 @@ for relative in ("bmo-3d-companion.js", "bmo-knowledge.js"):
     result = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
     if result.returncode:
         fail(relative + " syntax error:\\n" + result.stderr)
+
+if "/api/v1/system/readiness" not in source or "configuration preflight" not in source.lower():
+    fail("system readiness UI must call the authenticated configuration-only preflight")
+
+if "window.speechSynthesis" not in source or "SpeechSynthesisUtterance" not in source:
+    fail("BMO speech output must use Web Speech synthesis")
+if 'value="Allen"' not in source:
+    fail("BMO voice preference should default to Allen")
+if "bmoWakeEnabled" not in source or "bmoStopWakeLoop" not in source:
+    fail("BMO wake listening needs explicit start/stop controls")
+if "while this app screen is open" not in source:
+    fail("wake-word UI must disclose that this build is foreground-only")
+
+
+if 'onclick="bmoResearchExportDigests()"' not in source or "function bmoResearchExportDigests" not in source:
+    fail("saved research digest history must offer a JSON export action")
+if "async window.bmoResearchDigestHistory" in source:
+    fail("research digest history state must be a normal variable declaration, not async")
+if "window.bmoResearchDigestHistory=items" not in source or "Load saved digest history before exporting." not in source:
+    fail("research digest export must use loaded history and handle empty state")
+if "window.bmoResearchDigestHistory=[];history.replaceChildren();history.textContent='Loading saved research digests…" not in source:
+    fail("research digest reload must clear stale export state and rendered history")
+if "history.replaceChildren();history.textContent='No saved digests for the latest Creator job yet.'" not in source:
+    fail("empty research digest results must clear stale rendered cards")
+if "evidence_note:" not in source or "Evidence remains unverified." not in source:
+    fail("research digest export must preserve evidence-status caveat")
 
 print(f"BMO UI checks passed: {len(parser.ids)} unique IDs, {parser.style_count} stylesheet, "
       f"{len(parser.inline_scripts)} inline scripts, required handlers/assets present.")

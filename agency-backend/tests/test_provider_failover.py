@@ -4,6 +4,11 @@ import pytest
 from app import provider
 
 
+@pytest.fixture(autouse=True)
+def isolate_vault_from_environment_failover_tests(monkeypatch):
+    monkeypatch.setattr(provider, "configured_vault_providers", lambda: [])
+
+
 def test_configured_provider_order_skips_missing_keys(monkeypatch):
     monkeypatch.setenv("BMO_PROVIDER_ORDER", "groq,openrouter,groq,unknown,legacy_creator")
     monkeypatch.setenv("BMO_OPENROUTER_API_KEY", "fake-router-key")
@@ -47,3 +52,27 @@ def test_provider_settings_requires_endpoint_and_model(monkeypatch):
     monkeypatch.delenv("BMO_CUSTOM_COMPAT_MODEL", raising=False)
     with pytest.raises(provider.ProviderNotConfigured):
         provider.provider_settings("custom")
+
+
+def test_generate_plan_prefers_encrypted_vault_connections(monkeypatch):
+    monkeypatch.setattr(provider, "configured_vault_providers", lambda: [{
+        "provider_id": "openai", "api_key": "vault-only-secret", "base_url": "https://api.openai.com/v1",
+        "model": "test-model",
+    }])
+    monkeypatch.setattr(provider, "configured_provider_ids", lambda: ["groq"])
+    calls = []
+
+    def fake_vault_request(**kwargs):
+        calls.append(kwargs["connection"]["provider_id"])
+        return {"script": "vault generated script", "scenes": [], "provider_used": "openai"}
+
+    def unexpected_env_request(**kwargs):
+        raise AssertionError("Environment fallback should not be called after vault succeeds.")
+
+    monkeypatch.setattr(provider, "_request_plan_with_vault_credentials", fake_vault_request)
+    monkeypatch.setattr(provider, "_request_plan", unexpected_env_request)
+    result = provider.generate_plan(topic="test", content_lane="comedy", video_format="Short",
+                                    audience="general", duration_seconds=30)
+    assert calls == ["openai"]
+    assert result["provider_used"] == "openai"
+    assert result["script"] == "vault generated script"

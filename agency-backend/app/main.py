@@ -1,3 +1,4 @@
+import asyncio
 import os
 from contextlib import asynccontextmanager
 
@@ -11,14 +12,22 @@ from .db import Base, engine, get_db
 from .models import AgencyJob, AuditEvent, Prospect
 from .schemas import JobCreate, JobRead, ProspectCreate, ProspectRead
 from .creator import router as creator_router
+from .agent_factory import router as agent_factory_router
+from .provider_vault import router as provider_vault_router
+from .model_router import router as model_router
+from .runtime import router as runtime_router, background_scheduler_loop
 from .revenue import router as revenue_router
 from .model_catalog import MODEL_CATALOG
-from . import model_discovery, creator_readiness
+from . import model_discovery, creator_readiness, system_readiness, activation
 from .research_sources import router as research_sources_router, ResearchSource
 from . import research_discovery
 from .research_quality import router as research_quality_router
 from .research_evidence import router as research_evidence_router
+from .research_intelligence import router as research_intelligence_router
 from .youtube_oauth import router as youtube_oauth_router
+from .business_trust import router as business_trust_router, payments_router as payment_monitor_router
+from .media_render import router as media_render_router
+from .speech import router as speech_router
 
 API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
 ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo", "publish_demo", "prepare_outreach"}
@@ -27,7 +36,15 @@ ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo",
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    yield
+    scheduler_task = asyncio.create_task(background_scheduler_loop())
+    try:
+        yield
+    finally:
+        scheduler_task.cancel()
+        try:
+            await scheduler_task
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(title="BMO Agency Backend", version="0.1.0", description="Initial API and durable records; provider actions are not connected.", lifespan=lifespan)
@@ -38,7 +55,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -126,12 +143,22 @@ def provider_setup_status():
     from .provider_profiles import provider_status
     return provider_status()
 
+app.include_router(activation.router)
 app.include_router(creator_router)
+app.include_router(agent_factory_router)
+app.include_router(provider_vault_router)
+app.include_router(model_router)
+app.include_router(runtime_router)
 app.include_router(revenue_router)
 app.include_router(research_sources_router)
 app.include_router(research_quality_router)
 app.include_router(research_evidence_router)
+app.include_router(research_intelligence_router)
 app.include_router(youtube_oauth_router)
+app.include_router(business_trust_router)
+app.include_router(payment_monitor_router)
+app.include_router(media_render_router)
+app.include_router(speech_router)
 
 
 @app.get("/api/v1/creator/research/trends", dependencies=[Depends(require_token)])
@@ -211,3 +238,9 @@ def discover_creator_research(
 def get_creator_readiness():
     """Report creator pipeline blockers without exposing credentials or implying readiness."""
     return creator_readiness.creator_readiness()
+
+
+@app.get("/api/v1/system/readiness", dependencies=[Depends(require_token)])
+def get_system_readiness():
+    """Report backend and Android-shell readiness without exposing secrets."""
+    return system_readiness.system_readiness()
