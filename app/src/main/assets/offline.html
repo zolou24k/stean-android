@@ -150,6 +150,9 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <h2>Creator Media Lab · Local video assembly</h2>
 <div class="muted">Upload owner-supplied images, optional narration, and an SRT caption file, then assemble a vertical MP4 with an embedded subtitle track. This does not generate synthetic images or voices and does not publish anything.</div>
 <label class="muted" for="creatorMediaJobId">Creator job ID</label><input id="creatorMediaJobId" maxlength="36" placeholder="Existing Creator job ID">
+<label class="muted" for="creatorMediaCaptionScript">Caption draft source script (up to 5,000 characters)</label><textarea id="creatorMediaCaptionScript" maxlength="5000" placeholder="Paste the narration/script you want turned into rough subtitle cues."></textarea>
+<div class="actions"><button type="button" onclick="bmoMediaDraftCaptions()">Draft rough SRT captions</button><button type="button" onclick="bmoMediaSaveSrt()">Save caption draft as .srt</button></div>
+<label class="muted" for="creatorMediaCaptionDraft">Generated SRT draft · review and adjust timing before use</label><textarea id="creatorMediaCaptionDraft" placeholder="Caption draft will appear here. Rough script timing is not synced to recorded audio."></textarea>
 <label class="muted" for="creatorMediaFile">Choose an image or audio file</label><input id="creatorMediaFile" type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,.srt,text/plain,application/x-subrip">
 <div class="actions"><button class="primary" type="button" onclick="bmoMediaUploadAsset()">Upload selected asset</button></div>
 <label class="muted" for="creatorMediaImageIds">Image asset IDs (comma-separated, in display order)</label><textarea id="creatorMediaImageIds" placeholder="Upload one or more images; their IDs appear here."></textarea>
@@ -903,6 +906,22 @@ async function bmoMediaRequest(path,method='GET',body=null){
  const response=await fetch(base+path,options);let data={};try{data=await response.json();}catch(e){}
  if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
  return data;
+}
+async function bmoMediaDraftCaptions(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Drafting rough SRT caption cues from the supplied script…';
+ try{
+  const script=document.getElementById('creatorMediaCaptionScript').value;
+  const data=await bmoMediaRequest('/api/v1/creator/media/captions/draft','POST',{script});
+  document.getElementById('creatorMediaCaptionDraft').value=data.caption_text;
+  out.textContent='Caption draft ready. Review the wording and timing; this is not synchronized to recorded speech. Audio transcription is not included.';
+ }catch(e){out.textContent='Caption draft failed: '+e.message;}
+}
+function bmoMediaSaveSrt(){
+ const text=document.getElementById('creatorMediaCaptionDraft').value;
+ if(!text.trim()){document.getElementById('creatorMediaStatus').textContent='Create a caption draft first.';return;}
+ const blob=new Blob([text],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');link.href=url;link.download='bmo-caption-draft.srt';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ document.getElementById('creatorMediaStatus').textContent='SRT draft saved. Upload it as a caption asset, then attach it to a render job.';
 }
 async function bmoMediaUploadAsset(){
  const out=document.getElementById('creatorMediaStatus');out.textContent='Uploading selected owner-supplied media…';
