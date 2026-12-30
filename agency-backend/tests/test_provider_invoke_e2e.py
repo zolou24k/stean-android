@@ -107,3 +107,98 @@ def test_provider_vault_to_model_invoke_contract(monkeypatch):
     assert result["content"] == "Mock provider says: internal draft complete."
     assert result["credential_exposed"] is False
     assert secret not in invoked.text
+
+
+def save_mock_connection(base_url="https://mock-provider.example/v1"):
+    return client.put("/api/v1/connections", json={
+        "provider_id": "openai",
+        "display_name": "Mock provider",
+        "api_key": "test-provider-secret-value",
+        "base_url": base_url,
+        "default_model": "mock-chat-model",
+    })
+
+
+def invoke_text():
+    return client.post("/api/v1/model-router/invoke", json={
+        "task": "text",
+        "messages": [{"role": "user", "content": "Create a safe internal draft."}],
+        "preferred_provider": "openai",
+        "max_output_tokens": 128,
+    })
+
+
+def test_invoke_without_provider_connection_returns_safe_conflict():
+    response = invoke_text()
+    assert response.status_code == 409
+    assert "credential" in response.text.lower() or "provider" in response.text.lower()
+
+
+def test_invoke_rejects_plain_http_remote_endpoint():
+    saved = save_mock_connection("http://provider.example/v1")
+    assert saved.status_code == 422
+    response = invoke_text()
+    assert response.status_code == 409
+
+
+def test_provider_timeout_returns_gateway_timeout_without_secret(monkeypatch):
+    from app import model_router
+    import httpx
+
+    save_mock_connection()
+
+    class TimeoutClient(MockAsyncClient):
+        async def post(self, url, headers, json):
+            raise httpx.TimeoutException("private timeout details")
+
+    monkeypatch.setattr(model_router.httpx, "AsyncClient", TimeoutClient)
+    response = invoke_text()
+    assert response.status_code == 504
+    assert "timed out" in response.text.lower()
+    assert "test-provider-secret-value" not in response.text
+
+
+def test_provider_http_error_does_not_forward_provider_body_or_secret(monkeypatch):
+    from app import model_router
+    import httpx
+
+    save_mock_connection()
+
+    class ErrorResponse:
+        status_code = 429
+
+    class ErrorClient(MockAsyncClient):
+        async def post(self, url, headers, json):
+            request = httpx.Request("POST", url)
+            response = httpx.Response(429, request=request, text="private provider error and secret")
+            raise httpx.HTTPStatusError("provider failed", request=request, response=response)
+
+    monkeypatch.setattr(model_router.httpx, "AsyncClient", ErrorClient)
+    response = invoke_text()
+    assert response.status_code == 502
+    assert "HTTP 429" in response.text
+    assert "private provider error" not in response.text
+    assert "test-provider-secret-value" not in response.text
+
+
+def test_malformed_provider_response_returns_safe_gateway_error(monkeypatch):
+    from app import model_router
+
+    save_mock_connection()
+
+    class MalformedResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"unexpected": "provider payload"}
+
+    class MalformedClient(MockAsyncClient):
+        async def post(self, url, headers, json):
+            return MalformedResponse()
+
+    monkeypatch.setattr(model_router.httpx, "AsyncClient", MalformedClient)
+    response = invoke_text()
+    assert response.status_code == 502
+    assert "invalid or unavailable response" in response.text.lower()
+    assert "test-provider-secret-value" not in response.text
