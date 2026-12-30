@@ -311,7 +311,8 @@ async function bmoTestSelfCodeApproval(){
   status.textContent=approved?'Approval dialog test passed: you approved this test prompt. No source files were changed.':'Approval dialog test passed: you denied this test prompt. No source files were changed.';
  }catch(e){status.textContent='Approval dialog test unavailable: '+e.message;}
 }
-\nfunction bmoCreatorBase(){
+
+function bmoCreatorBase(){
  const raw=(document.getElementById('bmoCreatorApiBase')?.value||'').trim().replace(/\/$/,'');
  if(!raw)throw new Error('Enter your backend HTTPS address first.');
  const u=new URL(raw);
@@ -530,5 +531,6 @@ async function youtubeApi(path,method='GET'){const {base,token}=youtubeApiConfig
 async function checkYouTubeConnection(){const out=document.getElementById('youtubeConnectionStatus');out.textContent='Checking backend connection…';try{const data=await youtubeApi('/status');out.textContent=data.connected?'Connected channel: '+data.channel.title+'\nChannel ID: '+data.channel.id+'\nGranted access: '+data.granted_scopes.join(', ')+'\nUploads: DISABLED · Public publishing: DISABLED':(data.configured?'Backend ready for Google authorization. No channel connected yet.':'Backend is reachable, but Google OAuth or token encryption secrets are not configured.');}catch(error){out.textContent='YouTube connection check failed: '+error.message;}}
 async function connectYouTubeChannel(){const out=document.getElementById('youtubeConnectionStatus');out.textContent='Preparing secure Google authorization…';try{const data=await youtubeApi('/connect','POST');if(!data.authorization_url)throw new Error('Backend did not return an authorization URL.');out.textContent='Opening Google sign-in. Review the account and requested read-only YouTube permission there.';if(window.SteanNative&&typeof window.SteanNative.openExternalUrl==='function')window.SteanNative.openExternalUrl(data.authorization_url);else window.location.href=data.authorization_url;}catch(error){out.textContent='Could not start YouTube connection: '+error.message;}}
 async function disconnectYouTubeChannel(){const out=document.getElementById('youtubeConnectionStatus');if(!confirm('Disconnect the saved YouTube channel from BMO?'))return;out.textContent='Removing saved connection…';try{await youtubeApi('/disconnect','POST');out.textContent='YouTube connection removed. No videos were uploaded or published.';}catch(error){out.textContent='Disconnect failed: '+error.message;}}
-bmoCreatorInitConnection();\n</script>
+bmoCreatorInitConnection();
+</script>
 </body></html>
