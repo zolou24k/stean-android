@@ -1247,7 +1247,8 @@ function bmoNexusDisconnect(){
 function bmoNexusOpenWorkspace(targetId,label){
  const target=document.getElementById(targetId),main=document.querySelector('main');
  if(!target||!main){bmoNexusSetState('error','Workspace is not available in this build: '+label);return;}
- const section=target.closest('section');
+ let section=target.closest('section');
+ while(section&&section.parentElement!==main){section=section.parentElement?.closest('section')||null;}
  if(!section){target.scrollIntoView({behavior:'smooth',block:'start'});return;}
  main.classList.add('bmo-room-mode');
  main.querySelectorAll(':scope > section').forEach(node=>node.classList.toggle('active-room',node===section));
