@@ -64,6 +64,8 @@ required_ids = {
     "gcNiche", "gcFormat", "gcAudience", "gcSeed", "gcDraft", "gcDraftStatus",
     "bmoCreatorCharter", "gcReviewIdea", "gcCharterReview",
     "bmoVideoPipeline", "bmoStudioFormat", "bmoStudioStyle", "bmoStudioBrief", "bmoStudioStatus",
+    "bmoCreatorConnection", "bmoCreatorApiBase", "bmoCreatorApiToken", "bmoCreatorConnectionStatus",
+    "bmoCreatorJobStatus", "bmoCreatorJobs", "bmoSelfCodeGate", "bmoSelfCodeStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -72,7 +74,9 @@ if missing:
 for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand",
                 "createFactoryBrief", "exportBmoBackup", "restoreBmoBackup",
                 "gcReviewAgainstCharter", "gcClearCharterReview",
-                "bmoBuildVideoBrief", "bmoQueueVideoBrief"):
+                "bmoBuildVideoBrief", "bmoQueueVideoBrief", "bmoCreatorConnect",
+                "bmoCreatorGeneratePlan", "bmoCreatorDiscover", "bmoCreatorRefreshJobs",
+                "bmoTestSelfCodeApproval", "bmoRequestSelfCodeApproval"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
@@ -98,6 +102,15 @@ if "if(typeof voice==='function')voice();" not in main_activity:
     fail("Android voice shortcut must call the actual voice handler")
 if "document.getElementById('mic')" in main_activity:
     fail("Android voice shortcut references a missing mic element")
+
+if "sessionStorage.setItem('bmoCreatorApiToken'" not in source:
+    fail("creator API token must be held in session storage")
+if "localStorage.setItem('bmoCreatorApiToken'" in source:
+    fail("creator API token must never be persisted in local storage")
+if "bmo-code-change-decision" not in source or "requestSelfCodeChangeApproval" not in source:
+    fail("native self-code approval decision bridge is not connected")
+if "No source files were changed" not in source:
+    fail("approval dialog test must explicitly guarantee no source edits")
 if "#65d9d1" not in source.lower() or "#123b57" not in source.lower():
     fail("BMO aqua/ocean palette missing")
 
