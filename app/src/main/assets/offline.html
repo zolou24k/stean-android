@@ -618,7 +618,13 @@ async function bmoResearchFetchLatest(){
  }catch(e){status.textContent='Source retrieval failed: '+e.message;}
 }
 window.bmoResearchDigestHistory=[];
-function bmoResearchExportDigests(){\n const items=window.bmoResearchDigestHistory||[];if(!items.length){document.getElementById('bmoResearchStatus').textContent='Load saved digest history before exporting.';return;}\n const payload={exported_at:new Date().toISOString(),evidence_note:'Retrieved source snapshots and AI digest are not independently fact-verified.',items};\n const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='bmo-research-digests-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);\n document.getElementById('bmoResearchStatus').textContent='JSON export requested for '+items.length+' saved digest(s). Evidence remains unverified.';\n}\nasync function bmoResearchLoadDigests(){
+function bmoResearchExportDigests(){
+ const items=window.bmoResearchDigestHistory||[];if(!items.length){document.getElementById('bmoResearchStatus').textContent='Load saved digest history before exporting.';return;}
+ const payload={exported_at:new Date().toISOString(),evidence_note:'Retrieved source snapshots and AI digest are not independently fact-verified.',items};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='bmo-research-digests-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ document.getElementById('bmoResearchStatus').textContent='JSON export requested for '+items.length+' saved digest(s). Evidence remains unverified.';
+}
+async function bmoResearchLoadDigests(){
  const history=document.getElementById('bmoResearchHistory'),status=document.getElementById('bmoResearchStatus');
  if(!history)return;history.textContent='Loading saved research digests…';
  try{
