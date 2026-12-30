@@ -2,11 +2,13 @@ package com.stean.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -16,6 +18,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import org.json.JSONObject;
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
@@ -117,6 +120,39 @@ public class MainActivity extends Activity {
         // Launch the bundled BMO dashboard immediately; the local server is optional.
         web.loadUrl("file:///android_asset/offline.html");
         handleIntent(getIntent());
+    }
+
+    /**
+     * Owner-controlled, one-request-at-a-time approval gate for BMO self-edits.
+     * This only asks the human owner; it never edits files or grants blanket permission.
+     * Any future self-edit workflow must wait for the matching decision event.
+     */
+    @JavascriptInterface
+    public void requestSelfCodeChangeApproval(String requestId, String summary) {
+        final String id = requestId == null ? "" : requestId.trim();
+        final String details = summary == null ? "" : summary.trim();
+        if (id.isEmpty() || id.length() > 120 || details.isEmpty() || details.length() > 1200) {
+            return;
+        }
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            new AlertDialog.Builder(MainActivity.this)
+                .setTitle("BMO source-code change approval")
+                .setMessage("BMO is requesting permission to modify its own source code.\n\n"
+                    + "Requested change:\n" + details + "\n\n"
+                    + "Approve only this specific change. Denying or closing the app does not approve it.")
+                .setNegativeButton("Deny", (dialog, which) -> sendSelfCodeDecision(id, false))
+                .setPositiveButton("Approve this change", (dialog, which) -> sendSelfCodeDecision(id, true))
+                .setCancelable(false)
+                .show();
+        });
+    }
+
+    private void sendSelfCodeDecision(String requestId, boolean approved) {
+        if (web == null) return;
+        String script = "window.dispatchEvent(new CustomEvent('bmo-code-change-decision', {detail: {requestId: "
+            + JSONObject.quote(requestId) + ", approved: " + approved + "}}));";
+        web.post(() -> web.evaluateJavascript(script, null));
     }
 
     void handlePerm(PermissionRequest r) {
