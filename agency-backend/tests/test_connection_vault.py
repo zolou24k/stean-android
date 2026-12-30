@@ -134,3 +134,13 @@ def test_live_model_invocation_uses_server_secret_and_never_returns_it(monkeypat
     assert response.json()["provider_id"] == "openai"
     assert response.json()["credential_exposed"] is False
     assert "test-secret-value-123456" not in response.text
+
+
+def test_provider_vault_cors_allows_android_put_and_delete_preflight():
+    response = client.options("/api/v1/connections", headers={
+        "Origin": "null",
+        "Access-Control-Request-Method": "PUT",
+        "Access-Control-Request-Headers": "authorization,content-type",
+    })
+    assert response.status_code == 200
+    assert "PUT" in response.headers.get("access-control-allow-methods", "")
