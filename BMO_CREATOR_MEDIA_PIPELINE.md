@@ -31,3 +31,8 @@ The current renderer is synchronous and intended for small development renders. 
 ## SRT captions
 
 The renderer accepts UTF-8 SubRip (`.srt`) caption assets, validates the presence of numbered cues and timestamp ranges, and embeds the subtitle track in the MP4 using FFmpeg `mov_text`. Upload the SRT file to the same Creator job and pass its asset ID as `caption_asset_id` when creating a render. Caption text is owner-supplied; automatic transcription and caption generation are not implemented.
+
+
+## Script-to-SRT caption drafts
+
+`POST /api/v1/creator/media/captions/draft` accepts an owner-supplied script (up to 5,000 characters) and returns SRT cues with rough estimated durations. The Android Creator Media Lab exposes a script field, draft button, preview text area, and save-as-SRT action. This is a timing scaffold, not audio transcription or speech alignment; owner review and timing adjustment are required. Upload the resulting SRT as a caption asset and attach its asset ID to a render job.
