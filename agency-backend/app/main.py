@@ -18,7 +18,7 @@ from .model_router import router as model_router
 from .runtime import router as runtime_router, background_scheduler_loop
 from .revenue import router as revenue_router
 from .model_catalog import MODEL_CATALOG
-from . import model_discovery, creator_readiness, system_readiness
+from . import model_discovery, creator_readiness, system_readiness, activation
 from .research_sources import router as research_sources_router, ResearchSource
 from . import research_discovery
 from .research_quality import router as research_quality_router
@@ -143,7 +143,7 @@ def provider_setup_status():
     from .provider_profiles import provider_status
     return provider_status()
 
-app.include_router(creator_router)
+app.include_router(activation.router)\napp.include_router(creator_router)
 app.include_router(agent_factory_router)
 app.include_router(provider_vault_router)
 app.include_router(model_router)
