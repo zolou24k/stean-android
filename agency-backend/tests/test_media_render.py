@@ -57,6 +57,23 @@ def upload_png(job_id, filename="frame.png"):
     )
 
 
+def upload_srt(job_id, content="1\\n00:00:00,000 --> 00:00:03,000\\nHello from BMO\\n"):
+    return client.post(
+        "/api/v1/creator/media/assets",
+        params={"creator_job_id": job_id},
+        files={"file": ("captions.srt", content.encode("utf-8"), "application/x-subrip")},
+    )
+
+
+def test_caption_upload_requires_valid_srt():
+    job_id = create_job()
+    accepted = upload_srt(job_id)
+    assert accepted.status_code == 201
+    assert accepted.json()["asset_type"] == "captions"
+    rejected = upload_srt(job_id, "This is not a subtitle file")
+    assert rejected.status_code == 415
+
+
 def test_media_asset_upload_validates_job_type_and_stores_digest():
     job_id = create_job()
     response = upload_png(job_id)
@@ -101,16 +118,20 @@ def test_local_render_completes_and_keeps_publication_unapproved(monkeypatch):
     from app import media_render
     job_id = create_job()
     image = upload_png(job_id).json()
+    captions = upload_srt(job_id).json()
     render = client.post("/api/v1/creator/media/render-jobs", json={
         "creator_job_id": job_id,
         "image_asset_ids": [image["id"]],
+        "caption_asset_id": captions["id"],
     })
     assert render.status_code == 202
     render_id = render.json()["id"]
 
     monkeypatch.setattr(media_render.shutil, "which", lambda name: "/usr/bin/ffmpeg")
 
+    captured = {}
     def fake_run(command, **kwargs):
+        captured["command"] = command
         output_path = command[-1]
         with open(output_path, "wb") as handle:
             handle.write(b"fake-mp4-output")
@@ -121,6 +142,8 @@ def test_local_render_completes_and_keeps_publication_unapproved(monkeypatch):
     assert completed.status_code == 200
     assert completed.json()["state"] == "completed"
     assert completed.json()["output_uri"].startswith("media://renders/")
+    assert "-c:s" in captured["command"] and "mov_text" in captured["command"]
+    assert "1:s:0" in captured["command"]
 
     db = TestingSessionLocal()
     try:
