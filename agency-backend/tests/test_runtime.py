@@ -114,3 +114,25 @@ def test_persistent_schedule_creates_internal_task_on_tick():
     assert tick.status_code == 200
     assert tick.json()["tasks_created"] == 1
     assert client.get("/api/v1/runtime/tasks?state=queued").json()
+
+
+
+def test_caesar_orchestrates_independent_specialist_tasks():
+    response = client.post("/api/v1/runtime/orchestrations", json={
+        "goal": "Create a reviewed creator research and concept package",
+        "tasks": [
+            {"task_type": "research_digest", "title": "Collect public research signals",
+             "assigned_agent": "VEGAPUNK", "payload": {"scope": "public"}},
+            {"task_type": "plan", "title": "Develop the creative plan",
+             "assigned_agent": "MUSE_SPARK"},
+            {"task_type": "quality_review", "title": "Review plan and safety gates",
+             "assigned_agent": "SENTINEL"},
+        ],
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["tasks"]) == 3
+    assert {task["assigned_agent"] for task in data["tasks"]} == {"VEGAPUNK", "MUSE_SPARK", "SENTINEL"}
+    status = client.get(f"/api/v1/runtime/orchestrations/{data['id']}")
+    assert status.status_code == 200
+    assert status.json()["state"] == "queued"
