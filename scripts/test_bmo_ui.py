@@ -71,6 +71,7 @@ required_ids = {
     "paymentSimulationAmount", "bmoPaymentStatus",
     "creatorMediaPanel", "creatorMediaJobId", "creatorMediaCaptionScript", "creatorMediaCaptionDraft", "creatorMediaFile", "creatorMediaImageIds",
     "creatorMediaAudioId", "creatorMediaCaptionId", "creatorMediaRenderId", "creatorMediaStatus",
+    "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -85,7 +86,8 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
                 "bmoBusinessApi", "bmoBusinessCreateSample", "bmoBusinessApproveSample",
                 "bmoBusinessRefresh", "bmoPaymentCreateSimulation", "bmoPaymentRefresh",
                 "bmoMediaRequest", "bmoMediaDraftCaptions", "bmoMediaSaveSrt", "bmoMediaUploadAsset", "bmoMediaCreateRender",
-                "bmoMediaRunRender", "bmoMediaDownload"):
+                "bmoMediaRunRender", "bmoMediaDownload",
+                "bmoResearchRecordSource", "bmoResearchRefreshSources", "bmoResearchFetchLatest", "bmoResearchCreateDigest"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
