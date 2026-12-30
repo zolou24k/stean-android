@@ -94,6 +94,10 @@ if "WebSettings.MIXED_CONTENT_ALWAYS_ALLOW" in main_activity:
     fail("WebView must not allow all mixed content")
 if 'if (url != null && url.startsWith("http"))' in main_activity:
     fail("offline file page must also mark WebView as loaded")
+if "if(typeof voice==='function')voice();" not in main_activity:
+    fail("Android voice shortcut must call the actual voice handler")
+if "document.getElementById('mic')" in main_activity:
+    fail("Android voice shortcut references a missing mic element")
 if "#65d9d1" not in source.lower() or "#123b57" not in source.lower():
     fail("BMO aqua/ocean palette missing")
 
