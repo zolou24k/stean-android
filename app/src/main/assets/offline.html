@@ -151,7 +151,8 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 <section class="panel"><h2>Safety & status</h2><div class="muted">External actions, publishing, messages, purchases, and destructive changes require explicit approval. The local knowledge index and factory brief intake are available; live AI agents, model training, backend orchestration, cloud sync, and deployment are not connected.</div></section>
 <div class="footer">BMO Android · Fantasy command hub · Local-first UI</div>
 </main>
-<script src="bmo-knowledge.js">
+<script src="bmo-knowledge.js"></script>
+<script>
 async function discoverBrainModels(){const root=document.getElementById('brainModelResults');const base=document.getElementById('brainApiBase').value.trim().replace(/\\/$/,'');const token=document.getElementById('brainApiToken').value.trim();const task=document.getElementById('brainTask').value;const query=document.getElementById('brainQuery').value.trim();if(!base||!token){root.textContent='Enter your private backend URL and API token for this session. Do not share tokens in chat or commit them to source.';return;}root.textContent='Searching public model metadata…';try{const url=base+'/api/v1/brain/discover?task='+encodeURIComponent(task)+'&query='+encodeURIComponent(query)+'&limit=20';const response=await fetch(url,{headers:{Authorization:'Bearer '+token}});if(!response.ok)throw new Error('Backend returned HTTP '+response.status+'. Check URL, token, and backend logs.');const data=await response.json();root.textContent='';const status=document.createElement('div');status.className='muted';status.textContent='Live discovery · '+data.items.length+' candidates · downloads disabled';root.appendChild(status);data.items.forEach(model=>{const card=document.createElement('div');card.style.cssText='border-top:1px solid var(--line);padding:12px 0';const title=document.createElement('strong');title.textContent=model.id;const meta=document.createElement('div');meta.className='muted';meta.textContent='Task: '+model.pipeline_tag+' · Downloads: '+model.downloads+' · Likes: '+model.likes;const license=document.createElement('div');license.className='muted';license.textContent='License tag: '+model.license+(model.license_hint_permissive?' · permissive hint only':' · needs manual review');const caution=document.createElement('div');caution.className='muted';caution.textContent=model.warning;const link=document.createElement('a');link.href=model.model_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open model card';link.style.color='var(--aqua)';card.append(title,meta,license,caution,link);root.appendChild(card);});}catch(error){root.textContent='Model discovery failed: '+String(error.message||error)+'\\nThe dashboard remains offline-capable; no downloads were started.';}}
 function clearBrainModels(){document.getElementById('brainModelResults').textContent='Results cleared. No model files were installed.';}
 </script>
@@ -274,19 +275,41 @@ loadTasks();
 })();
 </script>
 <script>
-/* Phone navigation treats panels as rooms/portals; desktop keeps its broad dashboard. */
+/* Single source of truth for phone portal navigation. Each portal opens one intended room. */
 function openMobileRoom(room){
- const main=document.querySelector('main');if(!main)return;
- const map={calendar:['Calendar & upcoming events'],systems:['Core systems','Self-code change protection','Safety & status'],console:['Command console','Task queue','Project knowledge','Data backup & restore'],creator:['GC YouTube Creator','Company bot & agent factory','Creator & business roadmap']};
- const all=[...main.querySelectorAll('.panel, .hero')];all.forEach(el=>{el.classList.remove('active-room');el.style.display='';});
- const titles=map[room]||[];
- all.forEach(el=>{const h=el.querySelector('h1,h2');if(h&&titles.some(t=>h.textContent.trim().includes(t))){el.classList.add('active-room');}});
- const portals=document.getElementById('mobilePortals');if(portals)portals.classList.add('hidden');
- main.classList.add('mobile-world-mode');
- const active=main.querySelector('.active-room');if(active){const h=active.querySelector('h1,h2');if(h&&!active.querySelector('.room-heading')){const row=document.createElement('div');row.className='room-heading';const back=document.createElement('button');back.textContent='← World';back.onclick=returnToMobileWorld;const title=document.createElement('h2');title.textContent=h.textContent;title.style.margin='0';row.append(back,title);active.insertBefore(row,active.firstChild);}active.scrollIntoView({behavior:'smooth',block:'start'});}
+ const main=document.querySelector('main'),nav=document.getElementById('mobilePortals');
+ if(!main||!nav)return;
+ const routes={
+  calendar:{selector:'#eventCountdowns',title:'World & time'},
+  systems:{selector:'#hybridBrainPanel',title:'AI systems'},
+  console:{selector:'#cmd',title:'Commands'},
+  creator:{selector:'#gcCreatorPanel',title:'Creator Lab'}
+ };
+ const route=routes[room],target=route&&document.querySelector(route.selector);
+ const section=target&&target.closest('section');
+ if(!section){const out=document.getElementById('out');if(out)out.textContent='This room is not available yet: '+room;return;}
+ main.classList.add('bmo-room-mode');
+ main.querySelectorAll(':scope > section').forEach(node=>node.classList.toggle('active-room',node===section));
+ nav.classList.add('hidden');
+ let heading=section.querySelector(':scope > .bmo-room-heading');
+ if(!heading){
+  heading=document.createElement('div');heading.className='bmo-room-heading';
+  const title=document.createElement('h2');title.textContent=route.title;
+  const back=document.createElement('button');back.type='button';back.textContent='← Hub';back.setAttribute('aria-label','Return to BMO command hub');back.addEventListener('click',returnToMobileWorld);
+  heading.append(title,back);section.insertBefore(heading,section.firstChild);
+ }
+ const status=document.getElementById('liveStatus');if(status)status.textContent='● '+route.title.toUpperCase();
+ section.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function returnToMobileWorld(){const main=document.querySelector('main');main.classList.add('mobile-world-mode');main.querySelectorAll('.active-room').forEach(el=>el.classList.remove('active-room'));const p=document.getElementById('mobilePortals');if(p)p.classList.remove('hidden');document.getElementById('skyWorld').scrollIntoView({behavior:'smooth',block:'start'});}
-document.addEventListener('DOMContentLoaded',()=>{if(innerWidth<=600){document.querySelector('main').classList.add('mobile-world-mode');}});
+function returnToMobileWorld(){
+ const main=document.querySelector('main'),nav=document.getElementById('mobilePortals');if(!main)return;
+ main.classList.remove('bmo-room-mode','mobile-world-mode');
+ main.querySelectorAll(':scope > section.active-room').forEach(node=>node.classList.remove('active-room'));
+ if(nav)nav.classList.remove('hidden');
+ const status=document.getElementById('liveStatus');if(status)status.textContent='● COMMAND HUB';
+ const world=document.getElementById('skyWorld');if(world)world.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.addEventListener('DOMContentLoaded',()=>{if(window.innerWidth<=600){const main=document.querySelector('main');if(main)main.classList.add('mobile-world-mode');}});
 
 /* Autonomous little cartoon idle loop: local animation only, no external actions */
 let bmoWorldTimer=null,bmoWorldBusy=false,bmoInHouse=false;
@@ -339,18 +362,6 @@ function blink(){const m=document.getElementById('bmoMascot');if(!m||document.hi
 document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{setInterval(()=>{if(Math.random()<.72)act();else blink();},6500+Math.random()*3500);setInterval(blink,4200+Math.random()*4000);},2500);const m=document.getElementById('bmoMascot');if(m)m.addEventListener('click',()=>{m.classList.add('bmo-tap-react');setTimeout(()=>m.classList.remove('bmo-tap-react'),900);});});
 })();
 </script>
-
-/* BMO interaction repair v2: reliable portal navigation, room return, and chat keyboard submit. */
-(function(){
- const roomMap={calendar:{selector:'#eventCountdowns',title:'World & time'},systems:{selector:'.responsive-grid',title:'AI systems'},console:{selector:'#cmd',title:'Commands & knowledge'},creator:{selector:'#factoryCompany',title:'Creator lab'}};
- function getRoom(key){const cfg=roomMap[key],node=cfg&&document.querySelector(cfg.selector);return node?node.closest('section'):null;}
- window.openMobileRoom=function(key){const main=document.querySelector('main'),nav=document.getElementById('mobilePortals'),section=getRoom(key),cfg=roomMap[key];if(!main||!section||!cfg){const out=document.getElementById('out');if(out)out.textContent='Could not open room: '+key;return;}
-  main.classList.add('bmo-room-mode');main.querySelectorAll(':scope > section').forEach(s=>s.classList.remove('active-room'));section.classList.add('active-room');if(nav)nav.classList.add('hidden');
-  let heading=section.querySelector('.bmo-room-heading');if(!heading){heading=document.createElement('div');heading.className='bmo-room-heading';const h=document.createElement('h2');h.textContent=cfg.title;const back=document.createElement('button');back.type='button';back.textContent='← Hub';back.setAttribute('aria-label','Return to BMO command hub');back.addEventListener('click',window.closeMobileRoom);heading.append(h,back);section.insertBefore(heading,section.firstChild);}
-  section.scrollIntoView({behavior:'smooth',block:'start'});const status=document.getElementById('liveStatus');if(status)status.textContent='● '+cfg.title.toUpperCase();};
- window.closeMobileRoom=function(){const main=document.querySelector('main'),nav=document.getElementById('mobilePortals');if(!main)return;main.classList.remove('bmo-room-mode','mobile-world-mode');main.querySelectorAll('.active-room').forEach(s=>s.classList.remove('active-room'));if(nav)nav.classList.remove('hidden');const status=document.getElementById('liveStatus');if(status)status.textContent='● COMMAND HUB';const world=document.getElementById('skyWorld');if(world)world.scrollIntoView({behavior:'smooth',block:'start'});};
- document.addEventListener('DOMContentLoaded',function(){const chat=document.getElementById('chatInput');if(chat&&!chat.dataset.bmoInteractionV2){chat.dataset.bmoInteractionV2='1';chat.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(typeof window.sendChat==='function')window.sendChat();}});}document.querySelectorAll('#mobilePortals .mobile-portal').forEach(b=>{b.type='button';b.setAttribute('aria-haspopup','true');});});
-})();
 
 <script>
 /* Creator charter review: display an honest human-readable checklist, never fake an AI verdict. */
