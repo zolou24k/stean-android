@@ -11,6 +11,7 @@ from .db import Base, engine, get_db
 from .models import AgencyJob, AuditEvent, Prospect
 from .schemas import JobCreate, JobRead, ProspectCreate, ProspectRead
 from .creator import router as creator_router
+from .agent_factory import router as agent_factory_router
 from .revenue import router as revenue_router
 from .model_catalog import MODEL_CATALOG
 from . import model_discovery, creator_readiness
@@ -127,6 +128,7 @@ def provider_setup_status():
     return provider_status()
 
 app.include_router(creator_router)
+app.include_router(agent_factory_router)
 app.include_router(revenue_router)
 app.include_router(research_sources_router)
 app.include_router(research_quality_router)
