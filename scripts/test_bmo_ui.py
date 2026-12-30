@@ -122,7 +122,7 @@ if "document.getElementById('mic')" in main_activity:
 if "sessionStorage.setItem('bmoCreatorApiToken'" not in source:
     fail("creator API token must be held in session storage")
 disconnect_start = source.index("function bmoNexusDisconnect(){")
-disconnect_end = source.index("\\n}", disconnect_start) + 2
+disconnect_end = source.index("\n}", disconnect_start) + 2
 disconnect_code = source[disconnect_start:disconnect_end]
 if "sessionStorage.removeItem('bmoNexusApiToken')" not in disconnect_code or "sessionStorage.removeItem('bmoCreatorApiToken')" not in disconnect_code:
     fail("NEXUS disconnect must clear both backend session tokens")
