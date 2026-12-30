@@ -122,7 +122,7 @@ window.openWorkspace=function(route){
 };
 function activateLegacyRoom(room){
  const w=frame.contentWindow;if(!w)return;
- try{if(room&&typeof w.openMobileRoom==='function')w.openMobileRoom(room);else if(typeof w.returnToMobileWorld==='function')w.returnToMobileWorld();}
+ try{if(room==='assistant'){if(typeof w.returnToMobileWorld==='function')w.returnToMobileWorld();const c=w.document.getElementById('chatPreview');if(c)c.scrollIntoView({behavior:'smooth',block:'center'});}else if(room==='settings'){if(typeof w.returnToMobileWorld==='function')w.returnToMobileWorld();const c=w.document.getElementById('bmoCreatorConnection')||w.document.getElementById('backend');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});}else if(room&&typeof w.openMobileRoom==='function')w.openMobileRoom(room);else if(typeof w.returnToMobileWorld==='function')w.returnToMobileWorld();}
  catch(e){document.getElementById('workspaceSubtitle').textContent='Workspace loaded; use its internal navigation if needed.';}
 }
 window.sendChat=function(){const input=document.getElementById('chatInput'),note=document.getElementById('chatNote'),v=input.value.trim();if(!v)return;note.textContent='Saved in this screen only. Connect the assistant backend for an AI response.';document.getElementById('worldMessage').textContent='BMO heard your message: '+v.slice(0,52);input.value='';};
