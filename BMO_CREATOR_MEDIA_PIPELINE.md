@@ -26,3 +26,8 @@ The default directory is `/tmp/bmo-media`, which is ephemeral and not suitable f
 This is a local assembly tool, not a complete generative media engine. It does not generate images, video clips, narration, or captions. It does not fetch remote media. It does not upload to YouTube or publish externally. A completed render updates the Creator job output URI but always leaves `publish_approved=false`.
 
 The current renderer is synchronous and intended for small development renders. A production deployment should move rendering to a separately supervised worker with storage quotas, concurrency limits, cleanup policy, and resource monitoring before handling larger workloads.
+
+
+## SRT captions
+
+The renderer accepts UTF-8 SubRip (`.srt`) caption assets, validates the presence of numbered cues and timestamp ranges, and embeds the subtitle track in the MP4 using FFmpeg `mov_text`. Upload the SRT file to the same Creator job and pass its asset ID as `caption_asset_id` when creating a render. Caption text is owner-supplied; automatic transcription and caption generation are not implemented.
