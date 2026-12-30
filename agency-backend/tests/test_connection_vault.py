@@ -116,6 +116,14 @@ def test_live_model_invocation_uses_server_secret_and_never_returns_it(monkeypat
             return FakeResponse()
 
     monkeypatch.setattr(model_router.httpx, "AsyncClient", FakeAsyncClient)
+    saved = client.put("/api/v1/connections", json={
+        "provider_id": "openai",
+        "display_name": "Test OpenAI",
+        "api_key": "test-secret-value-123456",
+        "base_url": "https://api.openai.com/v1",
+        "default_model": "test-model",
+    })
+    assert saved.status_code == 200
     response = client.post("/api/v1/model-router/invoke", json={
         "task": "text",
         "preferred_provider": "openai",
