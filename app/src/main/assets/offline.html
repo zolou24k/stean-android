@@ -148,12 +148,13 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 
 <section class="panel" id="creatorMediaPanel">
 <h2>Creator Media Lab · Local video assembly</h2>
-<div class="muted">Upload owner-supplied images and optional narration, then assemble a vertical MP4 on a backend with FFmpeg installed. This does not generate synthetic images or voices and does not publish anything.</div>
+<div class="muted">Upload owner-supplied images, optional narration, and an SRT caption file, then assemble a vertical MP4 with an embedded subtitle track. This does not generate synthetic images or voices and does not publish anything.</div>
 <label class="muted" for="creatorMediaJobId">Creator job ID</label><input id="creatorMediaJobId" maxlength="36" placeholder="Existing Creator job ID">
-<label class="muted" for="creatorMediaFile">Choose an image or audio file</label><input id="creatorMediaFile" type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav">
+<label class="muted" for="creatorMediaFile">Choose an image or audio file</label><input id="creatorMediaFile" type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,.srt,text/plain,application/x-subrip">
 <div class="actions"><button class="primary" type="button" onclick="bmoMediaUploadAsset()">Upload selected asset</button></div>
 <label class="muted" for="creatorMediaImageIds">Image asset IDs (comma-separated, in display order)</label><textarea id="creatorMediaImageIds" placeholder="Upload one or more images; their IDs appear here."></textarea>
 <label class="muted" for="creatorMediaAudioId">Optional narration asset ID</label><input id="creatorMediaAudioId" maxlength="36" placeholder="Optional audio asset ID">
+<label class="muted" for="creatorMediaCaptionId">Optional SRT captions asset ID</label><input id="creatorMediaCaptionId" maxlength="36" placeholder="Optional .srt asset ID">
 <div class="actions"><button type="button" onclick="bmoMediaCreateRender()">Create render job</button></div>
 <label class="muted" for="creatorMediaRenderId">Render job ID</label><input id="creatorMediaRenderId" maxlength="36" placeholder="Render ID">
 <div class="actions"><button class="primary" type="button" onclick="bmoMediaRunRender()">Render vertical MP4</button><button type="button" onclick="bmoMediaDownload()">Download rendered MP4</button></div>
@@ -918,7 +919,7 @@ async function bmoMediaUploadAsset(){
   if(data.asset_type==='image'){
    const field=document.getElementById('creatorMediaImageIds');
    field.value=(field.value.trim()?field.value.trim()+',':'')+data.id;
-  }else{document.getElementById('creatorMediaAudioId').value=data.id;}
+  }else if(data.asset_type==='audio'){document.getElementById('creatorMediaAudioId').value=data.id;}else{document.getElementById('creatorMediaCaptionId').value=data.id;}
   out.textContent='Asset uploaded: '+data.asset_type+' · '+data.mime_type+' · '+data.byte_length+' bytes\nSHA-256: '+data.sha256+'\nAsset ID: '+data.id;
  }catch(e){out.textContent='Media upload failed: '+e.message;}
 }
@@ -929,7 +930,8 @@ async function bmoMediaCreateRender(){
   const audioId=document.getElementById('creatorMediaAudioId').value.trim()||null;
   const data=await bmoMediaRequest('/api/v1/creator/media/render-jobs','POST',{
    creator_job_id:document.getElementById('creatorMediaJobId').value.trim(),
-   image_asset_ids:imageIds,audio_asset_id:audioId
+   image_asset_ids:imageIds,audio_asset_id:audioId,
+   caption_asset_id:document.getElementById('creatorMediaCaptionId').value.trim()||null
   });
   document.getElementById('creatorMediaRenderId').value=data.id;
   out.textContent='Render queued: '+data.id+'\nState: '+data.state+'\nAssets: '+data.asset_ids.length;
