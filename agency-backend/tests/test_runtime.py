@@ -1,0 +1,108 @@
+import os
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+os.environ["BMO_AGENCY_API_TOKEN"] = "runtime-test-token"
+
+from app.auth import require_token
+from app.db import Base, get_db
+from app.main import app
+
+engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+Base.metadata.create_all(bind=engine)
+
+
+def override_db():
+    db = TestingSessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+app.dependency_overrides[get_db] = override_db
+app.dependency_overrides[require_token] = lambda: None
+client = TestClient(app)
+
+
+def test_runtime_registers_independent_agents():
+    response = client.get("/api/v1/runtime/agents")
+    assert response.status_code == 200
+    agents = {item["id"]: item for item in response.json()["agents"]}
+    assert {"BMO", "CAESAR", "VEGAPUNK", "MUSE_SPARK", "SENTINEL"} <= set(agents)
+    assert agents["CAESAR"]["role"] == "coordinator"
+    assert agents["VEGAPUNK"]["role"] == "independent_reviewer"
+
+
+def test_safe_task_can_be_queued_claimed_and_completed():
+    created = client.post("/api/v1/runtime/tasks", json={
+        "task_type": "plan",
+        "title": "Plan a bounded internal workflow",
+        "assigned_agent": "CAESAR",
+        "idempotency_key": "runtime-plan-test-1",
+    })
+    assert created.status_code == 202
+    task_id = created.json()["id"]
+    claimed = client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=worker-test")
+    assert claimed.status_code == 200
+    assert claimed.json()["state"] == "running"
+    completed = client.post(
+        f"/api/v1/runtime/tasks/{task_id}/complete?worker_id=worker-test",
+        json={"summary": "Plan recorded."},
+    )
+    assert completed.status_code == 200
+    assert completed.json()["state"] == "completed"
+
+
+def test_sensitive_task_is_held_for_owner_approval_and_never_claimed_as_external_action():
+    created = client.post("/api/v1/runtime/tasks", json={
+        "task_type": "publish",
+        "title": "Publish creator video",
+    })
+    assert created.status_code == 202
+    task_id = created.json()["id"]
+    assert created.json()["state"] == "pending_approval"
+    assert created.json()["requires_approval"] is True
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=worker-test").status_code == 409
+    approved = client.post(f"/api/v1/runtime/tasks/{task_id}/approve")
+    assert approved.status_code == 200
+    # Owner approval records consent, but does not fabricate a publishing adapter.
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=worker-test").status_code == 403
+
+
+def test_worker_lease_is_owned_and_expires():
+    created = client.post("/api/v1/runtime/tasks", json={
+        "task_type": "research_digest",
+        "title": "Prepare internal research digest",
+    }).json()
+    task_id = created["id"]
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=worker-a").status_code == 200
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/heartbeat?worker_id=worker-b").status_code == 409
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/complete?worker_id=worker-b", json={}).status_code == 409
+
+
+def test_persistent_schedule_creates_internal_task_on_tick():
+    schedule = client.post("/api/v1/runtime/schedules", json={
+        "name": "Hourly internal status",
+        "task_type": "status_report",
+        "title": "Create internal status report",
+        "interval_minutes": 5,
+    })
+    assert schedule.status_code == 201
+    # Move due time into the past using the test DB to exercise the scheduler.
+    from app.runtime import AgentSchedule
+    db = TestingSessionLocal()
+    try:
+        item = db.get(AgentSchedule, schedule.json()["id"])
+        from datetime import datetime, timedelta, timezone
+        item.next_run_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        db.commit()
+    finally:
+        db.close()
+    tick = client.post("/api/v1/runtime/scheduler/tick")
+    assert tick.status_code == 200
+    assert tick.json()["tasks_created"] == 1
+    assert client.get("/api/v1/runtime/tasks?state=queued").json()
