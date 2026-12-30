@@ -188,6 +188,8 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <label class="muted" for="creatorMediaRenderId">Render job ID</label><input id="creatorMediaRenderId" maxlength="36" placeholder="Render ID">
 <div class="actions"><button class="primary" type="button" onclick="bmoMediaRunRender()">Render vertical MP4</button><button type="button" onclick="bmoMediaDownload()">Download rendered MP4</button></div>
 <div id="creatorMediaStatus" class="response" aria-live="polite">Media renderer readiness has not been checked.</div>
+<div class="actions"><button type="button" onclick="bmoMediaLoadLibrary()">Refresh private video library</button></div>
+<div id="creatorMediaLibrary" class="response" aria-live="polite">Private library has not been loaded. Nothing is sent or published from this panel.</div>
 </section>
 <section class="panel" id="businessTrustPanel">
 <h2>Business Trust · Free sample first</h2>
@@ -1175,6 +1177,39 @@ async function bmoMediaDownload(){
   link.href=url;link.download='bmo-render-'+id+'.mp4';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
   out.textContent='MP4 download requested. Review the video before any sharing or publishing.';
  }catch(e){out.textContent='Download failed: '+e.message;}
+}
+
+async function bmoMediaDownloadById(id){
+ const {base,token}=bmoRuntimeConfig();
+ const response=await fetch(base+'/api/v1/creator/media/render-jobs/'+encodeURIComponent(id)+'/download',{headers:{Authorization:'Bearer '+token}});
+ if(!response.ok){let data={};try{data=await response.json();}catch(e){}throw new Error(data.detail||('Backend returned HTTP '+response.status));}
+ const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='bmo-render-'+id+'.mp4';document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+async function bmoMediaLoadLibrary(){
+ const out=document.getElementById('creatorMediaLibrary');out.textContent='Loading private video library…';
+ try{
+  const data=await bmoMediaRequest('/api/v1/creator/media/library?limit=50');
+  out.replaceChildren();
+  const storage=document.createElement('p');
+  storage.textContent=data.storage?.persistent_claim?'Storage is marked persistent; verify the mounted volume survives restarts.':'Storage warning: '+(data.storage?.warning||'Persistence not verified.');
+  out.appendChild(storage);
+  if(!data.items?.length){const empty=document.createElement('p');empty.textContent='No rendered videos are stored yet. Finished videos appear here after successful local assembly.';out.appendChild(empty);}
+  for(const item of data.items||[]){
+   const card=document.createElement('div');card.className='task';
+   const label=document.createElement('div');label.className='task-text';
+   label.textContent=(item.state||'unknown').toUpperCase()+' · '+item.id+' · '+(item.review_status||'not ready')+' · '+(item.output_available?'MP4 available':'No downloadable MP4');
+   card.appendChild(label);
+   if(item.output_available){
+    const button=document.createElement('button');button.type='button';button.textContent='Download';
+    button.addEventListener('click',async()=>{try{await bmoMediaDownloadById(item.id);}catch(e){out.textContent='Download failed: '+e.message;}});
+    card.appendChild(button);
+   }
+   out.appendChild(card);
+  }
+  const policy=document.createElement('p');policy.textContent='Private library only. External sending: disabled. Publishing: disabled. Every finished video remains for owner review.';out.appendChild(policy);
+ }catch(e){out.textContent='Could not load private library: '+e.message;}
 }
 </script>
 
