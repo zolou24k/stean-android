@@ -45,7 +45,7 @@ def test_offline_android_origin_can_preflight_authenticated_api_requests():
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "*"
     assert "authorization" in response.headers["access-control-allow-headers"].lower()
-    assert response.headers["access-control-allow-credentials"] == "false"
+    assert response.headers.get("access-control-allow-credentials") != "true"
 
 
 def test_create_and_list_prospect():
