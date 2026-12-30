@@ -92,3 +92,37 @@ def test_connection_delete_removes_provider():
     assert response.status_code == 200
     assert response.json()["deleted"] is True
     assert client.get("/api/v1/connections").json() == []
+
+
+def test_live_model_invocation_uses_server_secret_and_never_returns_it(monkeypatch):
+    import asyncio
+    from app import model_router
+
+    class FakeResponse:
+        status_code = 200
+        def raise_for_status(self): return None
+        def json(self):
+            return {"choices": [{"message": {"content": "A safe test response."}}],
+                    "usage": {"prompt_tokens": 12, "completion_tokens": 8}}
+
+    class FakeAsyncClient:
+        def __init__(self, **kwargs): self.kwargs = kwargs
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): return None
+        async def post(self, url, headers, json):
+            assert url == "https://api.openai.com/v1/chat/completions"
+            assert headers["Authorization"] == "Bearer test-secret-value-123456"
+            assert json["model"] == "test-model"
+            return FakeResponse()
+
+    monkeypatch.setattr(model_router.httpx, "AsyncClient", FakeAsyncClient)
+    response = client.post("/api/v1/model-router/invoke", json={
+        "task": "text",
+        "preferred_provider": "openai",
+        "messages": [{"role": "user", "content": "Return a short test phrase."}],
+    })
+    assert response.status_code == 200
+    assert response.json()["content"] == "A safe test response."
+    assert response.json()["provider_id"] == "openai"
+    assert response.json()["credential_exposed"] is False
+    assert "test-secret-value-123456" not in response.text
