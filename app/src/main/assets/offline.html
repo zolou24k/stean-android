@@ -121,7 +121,13 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <div class="muted">Check backend configuration without exposing keys or claiming live device/provider tests. This requires the authenticated backend connection in Model Hub.</div>
 <div class="actions"><button class="primary" type="button" onclick="bmoSystemReadinessCheck()">Run configuration preflight</button></div>
 <div id="bmoSystemReadinessStatus" class="response" role="status" aria-live="polite">Not checked. The report is configuration-only; production and phone readiness require separate validation.</div>
-</section>\n<section class="panel" id="agentRuntimePanel">
+</section>\n<section class="panel" id="bmoActivationReadinessPanel">
+<h2>BMO · First-Run Activation Readiness</h2>
+<div class="muted">One-screen setup checklist for backend token, credential vault, HTTPS hosting, persistent database, and encrypted AI provider. This reports configuration only; it never sends a provider prompt or reveals secrets.</div>
+<div class="actions"><button class="primary" type="button" onclick="bmoActivationReadinessCheck()">Check activation readiness</button></div>
+<div id="bmoActivationReadinessStatus" class="response" role="status" aria-live="polite">Not checked. Configure the backend and provider in their secure setup screens first.</div>
+</section>
+<section class="panel" id="agentRuntimePanel">
 <h2>Caesar · Live agent runtime</h2>
 <div class="muted">Connect this screen to your deployed BMO backend using the same secure backend URL and session-only token used by Model Hub. This panel talks to the persistent runtime API; it does not pretend queued tasks have executed.</div>
 <div class="responsive-grid">
@@ -527,6 +533,15 @@ async function bmoCreatorRequest(path,options={}){
  const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){data={detail:raw.slice(0,500)};}
  if(!response.ok)throw new Error(data.detail||('Backend returned HTTP '+response.status));
  return data;
+}
+async function bmoActivationReadinessCheck(){
+ const status=document.getElementById('bmoActivationReadinessStatus');
+ status.textContent='Checking first-run activation configuration…';
+ try{
+  const report=await bmoCreatorRequest('/api/v1/activation/readiness');
+  const checks=(report.checks||[]).map(item=>(item.configured?'✓ ':'• ')+item.label+': '+item.status);
+  status.textContent='Online text test readiness: '+(report.ready_for_online_text_test?'configuration complete':'not yet')+'\\n'+checks.join('\\n')+'\\n\\nNext steps: '+(report.next_steps||[]).join(' ')+'\\n\\n'+(report.security||'')+'\\nLive provider tested: no · Android device tested: no';
+ }catch(e){status.textContent='Activation preflight unavailable: '+e.message+'. Confirm the backend URL and session token in Model Hub, then reconnect.';}
 }
 async function bmoSystemReadinessCheck(){
  const status=document.getElementById('bmoSystemReadinessStatus');
