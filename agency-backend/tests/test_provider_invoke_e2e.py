@@ -67,8 +67,18 @@ class MockAsyncClient:
 
 @pytest.fixture(autouse=True)
 def reset_provider_table():
-    Base.metadata.drop_all(bind=engine)
+    # Other test modules share the FastAPI app object; reassert this module's
+    # isolated in-memory DB override and clear provider rows for each case.
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[require_token] = lambda: None
     Base.metadata.create_all(bind=engine)
+    from app.provider_vault import ProviderConnection
+    session = SessionForTest()
+    try:
+        session.query(ProviderConnection).delete()
+        session.commit()
+    finally:
+        session.close()
     yield
 
 
