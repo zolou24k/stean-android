@@ -183,10 +183,10 @@ def _render_slideshow(render: MediaRenderJob, assets: list[CreatorMediaAsset]) -
     manifest = work / "images.txt"
     with manifest.open("w", encoding="utf-8") as handle:
         for asset in image_assets:
-            relative_path = os.path.relpath(Path(asset.storage_path).resolve(), work).replace("\\\\", "/")
-            handle.write(f"file '{relative_path}'\\nduration 4\\n")
-        last_relative_path = os.path.relpath(Path(image_assets[-1].storage_path).resolve(), work).replace("\\\\", "/")
-        handle.write(f"file '{last_relative_path}'\\n")
+            relative_path = os.path.relpath(Path(asset.storage_path).resolve(), work).replace("\\", "/")
+            handle.write(f"file '{relative_path}'\nduration 4\n")
+        last_relative_path = os.path.relpath(Path(image_assets[-1].storage_path).resolve(), work).replace("\\", "/")
+        handle.write(f"file '{last_relative_path}'\n")
     output = root / "renders" / f"{render.id}.mp4"
     output.parent.mkdir(parents=True, exist_ok=True)
     command = [
