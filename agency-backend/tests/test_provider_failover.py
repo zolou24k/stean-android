@@ -4,6 +4,11 @@ import pytest
 from app import provider
 
 
+@pytest.fixture(autouse=True)
+def isolate_vault_from_environment_failover_tests(monkeypatch):
+    monkeypatch.setattr(provider, "configured_vault_providers", lambda: [])
+
+
 def test_configured_provider_order_skips_missing_keys(monkeypatch):
     monkeypatch.setenv("BMO_PROVIDER_ORDER", "groq,openrouter,groq,unknown,legacy_creator")
     monkeypatch.setenv("BMO_OPENROUTER_API_KEY", "fake-router-key")
