@@ -51,13 +51,60 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 #skyWorld .mascot.bmo-tap-react{animation:bmoExcited .4s ease-in-out 2}
 @media(prefers-reduced-motion:reduce){#skyWorld .mascot,#skyWorld .mascot:after{animation:none!important;translate:0 0!important}}
 
+
+/* Cuphead-inspired hand-inked fantasy world: original scenery, layered above the sky. */
+#skyWorld{isolation:isolate;background:linear-gradient(180deg,#73d5ef 0%,#a9e9df 50%,#6ccf9c 100%);}
+#skyWorld .world-orbit{z-index:1;pointer-events:none;}
+#skyWorld .moon{z-index:2;box-shadow:0 0 0 5px #f9d77b44,0 0 28px #fff0a9aa;}
+#skyWorld .island{z-index:2;}
+#skyWorld .bmo-house{z-index:3;}
+#skyWorld .mascot{z-index:6;display:block!important;opacity:1;transform-style:preserve-3d;}
+#skyWorld .mascot:before{border:2px solid #f5fff0;box-shadow:inset 0 0 0 3px #123b57;}
+#skyWorld .face{backface-visibility:hidden;}
+#skyWorld .bmo-back{position:absolute;z-index:2;inset:13px 9px 27px;border:3px solid #f4fff9;border-radius:8px;background:linear-gradient(135deg,#2b9eaa,#65d9d1);display:grid;place-items:center;color:#123b57;font-size:10px;font-weight:950;letter-spacing:1px;opacity:0;backface-visibility:hidden;transform:rotateY(180deg);}
+#skyWorld .mascot.bmo-facing-back .face{opacity:0;}
+#skyWorld .mascot.bmo-facing-back .bmo-back{opacity:1;}
+#skyWorld .mascot.bmo-turning{animation:bmoDimensionalTurn 1.15s cubic-bezier(.2,.7,.25,1);}
+@keyframes bmoDimensionalTurn{0%{rotate:y 0deg}45%{rotate:y 105deg}55%{rotate:y 180deg}100%{rotate:y 360deg}}
+#skyWorld .world-cloud{filter:drop-shadow(0 3px 0 #287b7770);}
+#skyWorld .island{border-top:5px solid #e6ffd18c;}
+#skyWorld .bmo-house .walls{border:3px solid #6c493c;box-shadow:inset 0 0 0 3px #fff1c8;}
+#skyWorld .bmo-house .roof{filter:drop-shadow(0 3px 0 #784b3b);}
+#skyWorld .bmo-cube{transform-style:preserve-3d;}
+#skyWorld .mascot.fidgeting .bmo-cube{animation:cubeFidget .32s ease-in-out infinite;}
+#skyWorld .bmo-cube span{transition:background .25s ease;}
+@media(prefers-reduced-motion:reduce){#skyWorld .mascot.bmo-turning{animation:none!important}}
+
+/* Mobile-first layout + reliable world-scene stacking */
+button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));align-items:stretch;gap:9px}
+.actions button{width:100%;min-width:0;min-height:46px;white-space:normal;line-height:1.25}
+.mobile-portals{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px}
+.mobile-portal{min-height:68px;padding:10px 8px;font-size:11px;line-height:1.2;border-radius:14px;overflow-wrap:anywhere}
+.mobile-portal b{font-size:21px;line-height:1}
+.bmo3d-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-width:180px}
+.bmo3d-controls button{min-height:36px;white-space:nowrap}
+.sky-world{min-height:430px;background:linear-gradient(180deg,#75d7ef 0%,#b5edf0 43%,#a3e7b0 68%,#559f78 100%)}
+#openWorld3D{z-index:0;pointer-events:none}
+#world3dHUD{z-index:4}
+#skyWorld .world-orbit{z-index:1;pointer-events:none}
+#skyWorld .moon{z-index:2}
+#skyWorld .island{z-index:2;display:block;bottom:0;min-height:145px}
+#skyWorld .bmo-house{z-index:4;display:block}
+#skyWorld .world-prop{z-index:3}
+#skyWorld .mascot{z-index:6!important;display:block!important;visibility:visible!important;opacity:1;pointer-events:auto;will-change:left,top,transform;}
+#skyWorld .mascot:before{z-index:0}
+#skyWorld .mascot .face,#skyWorld .mascot .buttons,#skyWorld .mascot .bmo-cube,#skyWorld .mascot .bmo-back{z-index:2}
+#skyWorld .sky-copy{z-index:8}
+@media(max-width:420px){.sky-world{min-height:400px}.mobile-portals{grid-template-columns:repeat(2,minmax(0,1fr))}.actions{grid-template-columns:repeat(2,minmax(0,1fr))}.actions button{padding:11px 9px;font-size:12px}.bmo3d-controls{max-width:150px}}
+@media(min-width:680px){.mobile-portals{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <header><div class="brand">BMO <small style="font-size:10px;letter-spacing:1px;color:#a4dfff">AI · ASSIST · EXPLORE</small></div><div class="status" id="liveStatus">● COMMAND HUB</div></header>
 <div class="quick-chat"><div class="chat-preview" id="chatPreview"><strong>BMO is here.</strong> Offline chat preview. Real AI replies need the assistant backend connected.</div><div class="chat-inner"><button type="button" title="React" onclick="bmoReact()">✦</button><input id="chatInput" placeholder="Talk to BMO…"><button class="primary" type="button" onclick="sendChat()">➤</button></div></div>
 <main>
-<section class="sky-world" id="skyWorld"><canvas id="openWorld3D" aria-label="Interactive 3D BMO open world" tabindex="0"></canvas><div id="world3dHUD"><div class="world3d-title">BMO'S WORLD <small>3D EXPLORATION</small></div><div class="world3d-hint">Drag to look around · use controls to walk</div><div class="world3d-pad"><button data-walk="forward">▲</button><div><button data-walk="left">◀</button><button data-walk="back">▼</button><button data-walk="right">▶</button></div></div><div class="world3d-actions"><button id="worldHome">⌂ Home</button><button id="worldCube">▦ Cube</button></div><div class="world-orbit" aria-hidden="true"><div class="world-cloud cloud-a"></div><div class="world-cloud cloud-b"></div><div class="world-mountain mountain-a"></div><div class="world-mountain mountain-b"></div><div class="world-tree tree-a"></div><div class="world-tree tree-b"></div><div class="world-snow"></div><div class="world-glow"></div></div><div class="moon"></div><div class="island"></div><div class="bmo-house" id="bmoHouse" onclick="bmoHouseVisit()" role="button" aria-label="BMO house"><div class="roof"></div><div class="chimney"></div><div class="smoke" aria-hidden="true"></div><div class="walls"><div class="window"></div></div><div class="door"></div></div><div class="world-prop tree" aria-hidden="true">🌳</div><div class="world-prop rock" aria-hidden="true">🪨</div><div class="world-prop star" aria-hidden="true">⭐</div><div class="mascot" id="bmoMascot" onclick="bmoReact()" role="button" aria-label="BMO mascot"><div class="bmo-cube" id="bmoCube" aria-label="Colorful Rubik’s cube BMO is fidgeting with" title="BMO’s Rubik’s Cube"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="face" id="bmoFace">⌣‿⌣</div><div class="buttons"><span>✚</span><span>●</span><span>▲</span></div></div><div id="bmo3dMount" aria-label="Interactive true 3D BMO companion"><canvas id="bmo3dCanvas" aria-label="Tap BMO to greet him"></canvas><div id="bmo3dFace">⌣‿⌣</div><div id="bmo3dStatus" role="status">BMO · 3D IDLE</div><div class="bmo3d-controls"><button data-bmo3d="summon">✦ Summon</button><button data-bmo3d="greet">👋 Greet</button><button data-bmo3d="follow">Follow</button><button data-bmo3d="stop">Stay</button><button data-bmo3d="dismiss">Dismiss</button></div></div><div class="sky-copy"><h1>Welcome to BMO's World!</h1><p id="worldMessage">A little magic, a lot of imagination. Your AI command hub.</p><div class="sky-meta"><span class="chip" id="clockChip">Loading local time…</span><span class="chip" id="weatherChip">Weather: checking…</span><span class="chip" id="seasonChip">Season theme…</span></div></div></section>
+<section class="sky-world" id="skyWorld"><canvas id="openWorld3D" aria-label="Interactive 3D BMO open world" tabindex="0"></canvas><div id="world3dHUD"><div class="world3d-title">BMO'S WORLD <small>3D EXPLORATION</small></div><div class="world3d-hint">Drag to look around · use controls to walk</div><div class="world3d-pad"><button data-walk="forward">▲</button><div><button data-walk="left">◀</button><button data-walk="back">▼</button><button data-walk="right">▶</button></div></div><div class="world3d-actions"><button id="worldHome">⌂ Home</button><button id="worldCube">▦ Cube</button></div><div class="world-orbit" aria-hidden="true"><div class="world-cloud cloud-a"></div><div class="world-cloud cloud-b"></div><div class="world-mountain mountain-a"></div><div class="world-mountain mountain-b"></div><div class="world-tree tree-a"></div><div class="world-tree tree-b"></div><div class="world-snow"></div><div class="world-glow"></div></div><div class="moon"></div><div class="island"></div><div class="bmo-house" id="bmoHouse" onclick="bmoHouseVisit()" role="button" aria-label="BMO house"><div class="roof"></div><div class="chimney"></div><div class="smoke" aria-hidden="true"></div><div class="walls"><div class="window"></div></div><div class="door"></div></div><div class="world-prop tree" aria-hidden="true">🌳</div><div class="world-prop rock" aria-hidden="true">🪨</div><div class="world-prop star" aria-hidden="true">⭐</div><div class="mascot" id="bmoMascot" onclick="bmoReact()" role="button" aria-label="BMO mascot"><div class="bmo-cube" id="bmoCube" aria-label="Colorful Rubik’s cube BMO is fidgeting with" title="BMO’s Rubik’s Cube"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="face" id="bmoFace">⌣‿⌣</div><div class="bmo-back" aria-hidden="true">BMO · BACK</div><div class="buttons"><span>✚</span><span>●</span><span>▲</span></div></div><div id="bmo3dMount" aria-label="Interactive true 3D BMO companion"><canvas id="bmo3dCanvas" aria-label="Tap BMO to greet him"></canvas><div id="bmo3dFace">⌣‿⌣</div><div id="bmo3dStatus" role="status">BMO · 3D IDLE</div><div class="bmo3d-controls"><button data-bmo3d="summon">✦ Summon</button><button data-bmo3d="greet">👋 Greet</button><button data-bmo3d="follow">Follow</button><button data-bmo3d="stop">Stay</button><button data-bmo3d="dismiss">Dismiss</button></div></div><div class="sky-copy"><h1>Welcome to BMO's World!</h1><p id="worldMessage">A little magic, a lot of imagination. Your AI command hub.</p><div class="sky-meta"><span class="chip" id="clockChip">Loading local time…</span><span class="chip" id="weatherChip">Weather: checking…</span><span class="chip" id="seasonChip">Season theme…</span></div></div></section>
 <nav class="mobile-portals" id="mobilePortals" aria-label="BMO world portals">
 <button class="mobile-portal" onclick="openMobileRoom('calendar')"><b>☀</b>World &amp; time</button>
 <button class="mobile-portal" onclick="openMobileRoom('systems')"><b>◇</b>AI systems</button>
@@ -455,8 +502,9 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.innerWidth<=600){con
 
 /* Autonomous little cartoon idle loop: local animation only, no external actions */
 let bmoWorldTimer=null,bmoWorldBusy=false,bmoInHouse=false;
-function bmoHouseVisit(){if(bmoWorldBusy)return;bmoWorldBusy=true;const m=document.getElementById('bmoMascot'),h=document.getElementById('bmoHouse');h.classList.add('open');m.classList.add('walking');m.style.left='12%';m.style.top='57%';m.classList.add('turning');setTimeout(()=>{m.classList.add('back-facing');m.classList.remove('turning');m.style.opacity='0';bmoInHouse=true;document.getElementById('worldMessage').textContent='BMO popped into his little house for a moment!';},700);setTimeout(()=>{m.style.opacity='1';m.classList.remove('back-facing');m.classList.add('turning');m.style.left='22%';m.style.top='44%';h.classList.remove('open');},3200);setTimeout(()=>{m.classList.remove('turning','walking');bmoInHouse=false;bmoWorldBusy=false;document.getElementById('worldMessage').textContent='BMO is back! He’s exploring his little world.';},4100);}
-function bmoIdleAdventure(){if(bmoWorldBusy||document.hidden||document.getElementById('chatInput')===document.activeElement)return;const m=document.getElementById('bmoMascot');if(!m)return;bmoWorldBusy=true;const x=[18,34,51,67][Math.floor(Math.random()*4)],y=[42,47,51][Math.floor(Math.random()*3)];m.classList.add('walking');m.classList.remove('back-facing');m.classList.add('turning');setTimeout(()=>{m.classList.remove('turning');m.style.left=x+'%';m.style.top=y+'%';},420);setTimeout(()=>{m.classList.add('turning');},1350);setTimeout(()=>{m.classList.add('back-facing');m.classList.remove('turning');},1850);setTimeout(()=>{m.classList.add('turning');m.classList.remove('back-facing');},2600);setTimeout(()=>{m.classList.remove('turning','walking');m.classList.add('fidgeting');setTimeout(()=>m.classList.remove('fidgeting'),1100);bmoWorldBusy=false;},3200);}
+function bmoTurn(m,back){m.classList.add('bmo-turning');m.classList.toggle('bmo-facing-back',!!back);setTimeout(()=>m.classList.remove('bmo-turning'),1200);}
+function bmoHouseVisit(){if(bmoWorldBusy)return;bmoWorldBusy=true;const m=document.getElementById('bmoMascot'),h=document.getElementById('bmoHouse');h.classList.add('open');m.classList.add('walking');bmoTurn(m,true);m.style.left='12%';m.style.top='57%';setTimeout(()=>{m.style.opacity='0';bmoInHouse=true;document.getElementById('worldMessage').textContent='BMO is exploring his little house!';},650);setTimeout(()=>{m.style.opacity='1';m.classList.remove('bmo-facing-back');bmoTurn(m,false);m.style.left='22%';m.style.top='44%';h.classList.remove('open');},2600);setTimeout(()=>{m.classList.remove('turning','walking');bmoInHouse=false;bmoWorldBusy=false;document.getElementById('worldMessage').textContent='BMO is back to exploring his world.';},3900);}
+function bmoIdleAdventure(){if(bmoWorldBusy||document.hidden||document.getElementById('chatInput')===document.activeElement)return;const m=document.getElementById('bmoMascot');if(!m)return;bmoWorldBusy=true;const x=[18,34,51,67][Math.floor(Math.random()*4)],y=[42,47,51][Math.floor(Math.random()*3)],back=x<34;bmoTurn(m,back);m.classList.add('walking');setTimeout(()=>{m.style.left=x+'%';m.style.top=y+'%';},500);setTimeout(()=>{m.classList.remove('walking');m.classList.add('fidgeting');document.getElementById('worldMessage').textContent='BMO is wandering around and checking out the scenery.';setTimeout(()=>m.classList.remove('fidgeting'),1200);bmoWorldBusy=false;},1850);}
 document.addEventListener('DOMContentLoaded',()=>{const world=document.getElementById('skyWorld');if(world){world.addEventListener('click',e=>{if(e.target===world||e.target.classList.contains('world-prop')){document.getElementById('worldMessage').textContent='BMO noticed something in the world! ✨';bmoReact();}});bmoWorldTimer=setInterval(()=>{if(Math.random()<.68)bmoIdleAdventure();else bmoHouseVisit();},12500);}});
 
 </script>
