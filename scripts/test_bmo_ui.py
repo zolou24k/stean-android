@@ -69,6 +69,8 @@ required_ids = {
     "businessTrustPanel", "businessSampleProspectId", "businessSampleReviewId",
     "bmoBusinessStatus", "paymentSimulationEventId", "paymentSimulationProvider",
     "paymentSimulationAmount", "bmoPaymentStatus",
+    "creatorMediaPanel", "creatorMediaJobId", "creatorMediaFile", "creatorMediaImageIds",
+    "creatorMediaAudioId", "creatorMediaRenderId", "creatorMediaStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -81,7 +83,9 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
                 "bmoCreatorGeneratePlan", "bmoCreatorDiscover", "bmoCreatorRefreshJobs",
                 "bmoTestSelfCodeApproval", "bmoRequestSelfCodeApproval",
                 "bmoBusinessApi", "bmoBusinessCreateSample", "bmoBusinessApproveSample",
-                "bmoBusinessRefresh", "bmoPaymentCreateSimulation", "bmoPaymentRefresh"):
+                "bmoBusinessRefresh", "bmoPaymentCreateSimulation", "bmoPaymentRefresh",
+                "bmoMediaRequest", "bmoMediaUploadAsset", "bmoMediaCreateRender",
+                "bmoMediaRunRender", "bmoMediaDownload"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
