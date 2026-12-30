@@ -57,7 +57,7 @@ def upload_png(job_id, filename="frame.png"):
     )
 
 
-def upload_srt(job_id, content="1\\n00:00:00,000 --> 00:00:03,000\\nHello from BMO\\n"):
+def upload_srt(job_id, content="1\n00:00:00,000 --> 00:00:03,000\nHello from BMO\n"):
     return client.post(
         "/api/v1/creator/media/assets",
         params={"creator_job_id": job_id},
