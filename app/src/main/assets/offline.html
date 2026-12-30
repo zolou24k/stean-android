@@ -309,6 +309,8 @@ function returnToMobileWorld(){
  const status=document.getElementById('liveStatus');if(status)status.textContent='● COMMAND HUB';
  const world=document.getElementById('skyWorld');if(world)world.scrollIntoView({behavior:'smooth',block:'start'});
 }
+
+window.closeMobileRoom=returnToMobileWorld;
 document.addEventListener('DOMContentLoaded',()=>{if(window.innerWidth<=600){const main=document.querySelector('main');if(main)main.classList.add('mobile-world-mode');}});
 
 /* Autonomous little cartoon idle loop: local animation only, no external actions */
