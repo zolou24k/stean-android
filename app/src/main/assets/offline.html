@@ -74,6 +74,30 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 #skyWorld .mascot.fidgeting .bmo-cube{animation:cubeFidget .32s ease-in-out infinite;}
 #skyWorld .bmo-cube span{transition:background .25s ease;}
 @media(prefers-reduced-motion:reduce){#skyWorld .mascot.bmo-turning{animation:none!important}}
+
+/* Mobile-first layout + reliable world-scene stacking */
+button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));align-items:stretch;gap:9px}
+.actions button{width:100%;min-width:0;min-height:46px;white-space:normal;line-height:1.25}
+.mobile-portals{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px}
+.mobile-portal{min-height:68px;padding:10px 8px;font-size:11px;line-height:1.2;border-radius:14px;overflow-wrap:anywhere}
+.mobile-portal b{font-size:21px;line-height:1}
+.bmo3d-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-width:180px}
+.bmo3d-controls button{min-height:36px;white-space:nowrap}
+.sky-world{min-height:430px;background:linear-gradient(180deg,#75d7ef 0%,#b5edf0 43%,#a3e7b0 68%,#559f78 100%)}
+#openWorld3D{z-index:0;pointer-events:none}
+#world3dHUD{z-index:4}
+#skyWorld .world-orbit{z-index:1;pointer-events:none}
+#skyWorld .moon{z-index:2}
+#skyWorld .island{z-index:2;display:block;bottom:0;min-height:145px}
+#skyWorld .bmo-house{z-index:4;display:block}
+#skyWorld .world-prop{z-index:3}
+#skyWorld .mascot{z-index:6!important;display:block!important;visibility:visible!important;opacity:1;pointer-events:auto;will-change:left,top,transform;}
+#skyWorld .mascot:before{z-index:0}
+#skyWorld .mascot .face,#skyWorld .mascot .buttons,#skyWorld .mascot .bmo-cube,#skyWorld .mascot .bmo-back{z-index:2}
+#skyWorld .sky-copy{z-index:8}
+@media(max-width:420px){.sky-world{min-height:400px}.mobile-portals{grid-template-columns:repeat(2,minmax(0,1fr))}.actions{grid-template-columns:repeat(2,minmax(0,1fr))}.actions button{padding:11px 9px;font-size:12px}.bmo3d-controls{max-width:150px}}
+@media(min-width:680px){.mobile-portals{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
