@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from datetime import datetime, timezone
@@ -29,6 +30,7 @@ router = APIRouter(prefix="/api/v1/creator/media", tags=["creator-media"])
 MAX_ASSET_BYTES = 25 * 1024 * 1024
 IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 AUDIO_TYPES = {"audio/mpeg": ".mp3", "audio/mp4": ".m4a", "audio/wav": ".wav", "audio/x-wav": ".wav"}
+SUBTITLE_TYPES = {"application/x-subrip": ".srt", "text/srt": ".srt", "text/plain": ".srt"}
 
 
 def utc_now() -> datetime:
@@ -71,6 +73,7 @@ class RenderCreate(BaseModel):
     creator_job_id: str = Field(min_length=1, max_length=36)
     image_asset_ids: list[str] = Field(min_length=1, max_length=12)
     audio_asset_id: str | None = Field(default=None, max_length=36)
+    caption_asset_id: str | None = Field(default=None, max_length=36)
 
 
 class AssetRead(BaseModel):
@@ -109,8 +112,11 @@ async def upload_media_asset(
     elif mime in AUDIO_TYPES:
         asset_type = "audio"
         extension = AUDIO_TYPES[mime]
+    elif mime in SUBTITLE_TYPES:
+        asset_type = "captions"
+        extension = SUBTITLE_TYPES[mime]
     else:
-        raise HTTPException(status_code=415, detail="Only JPEG, PNG, WebP images and MP3, M4A, WAV audio are accepted.")
+        raise HTTPException(status_code=415, detail="Only JPEG, PNG, WebP images, MP3/M4A/WAV audio, and SRT captions are accepted.")
     data = await file.read(MAX_ASSET_BYTES + 1)
     if not data or len(data) > MAX_ASSET_BYTES:
         raise HTTPException(status_code=413, detail="Media asset is empty or exceeds the 25 MB limit.")
@@ -121,6 +127,14 @@ async def upload_media_asset(
         or data.startswith(b"RIFF") or data[4:8] == b"ftyp"
     ):
         raise HTTPException(status_code=415, detail="Audio bytes do not match an accepted audio signature.")
+    if asset_type == "captions":
+        try:
+            subtitle_text = data.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise HTTPException(status_code=415, detail="SRT captions must be UTF-8 text.") from exc
+        timestamp = r"\d{2}:\d{2}:\d{2}[,.]\d{3}\s+-->\s+\d{2}:\d{2}:\d{2}[,.]\d{3}"
+        if not re.search(timestamp, subtitle_text) or not re.search(r"(?m)^\s*1\s*$", subtitle_text):
+            raise HTTPException(status_code=415, detail="Caption files must be valid SRT with numbered cues and timestamp ranges.")
 
     import hashlib
     asset_id = str(uuid4())
@@ -145,7 +159,7 @@ def create_render_job(payload: RenderCreate, db: Session = Depends(get_db)):
     creator_job = db.get(CreatorJob, payload.creator_job_id)
     if creator_job is None:
         raise HTTPException(status_code=404, detail="Creator job not found.")
-    ids = list(dict.fromkeys(payload.image_asset_ids + ([payload.audio_asset_id] if payload.audio_asset_id else [])))
+    ids = list(dict.fromkeys(payload.image_asset_ids + ([payload.audio_asset_id] if payload.audio_asset_id else []) + ([payload.caption_asset_id] if payload.caption_asset_id else [])))
     assets = list(db.scalars(select(CreatorMediaAsset).where(CreatorMediaAsset.id.in_(ids))).all())
     by_id = {item.id: item for item in assets}
     if len(by_id) != len(ids) or any(item.job_id != creator_job.id for item in assets):
@@ -154,6 +168,8 @@ def create_render_job(payload: RenderCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=422, detail="The image asset list may contain only images.")
     if payload.audio_asset_id and by_id[payload.audio_asset_id].asset_type != "audio":
         raise HTTPException(status_code=422, detail="The optional audio asset must be an audio file.")
+    if payload.caption_asset_id and by_id[payload.caption_asset_id].asset_type != "captions":
+        raise HTTPException(status_code=422, detail="The optional caption asset must be an SRT captions file.")
     render = MediaRenderJob(creator_job_id=creator_job.id, asset_ids=json.dumps(ids), state="queued")
     db.add(render)
     db.add(AuditEvent(action="creator.media.render_queued", target_id=render.id,
@@ -176,6 +192,7 @@ def _render_slideshow(render: MediaRenderJob, assets: list[CreatorMediaAsset]) -
     work.mkdir(parents=True, exist_ok=True)
     image_assets = [asset for asset in assets if asset.asset_type == "image"]
     audio_assets = [asset for asset in assets if asset.asset_type == "audio"]
+    caption_assets = [asset for asset in assets if asset.asset_type == "captions"]
     for asset in assets:
         path = Path(asset.storage_path).resolve()
         if root not in path.parents or not path.is_file():
@@ -194,14 +211,20 @@ def _render_slideshow(render: MediaRenderJob, assets: list[CreatorMediaAsset]) -
     ]
     if audio_assets:
         command += ["-i", audio_assets[0].storage_path]
+    if caption_assets:
+        command += ["-i", caption_assets[0].storage_path]
     command += [
         "-vf", "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,format=yuv420p",
         "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
     ]
+    command += ["-map", "0:v:0"]
     if audio_assets:
-        command += ["-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "128k", "-shortest"]
+        command += ["-map", "1:a:0", "-c:a", "aac", "-b:a", "128k", "-shortest"]
     else:
         command += ["-an"]
+    if caption_assets:
+        subtitle_input_index = 2 if audio_assets else 1
+        command += ["-map", f"{subtitle_input_index}:s:0", "-c:s", "mov_text"]
     command += ["-movflags", "+faststart", str(output)]
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=False, cwd=str(work))
@@ -281,11 +304,11 @@ def media_pipeline_readiness():
     return {
         "asset_upload": True,
         "local_slideshow_render": bool(shutil.which("ffmpeg")),
-        "supported_assets": {"images": sorted(IMAGE_TYPES), "audio": sorted(AUDIO_TYPES)},
+        "supported_assets": {"images": sorted(IMAGE_TYPES), "audio": sorted(AUDIO_TYPES), "captions": sorted(SUBTITLE_TYPES)},
         "remote_image_generation": False,
         "remote_video_generation": False,
         "text_to_speech": False,
-        "captions": False,
+        "captions": True,
         "youtube_upload": False,
         "storage": "local filesystem; configure BMO_MEDIA_ROOT on persistent backend storage",
         "publishing_requires_owner_approval": True,
