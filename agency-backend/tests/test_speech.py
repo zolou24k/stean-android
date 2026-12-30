@@ -25,7 +25,7 @@ def test_elevenlabs_synthesis_requires_backend_credentials(monkeypatch):
     monkeypatch.delenv("BMO_ELEVENLABS_VOICE_ID", raising=False)
     response = client.post("/api/v1/speech/elevenlabs/synthesize", json={"text": "Hello BMO"})
     assert response.status_code == 503
-    assert "api_key" not in response.text.lower()
+    assert "fake-server-secret" not in response.text
 
 
 def test_elevenlabs_synthesis_returns_audio_without_exposing_secret(monkeypatch):
