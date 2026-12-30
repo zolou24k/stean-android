@@ -71,7 +71,7 @@ required_ids = {
     "paymentSimulationAmount", "bmoPaymentStatus",
     "creatorMediaPanel", "creatorMediaJobId", "creatorMediaCaptionScript", "creatorMediaCaptionDraft", "creatorMediaFile", "creatorMediaImageIds",
     "creatorMediaAudioId", "creatorMediaCaptionId", "creatorMediaRenderId", "creatorMediaStatus",
-    "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput",
+    "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput",\n    "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -87,7 +87,7 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
                 "bmoBusinessRefresh", "bmoPaymentCreateSimulation", "bmoPaymentRefresh",
                 "bmoMediaRequest", "bmoMediaDraftCaptions", "bmoMediaSaveSrt", "bmoMediaUploadAsset", "bmoMediaCreateRender",
                 "bmoMediaRunRender", "bmoMediaDownload",
-                "bmoResearchRecordSource", "bmoResearchRefreshSources", "bmoResearchFetchLatest", "bmoResearchCreateDigest"):
+                "bmoResearchRecordSource", "bmoResearchRefreshSources", "bmoResearchFetchLatest", "bmoResearchCreateDigest", "bmoCreateAndroidShell"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
