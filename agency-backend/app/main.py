@@ -25,6 +25,7 @@ from .research_quality import router as research_quality_router
 from .research_evidence import router as research_evidence_router
 from .research_intelligence import router as research_intelligence_router
 from .youtube_oauth import router as youtube_oauth_router
+from .business_trust import router as business_trust_router, payments_router as payment_monitor_router
 
 API_TOKEN = os.getenv("BMO_AGENCY_API_TOKEN", "")
 ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo", "publish_demo", "prepare_outreach"}
@@ -151,6 +152,8 @@ app.include_router(research_quality_router)
 app.include_router(research_evidence_router)
 app.include_router(research_intelligence_router)
 app.include_router(youtube_oauth_router)
+app.include_router(business_trust_router)
+app.include_router(payment_monitor_router)
 
 
 @app.get("/api/v1/creator/research/trends", dependencies=[Depends(require_token)])
