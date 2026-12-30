@@ -72,7 +72,7 @@ required_ids = {
     "creatorMediaPanel", "creatorMediaJobId", "creatorMediaCaptionScript", "creatorMediaCaptionDraft", "creatorMediaFile", "creatorMediaImageIds",
     "creatorMediaAudioId", "creatorMediaCaptionId", "creatorMediaRenderId", "creatorMediaStatus",
     "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput",
-    "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus", "bmoVoicePanel", "bmoVoiceName", "bmoVoiceRate", "bmoVoiceStatus", "bmoProgress80",
+    "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus", "bmoVoicePanel", "bmoVoiceName", "bmoVoiceRate", "bmoVoiceStatus", "bmoProgress80",\n    "bmoSystemReadinessPanel", "bmoSystemReadinessStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -87,7 +87,7 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
                 "bmoBusinessApi", "bmoBusinessCreateSample", "bmoBusinessApproveSample",
                 "bmoBusinessRefresh", "bmoPaymentCreateSimulation", "bmoPaymentRefresh",
                 "bmoMediaRequest", "bmoMediaDraftCaptions", "bmoMediaSaveSrt", "bmoMediaUploadAsset", "bmoMediaCreateRender",
-                "bmoMediaRunRender", "bmoMediaDownload",
+                "bmoMediaRunRender", "bmoMediaDownload", "bmoSystemReadinessCheck",
                 "bmoResearchRecordSource", "bmoResearchRefreshSources", "bmoResearchFetchLatest", "bmoResearchCreateDigest", "bmoCreateAndroidShell", "bmoSpeak", "bmoSpeakTest", "bmoStartWakeLoop", "bmoStopWakeLoop", "bmoWakeListenOnce", "bmoWakeResult"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
@@ -153,7 +153,7 @@ for relative in ("bmo-3d-companion.js", "bmo-knowledge.js"):
     if result.returncode:
         fail(relative + " syntax error:\\n" + result.stderr)
 
-if "window.speechSynthesis" not in source or "SpeechSynthesisUtterance" not in source:
+if "/api/v1/system/readiness" not in source or "configuration preflight" not in source.lower():\n    fail("system readiness UI must call the authenticated configuration-only preflight")\n\nif "window.speechSynthesis" not in source or "SpeechSynthesisUtterance" not in source:
     fail("BMO speech output must use Web Speech synthesis")
 if 'value="Allen"' not in source:
     fail("BMO voice preference should default to Allen")
