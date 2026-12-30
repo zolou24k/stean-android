@@ -166,6 +166,14 @@ if "bmoWakeEnabled" not in source or "bmoStopWakeLoop" not in source:
 if "while this app screen is open" not in source:
     fail("wake-word UI must disclose that this build is foreground-only")
 
+
+if 'onclick="bmoResearchExportDigests()"' not in source or "function bmoResearchExportDigests" not in source:
+    fail("saved research digest history must offer a JSON export action")
+if "window.bmoResearchDigestHistory=items" not in source or "Load saved digest history before exporting." not in source:
+    fail("research digest export must use loaded history and handle empty state")
+if "evidence_note:" not in source or "Evidence remains unverified." not in source:
+    fail("research digest export must preserve evidence-status caveat")
+
 print(f"BMO UI checks passed: {len(parser.ids)} unique IDs, {parser.style_count} stylesheet, "
       f"{len(parser.inline_scripts)} inline scripts, required handlers/assets present.")
 print("JavaScript syntax checks passed for inline scripts, 3D companion, and knowledge bundle.")
