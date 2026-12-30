@@ -207,6 +207,13 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <div class="actions"><button type="button" onclick="bmoProviderTest()">Send test to selected provider</button></div>
 <div id="bmoProviderResult" class="response" aria-live="polite">Live invocation is available after a provider connection is configured.</div>
 <div class="muted">This enables text/reasoning/coding/research model calls through compatible chat-completion endpoints. Image, video, audio, browsing and other provider-specific APIs require separate adapters; they are not falsely marked connected here.</div>
+</section><section class="panel" id="bmoAndroidShellBuilder"><h2>Android App Shell Builder</h2>
+<div class="muted">Create reusable phone-first starter shells for future BMO projects. Exported HTML is a prototype shell and project specification, not a signed APK or native Android package.</div>
+<label for="bmoShellAppName">App name</label><input id="bmoShellAppName" maxlength="48" placeholder="e.g. BMO Notes">
+<label for="bmoShellPurpose">What should the app do?</label><textarea id="bmoShellPurpose" maxlength="1200" placeholder="Describe its main purpose and features"></textarea>
+<label for="bmoShellLayout">Starter layout</label><select id="bmoShellLayout"><option value="single">Single-screen utility</option><option value="tabs">Bottom-tab app</option><option value="dashboard">Dashboard with cards</option><option value="assistant">Assistant / chat shell</option></select>
+<div class="actions"><button type="button" class="primary" onclick="bmoCreateAndroidShell()">Generate starter shell + project spec</button></div>
+<div id="bmoAndroidShellStatus" class="response" aria-live="polite">No shell generated yet. Review the exported starter before turning it into a native app.</div>
 </section><section class="panel" id="coreSystemsPanel"><h2>Core systems</h2><div class="responsive-grid">
 <button class="tile" type="button" onclick="openModule('Caesar')"><strong>Caesar</strong><span>Strategy · open panel</span></button>
 <button class="tile" type="button" onclick="openModule('Vegapunk')"><strong>Vegapunk</strong><span>Research · open panel</span></button>
@@ -1250,4 +1257,20 @@ async function bmoMediaDownload(){
  }catch(e){out.textContent='Download failed: '+e.message;}
 }
 </script>
-</body></html>
+<script>
+/* Local starter-shell generator; no external service and no APK claims. */
+function bmoCreateAndroidShell(){
+ const name=document.getElementById('bmoShellAppName').value.trim();
+ const purpose=document.getElementById('bmoShellPurpose').value.trim();
+ const layout=document.getElementById('bmoShellLayout').value;
+ const out=document.getElementById('bmoAndroidShellStatus');
+ if(!name||!purpose){out.textContent='Enter an app name and purpose first.';return;}
+ const safeName=name.replace(/[<>]/g,'').slice(0,48);
+ const spec={app_name:safeName,purpose:purpose,host_target:'Android 16 / Samsung Android',shell_type:'responsive WebView starter prototype',layout:layout,planned_native_step:'Convert reviewed UI and manifest requirements into an Android project, then build/sign/test APK in CI.',status:'starter_generated_only',permissions:'Request Android permissions only when a feature needs them; never pre-grant or silently enable.',security:'No secrets embedded in client shell; authenticated APIs use secure backend configuration.'};
+ const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+ const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071522"><title>'+esc(safeName)+'</title><style>body{margin:0;background:#071522;color:#effaff;font:16px system-ui;padding:20px}header,main,nav{max-width:700px;margin:0 auto}header{padding:18px 0;color:#65d9d1;font-size:24px;font-weight:800}main{background:#123b57;border:1px solid #65d9d140;border-radius:20px;padding:20px;min-height:45vh}nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}button{background:#17415b;color:white;border:1px solid #65d9d150;border-radius:12px;padding:12px}p{line-height:1.5;color:#c5e1ed}</style></head><body><header>'+esc(safeName)+'</header><main><h1>Welcome</h1><p>'+esc(purpose)+'</p><p>Phone-first Android shell prototype. Connect features only after implementing and reviewing their permissions and backend.</p></main><nav><button>Home</button><button>Features</button><button>Settings</button></nav></body></html>';
+ const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=safeName.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-android-shell.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ const json=new Blob([JSON.stringify(spec,null,2)],{type:'application/json'});const jurl=URL.createObjectURL(json);const b=document.createElement('a');b.href=jurl;b.download='android-shell-project-spec.json';document.body.appendChild(b);b.click();b.remove();URL.revokeObjectURL(jurl);
+ out.textContent='Generated '+safeName+' starter HTML and project spec. This is a UI shell prototype only; native Android code, APK build/signing, device installation, and feature integrations remain separate steps.';
+}
+</script></body></html>
