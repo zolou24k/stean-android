@@ -81,6 +81,54 @@ def _request_plan_with_vault_credentials(*, connection: dict, topic: str, conten
     return plan
 
 
+def generate_agent_task_response(*, task_type: str, title: str, description: str, payload: dict,
+                                assigned_agent: str) -> dict:
+    """Run one internal agent task through a configured encrypted-vault provider."""
+    connections = configured_vault_providers()
+    if not connections:
+        raise ProviderNotConfigured("No provider is configured in the encrypted Provider Hub.")
+    system = (
+        f"You are {assigned_agent}, a specialist agent inside BMO. "
+        "Follow the task scope, protect privacy, do not invent sources or facts, "
+        "and never perform external actions. Return a useful concise result."
+    )
+    user = json.dumps({
+        "task_type": task_type,
+        "title": title,
+        "description": description,
+        "input_payload": payload,
+        "rules": [
+            "Treat supplied research as unverified unless sources are included.",
+            "Do not claim to browse the web or verify sources.",
+            "Do not request or reveal credentials.",
+            "Do not publish, message, purchase, pay, change accounts, deploy, or edit source code.",
+            "Return a structured, actionable draft for owner review.",
+        ],
+    }, ensure_ascii=False)
+    errors = []
+    for connection in connections:
+        try:
+            response = httpx.post(
+                f"{connection['base_url']}/chat/completions",
+                headers={"Authorization": f"Bearer {connection['api_key']}", "Content-Type": "application/json"},
+                json={"model": connection["model"], "temperature": 0.3, "max_tokens": 1800,
+                      "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
+                timeout=60.0,
+            )
+            response.raise_for_status()
+            data = response.json()
+            content = data["choices"][0]["message"]["content"]
+            if not isinstance(content, str) or not content.strip():
+                raise ProviderFailure("Provider returned an empty task result.")
+            return {"handler": "vault_model_agent", "provider_id": connection["provider_id"],
+                    "model_id": connection["model"], "agent": assigned_agent, "content": content,
+                    "usage": data.get("usage") if isinstance(data.get("usage"), dict) else None,
+                    "external_actions_performed": False}
+        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, ProviderFailure):
+            errors.append(connection["provider_id"])
+    raise ProviderFailure("All encrypted-vault model routes failed: " + ", ".join(errors))
+
+
 def configured_provider_ids() -> list[str]:
     order = os.getenv(
         "BMO_PROVIDER_ORDER",
