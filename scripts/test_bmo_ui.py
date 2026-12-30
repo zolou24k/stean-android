@@ -173,6 +173,10 @@ if "async window.bmoResearchDigestHistory" in source:
     fail("research digest history state must be a normal variable declaration, not async")
 if "window.bmoResearchDigestHistory=items" not in source or "Load saved digest history before exporting." not in source:
     fail("research digest export must use loaded history and handle empty state")
+if "window.bmoResearchDigestHistory=[];history.replaceChildren();history.textContent='Loading saved research digests…" not in source:
+    fail("research digest reload must clear stale export state and rendered history")
+if "history.replaceChildren();history.textContent='No saved digests for the latest Creator job yet.'" not in source:
+    fail("empty research digest results must clear stale rendered cards")
 if "evidence_note:" not in source or "Evidence remains unverified." not in source:
     fail("research digest export must preserve evidence-status caveat")
 
