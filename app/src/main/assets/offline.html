@@ -146,6 +146,31 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <div class="muted">The scheduler runs only while the configured backend service is running. A task worker and live model-provider adapter must also be configured before tasks can be processed by AI.</div>
 </section>
 
+<section class="panel" id="businessTrustPanel">
+<h2>Business Trust · Free sample first</h2>
+<div class="muted">Prepare a free, clearly disclosed demonstration for owner review. Approval here only marks it ready for manual review; BMO does not contact businesses or publish samples.</div>
+<label class="muted" for="businessSampleProspectId">Existing business prospect ID</label><input id="businessSampleProspectId" maxlength="36" placeholder="Paste an existing prospect record ID">
+<label class="muted" for="businessSampleTitle">Sample title</label><input id="businessSampleTitle" maxlength="240" value="Free demonstration advertisement concept">
+<label class="muted" for="businessSampleType">Sample type</label><select id="businessSampleType"><option value="ad_concept">Advertisement concept</option><option value="script">Script</option><option value="storyboard">Storyboard</option><option value="design_mockup">Design mockup</option></select>
+<label class="muted" for="businessSampleDescription">Sample description</label><textarea id="businessSampleDescription" maxlength="5000" placeholder="Describe the free demonstration and what it contains."></textarea>
+<div class="actions"><button class="primary" type="button" onclick="bmoBusinessCreateSample()">Create free sample draft</button><button type="button" onclick="bmoBusinessRefresh()">Refresh trust records</button></div>
+<label class="muted" for="businessSampleReviewId">Sample ID to approve for manual review</label><input id="businessSampleReviewId" maxlength="36" placeholder="Sample ID">
+<div class="actions"><button type="button" onclick="bmoBusinessApproveSample()">Approve for manual review only</button></div>
+<div id="bmoBusinessStatus" class="response" aria-live="polite">Free-sample-first policy is enabled. No outreach is sent from this panel.</div>
+<div class="divider" style="height:1px;background:var(--line);margin:14px 0"></div>
+<h2>Payment Monitor · Simulation only</h2>
+<div class="muted">Use fake transactions to test matching. This panel cannot read phone notifications or email, connect payment accounts, collect money, or mark a real invoice paid.</div>
+<label class="muted" for="paymentSimulationEventId">Fake event ID</label><input id="paymentSimulationEventId" maxlength="120" value="demo-payment-event-001">
+<label class="muted" for="paymentSimulationInvoiceId">Revenue record ID (optional)</label><input id="paymentSimulationInvoiceId" maxlength="36" placeholder="Optional test invoice ID">
+<div class="responsive-grid">
+<div><label class="muted" for="paymentSimulationProvider">Simulated provider</label><select id="paymentSimulationProvider"><option value="venmo">Venmo</option><option value="cash_app">Cash App</option><option value="email">Email receipt</option></select></div>
+<div><label class="muted" for="paymentSimulationSource">Signal source</label><select id="paymentSimulationSource"><option value="payment_notification">Payment notification</option><option value="email_receipt">Email receipt</option><option value="provider_record">Provider record</option></select></div>
+</div>
+<label class="muted" for="paymentSimulationAmount">Fake amount (USD)</label><input id="paymentSimulationAmount" type="number" min="0.01" step="0.01" value="25.00">
+<label class="muted" for="paymentSimulationReference">Fake transaction reference</label><input id="paymentSimulationReference" maxlength="120" value="SIMULATED-ONLY-001">
+<div class="actions"><button class="primary" type="button" onclick="bmoPaymentCreateSimulation()">Record fake payment signal</button><button type="button" onclick="bmoPaymentRefresh()">Refresh simulated signals</button></div>
+<div id="bmoPaymentStatus" class="response" aria-live="polite">No live payment or notification integration is enabled.</div>
+</section>
 <section class="panel" id="providerVaultPanel">
 <h2>AI Provider Hub · Secure connections</h2>
 <div class="muted">Connect an AI provider you are authorized to use. Credentials are sent directly to your configured HTTPS backend, encrypted there, and never saved in this app or returned by the API. Provider access may require an eligible account and may have usage charges; check terms and pricing with a parent or guardian before connecting anything paid.</div>
@@ -788,4 +813,72 @@ async function bmoRuntimeRunAiNext(){
   await bmoRuntimeRefresh();await bmoRuntimeLoadTasks();
  }catch(e){out.textContent='AI worker could not complete: '+e.message;}
 }
-</script></body></html>
+</script><script>
+/* Trust-first business samples and payment simulator; deliberately no live account access. */
+async function bmoBusinessApi(path,method='GET',body=null){
+ const {base,token}=bmoRuntimeConfig();
+ const options={method,headers:{Authorization:'Bearer '+token}};
+ if(body!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+ const response=await fetch(base+path,options);let data={};try{data=await response.json();}catch(e){}
+ if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
+ return data;
+}
+async function bmoBusinessCreateSample(){
+ const out=document.getElementById('bmoBusinessStatus');out.textContent='Creating free sample draft…';
+ try{
+  const data=await bmoBusinessApi('/api/v1/business/samples','POST',{
+   prospect_id:document.getElementById('businessSampleProspectId').value.trim(),
+   title:document.getElementById('businessSampleTitle').value.trim(),
+   sample_type:document.getElementById('businessSampleType').value,
+   description:document.getElementById('businessSampleDescription').value.trim(),
+   ai_disclosure:true,no_fee:true
+  });
+  document.getElementById('businessSampleReviewId').value=data.id;
+  out.textContent='Free sample saved. ID: '+data.id+'\nStatus: '+data.status+'\nAI disclosed: yes · Fee: $0\nNo business was contacted.';
+ }catch(e){out.textContent='Sample draft could not be created: '+e.message;}
+}
+async function bmoBusinessApproveSample(){
+ const out=document.getElementById('bmoBusinessStatus');out.textContent='Recording manual-review approval…';
+ try{
+  const id=document.getElementById('businessSampleReviewId').value.trim();
+  const data=await bmoBusinessApi('/api/v1/business/samples/'+encodeURIComponent(id)+'/approve-for-manual-review','POST',{});
+  out.textContent='Owner review recorded. Status: '+data.status+'\nNo email, message, or publication was sent.';
+ }catch(e){out.textContent='Manual-review approval failed: '+e.message;}
+}
+async function bmoBusinessRefresh(){
+ const out=document.getElementById('bmoBusinessStatus');out.textContent='Loading business trust records…';
+ try{
+  const policy=await bmoBusinessApi('/api/v1/business/trust-policy');
+  const samples=await bmoBusinessApi('/api/v1/business/samples?limit=20');
+  out.textContent='Trust policy: free sample first · AI disclosure required · external contact disabled · publishing disabled.\nRecent samples:\n'+(samples.length?samples.map(s=>s.title+' · '+s.status+' · '+s.id).join('\n'):'No sample drafts yet.');
+ }catch(e){out.textContent='Business trust records unavailable: '+e.message;}
+}
+async function bmoPaymentCreateSimulation(){
+ const out=document.getElementById('bmoPaymentStatus');out.textContent='Recording fake payment signal…';
+ try{
+  const body={
+   simulation_only:true,
+   source_event_id:document.getElementById('paymentSimulationEventId').value.trim(),
+   revenue_record_id:document.getElementById('paymentSimulationInvoiceId').value.trim()||null,
+   provider:document.getElementById('paymentSimulationProvider').value,
+   signal_source:document.getElementById('paymentSimulationSource').value,
+   amount:Number(document.getElementById('paymentSimulationAmount').value),
+   currency:'USD',
+   transaction_reference:document.getElementById('paymentSimulationReference').value.trim()
+  };
+  const data=await bmoBusinessApi('/api/v1/payments/simulated-signals','POST',body);
+  out.textContent='SIMULATION ONLY · '+data.match_status+'\nAmount: +data.amount.toFixed(2)+'\nVerification: '+data.verification_status+'\nInvoice status is unchanged. No real payment was checked.';
+ }catch(e){out.textContent='Simulation failed: '+e.message;}
+}
+async function bmoPaymentRefresh(){
+ const out=document.getElementById('bmoPaymentStatus');out.textContent='Loading simulation-only monitor…';
+ try{
+  const [caps,signals]=await Promise.all([
+   bmoBusinessApi('/api/v1/payments/monitor-capabilities'),
+   bmoBusinessApi('/api/v1/payments/simulated-signals?limit=20')
+  ]);
+  out.textContent='Mode: '+caps.mode+' · Live notifications: no · Live email: no · Real payment confirmation: no\nRecent fake signals:\n'+(signals.length?signals.map(s=>s.provider+' +s.amount.toFixed(2)+' · '+s.match_status+' · '+s.verification_status+' · '+s.source_event_id).join('\n'):'No simulated signals recorded.');
+ }catch(e){out.textContent='Payment simulator unavailable: '+e.message;}
+}
+</script>
+</body></html>
