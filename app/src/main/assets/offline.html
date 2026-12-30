@@ -145,7 +145,27 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <div class="actions"><button type="button" onclick="bmoRuntimeCreateSchedule()">Save schedule</button></div>
 <div class="muted">The scheduler runs only while the configured backend service is running. A task worker and live model-provider adapter must also be configured before tasks can be processed by AI.</div>
 </section>
-<section class="panel" id="coreSystemsPanel"><h2>Core systems</h2><div class="responsive-grid">
+
+<section class="panel" id="providerVaultPanel">
+<h2>AI Provider Hub · Secure connections</h2>
+<div class="muted">Connect an AI provider you are authorized to use. Credentials are sent directly to your configured HTTPS backend, encrypted there, and never saved in this app or returned by the API. Provider access may require an eligible account and may have usage charges; check terms and pricing with a parent or guardian before connecting anything paid.</div>
+<label class="muted" for="bmoProviderId">Provider</label>
+<select id="bmoProviderId" onchange="bmoProviderDefaults()">
+<option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option><option value="google_gemini">Google Gemini (OpenAI-compatible)</option><option value="groq">Groq</option><option value="together">Together AI</option><option value="fireworks">Fireworks AI</option><option value="deepseek">DeepSeek</option><option value="mistral">Mistral</option><option value="xai">xAI</option><option value="custom_openai_compatible">Custom OpenAI-compatible endpoint</option>
+</select>
+<label class="muted" for="bmoProviderName">Display name</label><input id="bmoProviderName" maxlength="100" value="OpenAI">
+<label class="muted" for="bmoProviderBase">Provider API base URL (HTTPS)</label><input id="bmoProviderBase" type="url" placeholder="https://api.openai.com/v1">
+<label class="muted" for="bmoProviderModel">Model ID (exact ID from provider)</label><input id="bmoProviderModel" maxlength="200" placeholder="Enter provider model ID">
+<label class="muted" for="bmoProviderKey">API key (sent once to the secure backend)</label><input id="bmoProviderKey" type="password" autocomplete="off" maxlength="4096" placeholder="Never paste a key into chat">
+<div class="actions"><button class="primary" type="button" onclick="bmoProviderSave()">Save encrypted connection</button><button type="button" onclick="bmoProviderList()">Check connected providers</button></div>
+<div id="bmoProviderStatus" class="response" aria-live="polite">No provider connection has been checked in this session.</div>
+<div class="divider" style="height:1px;background:var(--line);margin:14px 0"></div>
+<strong>Live AI test</strong>
+<label class="muted" for="bmoProviderPrompt">Test prompt</label><textarea id="bmoProviderPrompt" rows="3" maxlength="30000" placeholder="Ask the configured model to complete a harmless test task."></textarea>
+<div class="actions"><button type="button" onclick="bmoProviderTest()">Send test to selected provider</button></div>
+<div id="bmoProviderResult" class="response" aria-live="polite">Live invocation is available after a provider connection is configured.</div>
+<div class="muted">This enables text/reasoning/coding/research model calls through compatible chat-completion endpoints. Image, video, audio, browsing and other provider-specific APIs require separate adapters; they are not falsely marked connected here.</div>
+</section><section class="panel" id="coreSystemsPanel"><h2>Core systems</h2><div class="responsive-grid">
 <button class="tile" type="button" onclick="openModule('Caesar')"><strong>Caesar</strong><span>Strategy · open panel</span></button>
 <button class="tile" type="button" onclick="openModule('Vegapunk')"><strong>Vegapunk</strong><span>Research · open panel</span></button>
 <button class="tile" type="button" onclick="openModule('MUSE SPARK')"><strong>MUSE SPARK</strong><span>Reasoning · open panel</span></button>
@@ -689,4 +709,71 @@ async function bmoRuntimeRunNext(){
  }catch(e){out.textContent='Local worker could not run: '+e.message;}
 }
 </script>
-</body></html>
+
+<script>
+const BMO_PROVIDER_DEFAULTS={
+ openai:['OpenAI','https://api.openai.com/v1'],
+ openrouter:['OpenRouter','https://openrouter.ai/api/v1'],
+ google_gemini:['Google Gemini','https://generativelanguage.googleapis.com/v1beta/openai'],
+ groq:['Groq','https://api.groq.com/openai/v1'],
+ together:['Together AI','https://api.together.xyz/v1'],
+ fireworks:['Fireworks AI','https://api.fireworks.ai/inference/v1'],
+ deepseek:['DeepSeek','https://api.deepseek.com/v1'],
+ mistral:['Mistral','https://api.mistral.ai/v1'],
+ xai:['xAI','https://api.x.ai/v1'],
+ custom_openai_compatible:['Custom provider','']
+};
+function bmoProviderDefaults(){
+ const id=document.getElementById('bmoProviderId').value;
+ const v=BMO_PROVIDER_DEFAULTS[id];
+ document.getElementById('bmoProviderName').value=v[0];
+ document.getElementById('bmoProviderBase').value=v[1];
+}
+async function bmoProviderRequest(path,method='GET',body=null){
+ const {base,token}=bmoRuntimeConfig();
+ const opts={method,headers:{Authorization:'Bearer '+token}};
+ if(body!==null){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
+ const res=await fetch(base+'/api/v1'+path,opts);
+ let data={};try{data=await res.json();}catch(e){}
+ if(!res.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+res.status));
+ return data;
+}
+async function bmoProviderSave(){
+ const out=document.getElementById('bmoProviderStatus');
+ const key=document.getElementById('bmoProviderKey');
+ const apiKey=key.value;
+ if(apiKey.length<8){out.textContent='Enter a provider key in the secure connection field.';return;}
+ out.textContent='Encrypting and saving provider credential on backend…';
+ try{
+  const result=await bmoProviderRequest('/connections','PUT',{
+   provider_id:document.getElementById('bmoProviderId').value,
+   display_name:document.getElementById('bmoProviderName').value.trim(),
+   api_key:apiKey,
+   base_url:document.getElementById('bmoProviderBase').value.trim(),
+   default_model:document.getElementById('bmoProviderModel').value.trim()
+  });
+  key.value='';
+  out.textContent='Saved: '+result.display_name+'\nCredential configured: '+result.credential_configured+'\nSecret returned by backend: no. Secret input cleared from this screen.';
+ }catch(e){out.textContent='Provider connection was not saved: '+e.message;}
+}
+async function bmoProviderList(){
+ const out=document.getElementById('bmoProviderStatus');out.textContent='Checking encrypted provider connections…';
+ try{
+  const items=await bmoProviderRequest('/connections');
+  out.textContent=items.length?items.map(x=>x.display_name+' ('+x.provider_id+') · credential '+(x.credential_configured?'configured':'missing')+' · model '+(x.default_model||'not set')).join('\n'):'No provider credentials configured.';
+ }catch(e){out.textContent='Could not read provider connections: '+e.message;}
+}
+async function bmoProviderTest(){
+ const out=document.getElementById('bmoProviderResult');
+ const prompt=document.getElementById('bmoProviderPrompt').value.trim();
+ if(prompt.length<2){out.textContent='Enter a short test prompt first.';return;}
+ out.textContent='Calling the selected live provider…';
+ try{
+  const result=await bmoProviderRequest('/model-router/invoke','POST',{
+   task:'text',preferred_provider:document.getElementById('bmoProviderId').value,
+   messages:[{role:'user',content:prompt}],temperature:0.3,max_output_tokens:1200
+  });
+  out.textContent='Live response received from '+result.provider_id+' · '+result.model_id+'\n\n'+result.content+'\n\nCredential exposed: '+result.credential_exposed;
+ }catch(e){out.textContent='Live provider test failed: '+e.message;}
+}
+</script></body></html>
