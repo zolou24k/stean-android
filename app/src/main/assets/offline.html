@@ -612,4 +612,68 @@ async function connectYouTubeChannel(){const out=document.getElementById('youtub
 async function disconnectYouTubeChannel(){const out=document.getElementById('youtubeConnectionStatus');if(!confirm('Disconnect the saved YouTube channel from BMO?'))return;out.textContent='Removing saved connection…';try{await youtubeApi('/disconnect','POST');out.textContent='YouTube connection removed. No videos were uploaded or published.';}catch(error){out.textContent='Disconnect failed: '+error.message;}}
 bmoCreatorInitConnection();
 </script>
+
+<script>
+/* Phone-first client for Caesar's authenticated durable runtime API. */
+function bmoRuntimeConfig(){
+ const base=(document.getElementById('brainApiBase')?.value||'').trim().replace(/\/$/,'');
+ const token=(document.getElementById('brainApiToken')?.value||'').trim();
+ if(!base||!token)throw new Error('Enter the private backend URL and session-only API token in Model Hub first.');
+ if(!/^https:\/\//i.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base))throw new Error('Hosted backend URLs must use HTTPS.');
+ return {base,token};
+}
+async function bmoRuntimeApi(path,method='GET',body=null){
+ const {base,token}=bmoRuntimeConfig();
+ const options={method,headers:{Authorization:'Bearer '+token}};
+ if(body!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+ const response=await fetch(base+'/api/v1/runtime'+path,options);
+ let data={};try{data=await response.json();}catch(e){}
+ if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
+ return data;
+}
+async function bmoRuntimeRefresh(){
+ const out=document.getElementById('bmoRuntimeStatus');out.textContent='Checking Caesar runtime…';
+ try{const data=await bmoRuntimeApi('/status');out.textContent='Runtime: '+data.runtime+'\nRegistered agents: '+data.agents_registered+'\nTask counts: '+JSON.stringify(data.task_counts)+'\nScheduler: '+data.scheduler+'\nLive model execution: '+(data.live_model_execution?'enabled':'not connected')+'\nExternal actions: '+(data.external_actions_enabled?'enabled':'disabled')+'\nOwner approval gates: '+(data.owner_approval_gates?'active':'not reported');}
+ catch(e){out.textContent='Runtime status unavailable: '+e.message;}
+}
+async function bmoRuntimeLoadAgents(){
+ const out=document.getElementById('bmoRuntimeAgents');out.textContent='Loading agent registry…';
+ try{const data=await bmoRuntimeApi('/agents');out.textContent='Registered agents\n'+data.agents.map(a=>a.id+' — '+a.role+': '+a.description).join('\n')+'\nExternal actions: '+(data.external_actions_enabled?'enabled':'disabled');}
+ catch(e){out.textContent='Could not load agents: '+e.message;}
+}
+async function bmoRuntimeLoadTasks(){
+ const out=document.getElementById('bmoRuntimeTasks');out.textContent='Loading task queue…';
+ try{const data=await bmoRuntimeApi('/tasks?limit=40');out.textContent=data.length?data.map(t=>'['+t.state.toUpperCase()+'] '+t.title+' · '+t.assigned_agent+' · '+t.task_type+(t.requires_approval?' · APPROVAL REQUIRED':'')).join('\n'):'No server-side tasks are queued.';}
+ catch(e){out.textContent='Could not load tasks: '+e.message;}
+}
+async function bmoRuntimeCreateTask(){
+ const out=document.getElementById('bmoRuntimeActionStatus');
+ const title=document.getElementById('runtimeTaskTitle').value.trim();
+ if(title.length<2){out.textContent='Enter a task title first.';return;}
+ out.textContent='Submitting internal task…';
+ try{const data=await bmoRuntimeApi('/tasks','POST',{task_type:document.getElementById('runtimeTaskType').value,title,assigned_agent:document.getElementById('runtimeTaskAgent').value,description:'Created from the BMO Android command center.'});out.textContent='Task saved: '+data.id+'\nState: '+data.state+'\nAssigned to: '+data.assigned_agent+'\nThis confirms queue creation only; it does not claim a worker has executed it.';await bmoRuntimeRefresh();await bmoRuntimeLoadTasks();}
+ catch(e){out.textContent='Task was not created: '+e.message;}
+}
+async function bmoRuntimeOrchestrate(){
+ const out=document.getElementById('bmoRuntimeActionStatus');
+ const goal=document.getElementById('runtimeTaskTitle').value.trim();
+ if(goal.length<5){out.textContent='Enter a goal of at least five characters first.';return;}
+ out.textContent='Creating a three-agent specialist plan…';
+ try{const data=await bmoRuntimeApi('/orchestrations','POST',{goal,tasks:[
+  {task_type:'research_digest',title:'Independent research: '+goal,assigned_agent:'VEGAPUNK',payload:{review_role:'independent_research'}},
+  {task_type:'plan',title:'Coordinator plan: '+goal,assigned_agent:'CAESAR',payload:{role:'coordination'}},
+  {task_type:'quality_review',title:'Safety and quality review: '+goal,assigned_agent:'SENTINEL',payload:{review_role:'approval_and_safety'}}
+ ]});out.textContent='Specialist plan created: '+data.id+'\n'+data.tasks.map(t=>t.assigned_agent+' · '+t.state+' · '+t.title).join('\n')+'\nThese tasks are queued, not yet executed.';await bmoRuntimeRefresh();await bmoRuntimeLoadTasks();}
+ catch(e){out.textContent='Could not create specialist plan: '+e.message;}
+}
+async function bmoRuntimeCreateSchedule(){
+ const out=document.getElementById('bmoRuntimeActionStatus');
+ const name=document.getElementById('runtimeScheduleName').value.trim();
+ const interval=Number(document.getElementById('runtimeScheduleInterval').value);
+ if(name.length<2||!Number.isInteger(interval)||interval<5||interval>10080){out.textContent='Enter a schedule name and an interval from 5 to 10080 minutes.';return;}
+ out.textContent='Saving recurring schedule…';
+ try{const data=await bmoRuntimeApi('/schedules','POST',{name,task_type:'status_report',title:name,description:'Recurring internal status report from BMO Android.',interval_minutes:interval,assigned_agent:'CAESAR'});out.textContent='Schedule saved: '+data.id+'\nNext run: '+data.next_run_at+'\nThe backend scheduler must be running for dispatch.';}
+ catch(e){out.textContent='Schedule was not saved: '+e.message;}
+}
+</script>
 </body></html>
