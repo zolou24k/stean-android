@@ -93,7 +93,9 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
         fail("missing existing feature handler: " + feature)
 
 if "aria-valuenow=\"74\"" not in source or "aria-valuemax=\"80\"" not in source or "7.5% of the target bar remains" not in source:
-    fail("80% progress meter must show the provisional estimate and remaining gap")\n\nif "prefers-reduced-motion:reduce" not in source.replace(" ", ""):
+    fail("80% progress meter must show the provisional estimate and remaining gap")
+
+if "prefers-reduced-motion:reduce" not in source.replace(" ", ""):
     fail("reduced-motion accessibility CSS missing")
 
 if ".bmo-room-mode>section:not(.active-room)" not in source:
