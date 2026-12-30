@@ -66,6 +66,9 @@ required_ids = {
     "bmoVideoPipeline", "bmoStudioFormat", "bmoStudioStyle", "bmoStudioBrief", "bmoStudioStatus",
     "bmoCreatorConnection", "bmoCreatorApiBase", "bmoCreatorApiToken", "bmoCreatorConnectionStatus",
     "bmoCreatorJobStatus", "bmoCreatorJobs", "bmoSelfCodeGate", "bmoSelfCodeStatus",
+    "businessTrustPanel", "businessSampleProspectId", "businessSampleReviewId",
+    "bmoBusinessStatus", "paymentSimulationEventId", "paymentSimulationProvider",
+    "paymentSimulationAmount", "bmoPaymentStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -76,7 +79,9 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
                 "gcReviewAgainstCharter", "gcClearCharterReview",
                 "bmoBuildVideoBrief", "bmoQueueVideoBrief", "bmoCreatorConnect",
                 "bmoCreatorGeneratePlan", "bmoCreatorDiscover", "bmoCreatorRefreshJobs",
-                "bmoTestSelfCodeApproval", "bmoRequestSelfCodeApproval"):
+                "bmoTestSelfCodeApproval", "bmoRequestSelfCodeApproval",
+                "bmoBusinessApi", "bmoBusinessCreateSample", "bmoBusinessApproveSample",
+                "bmoBusinessRefresh", "bmoPaymentCreateSimulation", "bmoPaymentRefresh"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
