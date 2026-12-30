@@ -71,7 +71,7 @@ required_ids = {
     "paymentSimulationAmount", "bmoPaymentStatus",
     "creatorMediaPanel", "creatorMediaJobId", "creatorMediaCaptionScript", "creatorMediaCaptionDraft", "creatorMediaFile", "creatorMediaImageIds",
     "creatorMediaAudioId", "creatorMediaCaptionId", "creatorMediaRenderId", "creatorMediaStatus",
-    "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput",
+    "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput", "bmoResearchHistory",
     "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus", "bmoVoicePanel", "bmoVoiceName", "bmoVoiceRate", "bmoVoiceStatus", "bmoProgress80",
     "bmoSystemReadinessPanel", "bmoSystemReadinessStatus",
 }
@@ -89,7 +89,7 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
                 "bmoBusinessRefresh", "bmoPaymentCreateSimulation", "bmoPaymentRefresh",
                 "bmoMediaRequest", "bmoMediaDraftCaptions", "bmoMediaSaveSrt", "bmoMediaUploadAsset", "bmoMediaCreateRender",
                 "bmoMediaRunRender", "bmoMediaDownload", "bmoSystemReadinessCheck",
-                "bmoResearchRecordSource", "bmoResearchRefreshSources", "bmoResearchFetchLatest", "bmoResearchCreateDigest", "bmoCreateAndroidShell", "bmoSpeak", "bmoSpeakTest", "bmoStartWakeLoop", "bmoStopWakeLoop", "bmoWakeListenOnce", "bmoWakeResult"):
+                "bmoResearchRecordSource", "bmoResearchRefreshSources", "bmoResearchFetchLatest", "bmoResearchCreateDigest", "bmoResearchLoadDigests", "bmoCreateAndroidShell", "bmoSpeak", "bmoSpeakTest", "bmoStartWakeLoop", "bmoStopWakeLoop", "bmoWakeListenOnce", "bmoWakeResult"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
