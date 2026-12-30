@@ -117,7 +117,7 @@ function setNav(route){document.querySelectorAll('[data-nav]').forEach(b=>b.clas
 window.goHome=function(){activeRoute='home';document.getElementById('homeView').style.display='block';document.getElementById('workspace').classList.remove('active');document.getElementById('chatbar').style.display='flex';setNav('home');};
 window.openWorkspace=function(route){
  const cfg=routes[route]||routes.assistant;activeRoute=route;document.getElementById('homeView').style.display='none';document.getElementById('workspace').classList.add('active');document.getElementById('chatbar').style.display='none';document.getElementById('workspaceTitle').textContent=cfg.title;document.getElementById('workspaceSubtitle').textContent=cfg.subtitle;setNav(route);
- if(!workspaceLoaded){frame.src='offline.html';frame.onload=()=>{workspaceLoaded=true;activateLegacyRoom(cfg.room);};}
+ if(!workspaceLoaded){frame.src='offline.html';frame.onload=()=>{workspaceLoaded=true;activateLegacyRoom((routes[activeRoute]||routes.assistant).room);};}
  else activateLegacyRoom(cfg.room);
 };
 function activateLegacyRoom(room){
