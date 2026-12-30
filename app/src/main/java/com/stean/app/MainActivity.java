@@ -23,7 +23,7 @@ import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     static final String HOME = "http://localhost:8000/";
-    static final String CLICK_MIC = "var m=document.getElementById('mic');if(m)m.click();";
+    static final String CLICK_MIC = "if(typeof voice==='function')voice();";
     WebView web;
     ValueCallback<Uri[]> fileCb;
     PermissionRequest pendingPerm;
@@ -50,8 +50,10 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.addJavascriptInterface(new SteanBridge(this, web), "SteanNative");
+        // Expose only the annotated, one-request owner approval callback on a separate bridge.
+        web.addJavascriptInterface(this, "SteanApproval");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -78,12 +80,12 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
-                if (url != null && url.startsWith("http")) {
-                    loaded = true;
-                    if (listenPending) {
-                        listenPending = false;
-                        v.postDelayed(() -> v.evaluateJavascript(CLICK_MIC, null), 700);
-                    }
+                // The bundled offline.html is the normal app entry point. Mark it
+                // ready too, otherwise widget/voice intents remain pending forever.
+                loaded = true;
+                if (listenPending) {
+                    listenPending = false;
+                    v.postDelayed(() -> v.evaluateJavascript(CLICK_MIC, null), 700);
                 }
             }
         });

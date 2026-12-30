@@ -23,7 +23,7 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 .sky-copy{position:absolute;left:14px;right:14px;bottom:12px;z-index:7;padding:13px 15px;border-radius:18px;background:#123b57d9;border:1px solid #ffffff50;backdrop-filter:blur(8px);color:white}.sky-copy h1{font-size:20px;margin:0 0 5px}.sky-copy p{font-size:12px;margin:0;color:#d6f3f5}.sky-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{font-size:10px;padding:5px 8px;background:#ffffff20;border:1px solid #ffffff40;border-radius:20px;color:white}
 .mobile-portals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0 0 15px;padding:9px;background:#061724d9;border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(12px)}.mobile-portal{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 3px;font-size:10px;text-align:center;background:#123b57;border-color:#65d9d125}.mobile-portal b{font-size:19px;color:var(--aqua)}.mobile-portals.hidden{display:none}
 .quick-chat{position:fixed;z-index:50;left:12px;right:12px;bottom:10px;width:min(calc(100% - 24px),760px);margin:auto;padding:9px;border-radius:20px;border:1px solid #65d9d160;background:#071b2beF;box-shadow:0 14px 35px #0008;backdrop-filter:blur(20px)}.chat-preview{max-height:65px;overflow:auto;padding:4px 8px 7px;font-size:12px;color:#c9e6f0}.chat-preview strong{color:var(--aqua)}.chat-inner{display:flex;align-items:center;gap:7px}.chat-inner input{flex:1;min-width:0;padding:11px 12px;border-radius:13px}.chat-inner button{padding:10px 13px;border-radius:13px}.chat-inner button:first-child{color:var(--sun)}
-.bmo-room-mode #skyWorld,.bmo-room-mode>.hero,.bmo-room-mode>#mobilePortals{display:none!important}.bmo-room-mode main{padding-top:0}.active-room{display:block!important;animation:roomIn .24s ease-out}.bmo-room-mode main>section:not(.active-room){display:none!important}.bmo-room-heading{display:flex;align-items:center;gap:12px;margin-bottom:16px}.bmo-room-heading h2{flex:1;margin:0}.bmo-room-heading button{white-space:nowrap}@keyframes roomIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.bmo-room-mode #skyWorld,.bmo-room-mode>.hero,.bmo-room-mode>#mobilePortals{display:none!important}.bmo-room-mode main{padding-top:0}.active-room{display:block!important;animation:roomIn .24s ease-out}.bmo-room-mode>section:not(.active-room){display:none!important}.bmo-room-heading{display:flex;align-items:center;gap:12px;margin-bottom:16px}.bmo-room-heading h2{flex:1;margin:0}.bmo-room-heading button{white-space:nowrap}@keyframes roomIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 [hidden]{display:none!important}.bmo-blink .face{opacity:.3}.bmo-wave{animation:gentleFloat .4s ease-in-out 3}.bmo-excited{filter:drop-shadow(0 0 12px #ffe77a88)}.bmo-sparkle{filter:drop-shadow(0 0 10px #65d9d188)}
 @media(min-width:680px){main{margin-top:24px}.sky-world{min-height:480px}.grid,.responsive-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.mobile-portals{max-width:660px;margin:0 auto 16px}.quick-chat{bottom:16px}.sky-copy{left:22px;right:22px;bottom:18px}.mascot{width:106px;height:128px}#bmo3dMount{right:20%;width:145px;height:180px}}
 @media(max-width:420px){header{padding:12px}.brand{font-size:22px}.status{font-size:9px;padding:6px 8px}.sky-world{min-height:370px}.sky-copy h1{font-size:18px}.bmo3d-controls button{font-size:8px;padding:4px 5px}.panel,.hero{padding:16px;border-radius:19px}.mobile-portal{font-size:9px}.grid,.responsive-grid{gap:8px}.tile{padding:12px}}
@@ -68,7 +68,7 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 <section class="hero"><h1>Adventure awaits.</h1><div class="muted">Your colorful command center, with BMO always nearby. Chat is pinned to the bottom on mobile and desktop.</div><div class="meter"><i></i></div><div class="muted">BMO foundation · UI interactions and live calendar active</div></section>
 <section class="panel"><h2>Calendar &amp; upcoming events</h2><div class="grid" id="eventCountdowns"><div class="tile"><strong>New Year's Eve</strong><span>Countdown loading…</span></div><div class="tile"><strong>New Year's Day</strong><span>Countdown loading…</span></div><div class="tile"><strong>Valentine's Day</strong><span>Countdown loading…</span></div></div></section>
 <section class="panel" id="hybridBrainPanel"><h2>Hybrid Accelerator Brain · Model Hub</h2><div class="muted">Search the public model catalog for task-specialist AI models. BMO checks hub metadata only here; nothing downloads or installs automatically. Review exact licenses and model cards before use.</div><label for="brainApiBase" class="muted">Secure backend URL (HTTPS for hosted service)</label><input id="brainApiBase" type="url" placeholder="https://your-private-bmo-backend.example"><label for="brainApiToken" class="muted">Backend access token (session-only; never save in APK)</label><input id="brainApiToken" type="password" autocomplete="off" placeholder="Bearer token"><div class="responsive-grid" style="margin-top:10px"><select id="brainTask"><option value="text-generation">Text / chat / brand ideas</option><option value="text2text-generation">Summarize / transform text</option><option value="text-to-image">Image generation</option><option value="image-to-text">Image understanding</option><option value="automatic-speech-recognition">Speech transcription</option><option value="text-to-speech">Speech generation</option><option value="image-classification">Image classification</option><option value="sentence-similarity">Semantic search / similarity</option><option value="feature-extraction">Embeddings</option></select><input id="brainQuery" placeholder="Search model names or topics (optional)"></div><div class="actions"><button class="primary" type="button" onclick="discoverBrainModels()">Discover models</button><button type="button" onclick="clearBrainModels()">Clear results</button></div><div id="brainModelResults" class="response" aria-live="polite">Model hub search is ready. A private backend URL and access token are required to query it.</div><div class="muted">Discovery only: exact model licenses are not verified, and no model has been downloaded, installed, or benchmarked on this phone yet.</div></section>
-<section class="panel"><h2>Backend connection</h2><div class="muted" id="backend">Dashboard running locally. Backend disconnected.</div><div class="actions"><button class="primary" onclick="connectBackend()">Start &amp; connect backend</button></div></section>\n<section class="panel"><h2>Core systems</h2><div class="responsive-grid">
+<section class="panel"><h2>Backend connection</h2><div class="muted" id="backend">Dashboard running locally. Backend disconnected.</div><div class="actions"><button class="primary" onclick="connectBackend()">Start &amp; connect backend</button></div></section>\n<section class="panel" id="coreSystemsPanel"><h2>Core systems</h2><div class="responsive-grid">
 <button class="tile" type="button" onclick="openModule('Caesar')"><strong>Caesar</strong><span>Strategy · open panel</span></button>
 <button class="tile" type="button" onclick="openModule('Vegapunk')"><strong>Vegapunk</strong><span>Research · open panel</span></button>
 <button class="tile" type="button" onclick="openModule('MUSE SPARK')"><strong>MUSE SPARK</strong><span>Reasoning · open panel</span></button>
@@ -84,10 +84,31 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 <section class="panel"><h2>Task queue</h2><div id="queueStatus" class="muted">Loading saved tasks…</div><div id="tasks" class="muted">No tasks queued.</div></section>
 <section class="panel"><h2>Project knowledge</h2><div class="muted">Search BMO's bundled lessons before planning work. Results come from the versioned project knowledge base and work offline.</div><input id="knowledgeSearch" type="search" placeholder="Search past fixes, build lessons, security, or company bots…"><div id="knowledgeResults" class="response" aria-live="polite">Loading project lessons…</div></section>
 <section class="panel" id="youtubeConnectionPanel"><h2>YouTube channel connection</h2><div class="muted">Connect your own channel through Google's official sign-in page. BMO only requests read access to confirm the channel identity. Your Google password is never entered into BMO. Uploading and public publishing remain disabled.</div><label for="youtubeApiBase" class="muted">Private BMO backend URL</label><input id="youtubeApiBase" type="url" inputmode="url" placeholder="https://your-bmo-backend.example" autocomplete="url"><label for="youtubeApiToken" class="muted">Backend API token (session only)</label><input id="youtubeApiToken" type="password" placeholder="Enter privately; do not paste into chat" autocomplete="off"><div class="actions"><button type="button" onclick="checkYouTubeConnection()">Check connection</button><button class="primary" type="button" onclick="connectYouTubeChannel()">Connect YouTube</button><button type="button" onclick="disconnectYouTubeChannel()">Disconnect</button></div><div id="youtubeConnectionStatus" class="response" aria-live="polite">Not checked. The backend must be deployed and configured with Google OAuth secrets before connecting.</div></section><section class="panel"><h2>Company bot &amp; agent factory</h2><div class="muted">Create a project brief for a company chatbot, workflow agent, or compact AI model. This records a plan only; it does not train, deploy, contact a company, or execute external actions.</div><input id="factoryCompany" placeholder="Company or project name"><textarea id="factoryGoal" placeholder="What business problem should the bot, agent, or model solve?"></textarea><select id="factoryType" style="width:100%;background:#050b14;color:var(--text);border:1px solid #29405e;border-radius:12px;padding:12px;font:inherit;margin-top:9px"><option value="workflow bot">Workflow bot</option><option value="AI agent">AI agent</option><option value="small AI model">Small AI model</option><option value="recommend best fit">Recommend the best solution</option></select><textarea id="factoryData" placeholder="What company data or systems may it use? Mention only approved, non-sensitive details at this planning stage."></textarea><textarea id="factoryPermissions" placeholder="What may it do, and what actions must require human approval?"></textarea><div class="actions"><button class="primary" type="button" onclick="createFactoryBrief()">Save factory project brief</button></div><div id="factoryStatus" class="response" aria-live="polite">Project briefs are saved to the local task queue and are not executed.</div></section>
-<section class="panel"><h2>Self-code change protection</h2><div class="muted"><strong style="color:#ffcc66">LOCKED · USER APPROVAL REQUIRED</strong><br>BMO cannot approve its own code changes. Before any future self-edit, a large on-screen approval request must explain the proposed files, exact changes, reason, and risks. Only your explicit approval can authorize the edit; Reject or no response means no change. After an approved edit, BMO must report what changed and the test results. This control is not connected to a self-edit engine yet; BMO currently cannot modify its own source from this dashboard.</div></section>
+<section class="panel" id="bmoSelfCodeGate"><h2>Self-code change protection</h2><div class="muted"><strong style="color:#ffcc66">LOCKED · USER APPROVAL REQUIRED</strong><br>BMO cannot approve its own code changes. Every future self-edit must request approval for one specific proposed change, with files, exact change, reason, and risks. Denial or no response means no change. Approval alone does not execute an edit.</div><div class="actions"><button type="button" onclick="bmoTestSelfCodeApproval()">Test owner approval dialog</button></div><div class="response" id="bmoSelfCodeStatus" role="status" aria-live="polite">Approval bridge ready for testing. No self-edit engine is installed; this test only checks the owner decision dialog.</div></section>
 <section class="panel" id="gcCreatorPanel">
 <h2>GC YouTube Creator · Phase 1</h2>
 <div class="muted">Local creator workspace: plan ideas, draft scripts, build upload metadata, and queue production tasks. Real AI generation, rendered video, and YouTube publishing require connected services and are not active in this offline build.</div>
+<div class="panel" id="bmoCreatorConnection" style="margin-top:14px;background:linear-gradient(145deg,#102f43,#091c2b)">
+<h2>Secure creator backend connection</h2>
+<div class="muted">Connect the hosted BMO backend to create saved production jobs, discover public trend signals, and request AI script/storyboard plans. The access token is kept only for this app session and is never written into the APK or local storage. Media rendering and YouTube upload remain unavailable until their separate integrations are implemented and tested.</div>
+<label class="muted" for="bmoCreatorApiBase">Backend HTTPS address</label>
+<input id="bmoCreatorApiBase" type="url" inputmode="url" placeholder="https://your-bmo-backend.example">
+<label class="muted" for="bmoCreatorApiToken">Backend access token (session only)</label>
+<input id="bmoCreatorApiToken" type="password" autocomplete="off" placeholder="Paste backend token here on your device">
+<div class="actions">
+<button type="button" onclick="bmoCreatorSaveConnection()">Save address for this device</button>
+<button type="button" onclick="bmoCreatorConnect()">Test connection</button>
+<button type="button" onclick="bmoCreatorForgetToken()">Clear session token</button>
+</div>
+<div class="response" id="bmoCreatorConnectionStatus" role="status" aria-live="polite">Not connected. No credentials are stored in this app yet.</div>
+<div class="actions">
+<button type="button" onclick="bmoCreatorDiscover()">Discover public research signals</button>
+<button class="primary" type="button" onclick="bmoCreatorGeneratePlan()">Create job and generate AI plan</button>
+<button type="button" onclick="bmoCreatorRefreshJobs()">Refresh saved jobs</button>
+</div>
+<div class="response" id="bmoCreatorJobStatus" role="status" aria-live="polite">No backend job loaded.</div>
+<div id="bmoCreatorJobs" class="muted" aria-live="polite"></div>
+</div>
 <div class="panel" id="bmoCreatorCharter" style="margin-top:14px;background:linear-gradient(145deg,#153c4c,#0a2030)">
 <h2>BMO's Creator Ideals · His own editorial standards</h2>
 <div class="muted">BMO is not just a trend-chaser. These are his standing values for deciding what he wants to create and recommend. A user's request or a viral trend cannot override them. He can decline an idea, explain why, and suggest a better version; he never silently publishes or pretends an idea passed review.</div>
@@ -151,8 +172,9 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 <section class="panel"><h2>Safety & status</h2><div class="muted">External actions, publishing, messages, purchases, and destructive changes require explicit approval. The local knowledge index and factory brief intake are available; live AI agents, model training, backend orchestration, cloud sync, and deployment are not connected.</div></section>
 <div class="footer">BMO Android · Fantasy command hub · Local-first UI</div>
 </main>
-<script src="bmo-knowledge.js">
-async function discoverBrainModels(){const root=document.getElementById('brainModelResults');const base=document.getElementById('brainApiBase').value.trim().replace(/\\/$/,'');const token=document.getElementById('brainApiToken').value.trim();const task=document.getElementById('brainTask').value;const query=document.getElementById('brainQuery').value.trim();if(!base||!token){root.textContent='Enter your private backend URL and API token for this session. Do not share tokens in chat or commit them to source.';return;}root.textContent='Searching public model metadata…';try{const url=base+'/api/v1/brain/discover?task='+encodeURIComponent(task)+'&query='+encodeURIComponent(query)+'&limit=20';const response=await fetch(url,{headers:{Authorization:'Bearer '+token}});if(!response.ok)throw new Error('Backend returned HTTP '+response.status+'. Check URL, token, and backend logs.');const data=await response.json();root.textContent='';const status=document.createElement('div');status.className='muted';status.textContent='Live discovery · '+data.items.length+' candidates · downloads disabled';root.appendChild(status);data.items.forEach(model=>{const card=document.createElement('div');card.style.cssText='border-top:1px solid var(--line);padding:12px 0';const title=document.createElement('strong');title.textContent=model.id;const meta=document.createElement('div');meta.className='muted';meta.textContent='Task: '+model.pipeline_tag+' · Downloads: '+model.downloads+' · Likes: '+model.likes;const license=document.createElement('div');license.className='muted';license.textContent='License tag: '+model.license+(model.license_hint_permissive?' · permissive hint only':' · needs manual review');const caution=document.createElement('div');caution.className='muted';caution.textContent=model.warning;const link=document.createElement('a');link.href=model.model_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open model card';link.style.color='var(--aqua)';card.append(title,meta,license,caution,link);root.appendChild(card);});}catch(error){root.textContent='Model discovery failed: '+String(error.message||error)+'\\nThe dashboard remains offline-capable; no downloads were started.';}}
+<script src="bmo-knowledge.js"></script>
+<script>
+async function discoverBrainModels(){const root=document.getElementById('brainModelResults');const base=document.getElementById('brainApiBase').value.trim().replace(/\/$/,'');const token=document.getElementById('brainApiToken').value.trim();const task=document.getElementById('brainTask').value;const query=document.getElementById('brainQuery').value.trim();if(!base||!token){root.textContent='Enter your private backend URL and API token for this session. Do not share tokens in chat or commit them to source.';return;}root.textContent='Searching public model metadata…';try{const url=base+'/api/v1/brain/discover?task='+encodeURIComponent(task)+'&query='+encodeURIComponent(query)+'&limit=20';const response=await fetch(url,{headers:{Authorization:'Bearer '+token}});if(!response.ok)throw new Error('Backend returned HTTP '+response.status+'. Check URL, token, and backend logs.');const data=await response.json();root.textContent='';const status=document.createElement('div');status.className='muted';status.textContent='Live discovery · '+data.items.length+' candidates · downloads disabled';root.appendChild(status);data.items.forEach(model=>{const card=document.createElement('div');card.style.cssText='border-top:1px solid var(--line);padding:12px 0';const title=document.createElement('strong');title.textContent=model.id;const meta=document.createElement('div');meta.className='muted';meta.textContent='Task: '+model.pipeline_tag+' · Downloads: '+model.downloads+' · Likes: '+model.likes;const license=document.createElement('div');license.className='muted';license.textContent='License tag: '+model.license+(model.license_hint_permissive?' · permissive hint only':' · needs manual review');const caution=document.createElement('div');caution.className='muted';caution.textContent=model.warning;const link=document.createElement('a');link.href=model.model_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open model card';link.style.color='var(--aqua)';card.append(title,meta,license,caution,link);root.appendChild(card);});}catch(error){root.textContent='Model discovery failed: '+String(error.message||error)+'\\nThe dashboard remains offline-capable; no downloads were started.';}}
 function clearBrainModels(){document.getElementById('brainModelResults').textContent='Results cleared. No model files were installed.';}
 </script>
 <script>
@@ -256,6 +278,125 @@ function bmoQueueVideoBrief(){
  saveTasks();renderTasks();
  document.getElementById('bmoStudioStatus').textContent='Pipeline plan saved in the local task queue. No production jobs or external actions have run.';
 }
+
+// Creator backend integration. Secrets are session-only; no token is persisted.
+
+// Native owner-approval bridge. Approval is a one-request authorization signal only;
+// this app has no source-edit engine and must never treat it as blanket permission.
+const bmoPendingCodeApprovals=new Map();
+window.addEventListener('bmo-code-change-decision',event=>{
+ const detail=event.detail||{},pending=bmoPendingCodeApprovals.get(detail.requestId);
+ if(!pending)return;
+ bmoPendingCodeApprovals.delete(detail.requestId);
+ pending(Boolean(detail.approved));
+});
+function bmoRequestSelfCodeApproval(requestId,summary){
+ return new Promise((resolve,reject)=>{
+  if(!window.SteanApproval||typeof SteanApproval.requestSelfCodeChangeApproval!=='function'){
+   reject(new Error('Native approval dialog is available only in the Android app.'));
+   return;
+  }
+  if(bmoPendingCodeApprovals.size){reject(new Error('Another source-change approval is already pending.'));return;}
+  bmoPendingCodeApprovals.set(requestId,resolve);
+  try{SteanApproval.requestSelfCodeChangeApproval(requestId,summary);}
+  catch(e){bmoPendingCodeApprovals.delete(requestId);reject(e);}
+ });
+}
+async function bmoTestSelfCodeApproval(){
+ const status=document.getElementById('bmoSelfCodeStatus');
+ const id='approval-test-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+ status.textContent='Waiting for your decision in the Android approval dialog…';
+ try{
+  const approved=await bmoRequestSelfCodeApproval(id,'TEST ONLY — no files will be changed. This checks that the native approval dialog sends your decision back to BMO.');
+  status.textContent=approved?'Approval dialog test passed: you approved this test prompt. No source files were changed.':'Approval dialog test passed: you denied this test prompt. No source files were changed.';
+ }catch(e){status.textContent='Approval dialog test unavailable: '+e.message;}
+}
+
+function bmoCreatorBase(){
+ const raw=(document.getElementById('bmoCreatorApiBase')?.value||'').trim().replace(/\/$/,'');
+ if(!raw)throw new Error('Enter your backend HTTPS address first.');
+ const u=new URL(raw);
+ if(u.protocol!=='https:' && u.hostname!=='localhost' && u.hostname!=='127.0.0.1')throw new Error('Use HTTPS for a hosted backend.');
+ return raw;
+}
+function bmoCreatorToken(){
+ const token=(document.getElementById('bmoCreatorApiToken')?.value||'').trim()||sessionStorage.getItem('bmoCreatorApiToken')||'';
+ if(!token)throw new Error('Enter your backend access token on this device. Do not paste it into chat.');
+ sessionStorage.setItem('bmoCreatorApiToken',token);
+ return token;
+}
+function bmoCreatorSaveConnection(){
+ try{const base=bmoCreatorBase();localStorage.setItem('bmoCreatorApiBase',base);document.getElementById('bmoCreatorConnectionStatus').textContent='Backend address saved on this device. The token is not saved; enter it again next app session.';}
+ catch(e){document.getElementById('bmoCreatorConnectionStatus').textContent=e.message;}
+}
+function bmoCreatorForgetToken(){
+ sessionStorage.removeItem('bmoCreatorApiToken');
+ const field=document.getElementById('bmoCreatorApiToken');if(field)field.value='';
+ const status=document.getElementById('bmoCreatorConnectionStatus');if(status)status.textContent='Session token cleared from this page.';
+}
+async function bmoCreatorRequest(path,options={}){
+ const base=bmoCreatorBase(),token=bmoCreatorToken();
+ const response=await fetch(base+path,{...options,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json',...(options.headers||{})}});
+ const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){data={detail:raw.slice(0,500)};}
+ if(!response.ok)throw new Error(data.detail||('Backend returned HTTP '+response.status));
+ return data;
+}
+async function bmoCreatorConnect(){
+ const status=document.getElementById('bmoCreatorConnectionStatus');status.textContent='Checking backend…';
+ try{
+  const base=bmoCreatorBase();localStorage.setItem('bmoCreatorApiBase',base);
+  const health=await fetch(base+'/health');if(!health.ok)throw new Error('Backend health check failed (HTTP '+health.status+').');
+  const data=await bmoCreatorRequest('/api/v1/creator/readiness');
+  const score=data.configuration_score||{};
+  const missing=(data.implementation||[]).filter(x=>!x.implemented).map(x=>x.label);
+  status.textContent='Connected. Provider setup: '+(score.configured??'?')+'/'+(score.total??'?')+' configured. '+missing.length+' implementation milestones remain. AI planning may still require a configured text provider.';
+  await bmoCreatorRefreshJobs();
+ }catch(e){status.textContent='Connection not confirmed: '+e.message;}
+}
+function bmoCreatorPayload(){
+ const format=(document.getElementById('gcFormat')?.value||'').includes('long-form')?'Long-form':'Short';
+ const topic=(document.getElementById('gcSeed')?.value||document.getElementById('bmoStudioSeed')?.value||'').trim();
+ if(topic.length<3)throw new Error('Enter a topic seed of at least three characters first.');
+ return {topic,content_lane:document.getElementById('gcNiche')?.value||'general',format,audience:document.getElementById('gcAudience')?.value||'general audience',target_duration_seconds:format==='Long-form'?900:60,idempotency_key:'bmo-'+Date.now()+'-'+Math.random().toString(36).slice(2,9)};
+}
+async function bmoCreatorDiscover(){
+ const status=document.getElementById('bmoCreatorJobStatus');status.textContent='Discovering public trend and configured feed signals…';
+ try{
+  const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=1');
+  const latest=jobs[0];if(!latest){status.textContent='Create a job first so research signals can be attached to it.';return;}
+  const result=await bmoCreatorRequest('/api/v1/creator/research/discover?limit=20&job_id='+encodeURIComponent(latest.id));
+  status.textContent='Research signals collected: '+(result.items||[]).length+'. Attached: '+(result.recorded_to_job||0)+'. Duplicates skipped: '+(result.duplicates_skipped||0)+'. Signals are inspiration leads, not verified facts.';
+ }catch(e){status.textContent='Research discovery unavailable: '+e.message;}
+}
+async function bmoCreatorGeneratePlan(){
+ const status=document.getElementById('bmoCreatorJobStatus');status.textContent='Creating a saved creator job…';
+ try{
+  const payload=bmoCreatorPayload();
+  const job=await bmoCreatorRequest('/api/v1/creator/jobs',{method:'POST',body:JSON.stringify(payload)});
+  status.textContent='Job '+job.id+' saved. Requesting AI script and storyboard plan…';
+  const planned=await bmoCreatorRequest('/api/v1/creator/jobs/'+encodeURIComponent(job.id)+'/generate-plan',{method:'POST',body:'{}'});
+  const draft=planned.script_text||'';
+  document.getElementById('gcDraft').value=draft;
+  const details=planned.provider_result?JSON.parse(planned.provider_result):{};
+  const scenes=Array.isArray(details.scenes)?details.scenes:[];
+  if(scenes.length)document.getElementById('bmoStudioBrief').value='AI STORYBOARD PLAN\n'+scenes.map((scene,i)=>(i+1)+'. '+(scene.title||scene.scene||'Scene')+'\n'+JSON.stringify(scene,null,2)).join('\n\n');
+  document.getElementById('gcDraftStatus').textContent='AI-generated script draft loaded from saved job '+planned.id+'. Review it; no video has been rendered or published.';
+  status.textContent='AI plan ready for review. Job '+planned.id+'. Research leads, if attached, remain unverified. No media rendering or upload occurred.';
+  await bmoCreatorRefreshJobs();
+ }catch(e){status.textContent='AI plan not completed: '+e.message;}
+}
+async function bmoCreatorRefreshJobs(){
+ const target=document.getElementById('bmoCreatorJobs');if(!target)return;
+ try{
+  const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=10');
+  target.innerHTML=jobs.length?'<strong>Recent saved creator jobs</strong><br>'+jobs.map(j=>'• '+String(j.topic).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+' — '+j.state+' / '+j.stage).join('<br>'):'No saved creator jobs yet.';
+ }catch(e){target.textContent='Job list unavailable: '+e.message;}
+}
+function bmoCreatorInitConnection(){
+ const base=localStorage.getItem('bmoCreatorApiBase')||'';
+ const field=document.getElementById('bmoCreatorApiBase');if(field)field.value=base;
+}
+
 function gcGenerateDraft(){const niche=document.getElementById('gcNiche').value,format=document.getElementById('gcFormat').value,audience=document.getElementById('gcAudience').value.trim()||'general audience',seed=document.getElementById('gcSeed').value.trim()||'an unexpected everyday situation';const short=format.includes('Short');const hook=short?'“You will not believe how '+seed+' turns out…”':'What if '+seed+' led to a completely unexpected result?';const beats=short?'1) Cold open / hook (0–3s)\n2) Set up the situation (3–12s)\n3) Escalate with 2 quick beats (12–35s)\n4) Reveal / punchline (35–50s)\n5) Short closing question (50–60s)':'1) Hook and premise\n2) Context and stakes\n3) Three story / explanation beats\n4) Twist or takeaway\n5) Wrap-up and audience question';const title=seed.charAt(0).toUpperCase()+seed.slice(1)+' — '+(short?'The Twist #Shorts':'The Unexpected Story');const packageText='GC CREATOR STARTER PACKAGE\nContent lane: '+niche+'\nFormat: '+format+'\nAudience/tone: '+audience+'\nTopic: '+seed+'\n\nHOOK\n'+hook+'\n\nSCRIPT BEATS\n'+beats+'\n\nTITLE OPTION\n'+title+'\n\nDESCRIPTION DRAFT\nA quick '+niche+' video exploring '+seed+'. Watch to the end for the twist.\n\nTHUMBNAIL CONCEPT\nOne clear expressive subject, strong contrast, 2–4 readable words, no misleading claim.\n\nPRODUCTION CHECKLIST\n[ ] Expand beats into original finished script\n[ ] Verify facts / originality / rights / audience suitability\n[ ] Record or generate approved visuals and narration\n[ ] Edit, captions, audio mix, vertical/landscape export\n[ ] Watch final render and approve\n[ ] Prepare YouTube title, description, thumbnail, audience settings\n[ ] Upload / schedule only after account connection and approval\n\nSTATUS: local starter template only; no video rendered, account accessed, or post published.';document.getElementById('gcDraft').value=packageText;document.getElementById('gcDraftStatus').textContent='Starter package generated locally. Review and expand it; no AI provider or video engine has run.';}
 function gcQueueProduction(){const draft=document.getElementById('gcDraft').value.trim();if(!draft){document.getElementById('gcDraftStatus').textContent='Generate a starter draft first, then queue the production checklist.';return;}const seed=document.getElementById('gcSeed').value.trim()||'GC content draft';tasks.push({text:'GC YouTube production checklist: '+seed,kind:'gc_production',done:false,createdAt:Date.now(),status:'queued_not_executed',draftPackage:draft});saveTasks();renderTasks();document.getElementById('gcDraftStatus').textContent='Production checklist added to BMO’s on-device queue. It is saved locally and has not been executed or published.';}
 
@@ -274,19 +415,43 @@ loadTasks();
 })();
 </script>
 <script>
-/* Phone navigation treats panels as rooms/portals; desktop keeps its broad dashboard. */
+/* Single source of truth for phone portal navigation. Each portal opens one intended room. */
 function openMobileRoom(room){
- const main=document.querySelector('main');if(!main)return;
- const map={calendar:['Calendar & upcoming events'],systems:['Core systems','Self-code change protection','Safety & status'],console:['Command console','Task queue','Project knowledge','Data backup & restore'],creator:['GC YouTube Creator','Company bot & agent factory','Creator & business roadmap']};
- const all=[...main.querySelectorAll('.panel, .hero')];all.forEach(el=>{el.classList.remove('active-room');el.style.display='';});
- const titles=map[room]||[];
- all.forEach(el=>{const h=el.querySelector('h1,h2');if(h&&titles.some(t=>h.textContent.trim().includes(t))){el.classList.add('active-room');}});
- const portals=document.getElementById('mobilePortals');if(portals)portals.classList.add('hidden');
- main.classList.add('mobile-world-mode');
- const active=main.querySelector('.active-room');if(active){const h=active.querySelector('h1,h2');if(h&&!active.querySelector('.room-heading')){const row=document.createElement('div');row.className='room-heading';const back=document.createElement('button');back.textContent='← World';back.onclick=returnToMobileWorld;const title=document.createElement('h2');title.textContent=h.textContent;title.style.margin='0';row.append(back,title);active.insertBefore(row,active.firstChild);}active.scrollIntoView({behavior:'smooth',block:'start'});}
+ const main=document.querySelector('main'),nav=document.getElementById('mobilePortals');
+ if(!main||!nav)return;
+ const routes={
+  calendar:{selector:'#eventCountdowns',title:'World & time'},
+  systems:{selector:'#coreSystemsPanel',title:'AI systems'},
+  console:{selector:'#cmd',title:'Commands'},
+  creator:{selector:'#gcCreatorPanel',title:'Creator Lab'}
+ };
+ const route=routes[room],target=route&&document.querySelector(route.selector);
+ const section=target&&target.closest('section');
+ if(!section){const out=document.getElementById('out');if(out)out.textContent='This room is not available yet: '+room;return;}
+ main.classList.add('bmo-room-mode');
+ main.querySelectorAll(':scope > section').forEach(node=>node.classList.toggle('active-room',node===section));
+ nav.classList.add('hidden');
+ let heading=section.querySelector(':scope > .bmo-room-heading');
+ if(!heading){
+  heading=document.createElement('div');heading.className='bmo-room-heading';
+  const title=document.createElement('h2');title.textContent=route.title;
+  const back=document.createElement('button');back.type='button';back.textContent='← Hub';back.setAttribute('aria-label','Return to BMO command hub');back.addEventListener('click',returnToMobileWorld);
+  heading.append(title,back);section.insertBefore(heading,section.firstChild);
+ }
+ const status=document.getElementById('liveStatus');if(status)status.textContent='● '+route.title.toUpperCase();
+ section.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function returnToMobileWorld(){const main=document.querySelector('main');main.classList.add('mobile-world-mode');main.querySelectorAll('.active-room').forEach(el=>el.classList.remove('active-room'));const p=document.getElementById('mobilePortals');if(p)p.classList.remove('hidden');document.getElementById('skyWorld').scrollIntoView({behavior:'smooth',block:'start'});}
-document.addEventListener('DOMContentLoaded',()=>{if(innerWidth<=600){document.querySelector('main').classList.add('mobile-world-mode');}});
+function returnToMobileWorld(){
+ const main=document.querySelector('main'),nav=document.getElementById('mobilePortals');if(!main)return;
+ main.classList.remove('bmo-room-mode','mobile-world-mode');
+ main.querySelectorAll(':scope > section.active-room').forEach(node=>node.classList.remove('active-room'));
+ if(nav)nav.classList.remove('hidden');
+ const status=document.getElementById('liveStatus');if(status)status.textContent='● COMMAND HUB';
+ const world=document.getElementById('skyWorld');if(world)world.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+window.closeMobileRoom=returnToMobileWorld;
+document.addEventListener('DOMContentLoaded',()=>{if(window.innerWidth<=600){const main=document.querySelector('main');if(main)main.classList.add('mobile-world-mode');}});
 
 /* Autonomous little cartoon idle loop: local animation only, no external actions */
 let bmoWorldTimer=null,bmoWorldBusy=false,bmoInHouse=false;
@@ -340,18 +505,6 @@ document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{setInterval(()
 })();
 </script>
 
-/* BMO interaction repair v2: reliable portal navigation, room return, and chat keyboard submit. */
-(function(){
- const roomMap={calendar:{selector:'#eventCountdowns',title:'World & time'},systems:{selector:'.responsive-grid',title:'AI systems'},console:{selector:'#cmd',title:'Commands & knowledge'},creator:{selector:'#factoryCompany',title:'Creator lab'}};
- function getRoom(key){const cfg=roomMap[key],node=cfg&&document.querySelector(cfg.selector);return node?node.closest('section'):null;}
- window.openMobileRoom=function(key){const main=document.querySelector('main'),nav=document.getElementById('mobilePortals'),section=getRoom(key),cfg=roomMap[key];if(!main||!section||!cfg){const out=document.getElementById('out');if(out)out.textContent='Could not open room: '+key;return;}
-  main.classList.add('bmo-room-mode');main.querySelectorAll(':scope > section').forEach(s=>s.classList.remove('active-room'));section.classList.add('active-room');if(nav)nav.classList.add('hidden');
-  let heading=section.querySelector('.bmo-room-heading');if(!heading){heading=document.createElement('div');heading.className='bmo-room-heading';const h=document.createElement('h2');h.textContent=cfg.title;const back=document.createElement('button');back.type='button';back.textContent='← Hub';back.setAttribute('aria-label','Return to BMO command hub');back.addEventListener('click',window.closeMobileRoom);heading.append(h,back);section.insertBefore(heading,section.firstChild);}
-  section.scrollIntoView({behavior:'smooth',block:'start'});const status=document.getElementById('liveStatus');if(status)status.textContent='● '+cfg.title.toUpperCase();};
- window.closeMobileRoom=function(){const main=document.querySelector('main'),nav=document.getElementById('mobilePortals');if(!main)return;main.classList.remove('bmo-room-mode','mobile-world-mode');main.querySelectorAll('.active-room').forEach(s=>s.classList.remove('active-room'));if(nav)nav.classList.remove('hidden');const status=document.getElementById('liveStatus');if(status)status.textContent='● COMMAND HUB';const world=document.getElementById('skyWorld');if(world)world.scrollIntoView({behavior:'smooth',block:'start'});};
- document.addEventListener('DOMContentLoaded',function(){const chat=document.getElementById('chatInput');if(chat&&!chat.dataset.bmoInteractionV2){chat.dataset.bmoInteractionV2='1';chat.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(typeof window.sendChat==='function')window.sendChat();}});}document.querySelectorAll('#mobilePortals .mobile-portal').forEach(b=>{b.type='button';b.setAttribute('aria-haspopup','true');});});
-})();
-
 <script>
 /* Creator charter review: display an honest human-readable checklist, never fake an AI verdict. */
 function gcReviewAgainstCharter(){
@@ -379,5 +532,6 @@ async function youtubeApi(path,method='GET'){const {base,token}=youtubeApiConfig
 async function checkYouTubeConnection(){const out=document.getElementById('youtubeConnectionStatus');out.textContent='Checking backend connection…';try{const data=await youtubeApi('/status');out.textContent=data.connected?'Connected channel: '+data.channel.title+'\nChannel ID: '+data.channel.id+'\nGranted access: '+data.granted_scopes.join(', ')+'\nUploads: DISABLED · Public publishing: DISABLED':(data.configured?'Backend ready for Google authorization. No channel connected yet.':'Backend is reachable, but Google OAuth or token encryption secrets are not configured.');}catch(error){out.textContent='YouTube connection check failed: '+error.message;}}
 async function connectYouTubeChannel(){const out=document.getElementById('youtubeConnectionStatus');out.textContent='Preparing secure Google authorization…';try{const data=await youtubeApi('/connect','POST');if(!data.authorization_url)throw new Error('Backend did not return an authorization URL.');out.textContent='Opening Google sign-in. Review the account and requested read-only YouTube permission there.';if(window.SteanNative&&typeof window.SteanNative.openExternalUrl==='function')window.SteanNative.openExternalUrl(data.authorization_url);else window.location.href=data.authorization_url;}catch(error){out.textContent='Could not start YouTube connection: '+error.message;}}
 async function disconnectYouTubeChannel(){const out=document.getElementById('youtubeConnectionStatus');if(!confirm('Disconnect the saved YouTube channel from BMO?'))return;out.textContent='Removing saved connection…';try{await youtubeApi('/disconnect','POST');out.textContent='YouTube connection removed. No videos were uploaded or published.';}catch(error){out.textContent='Disconnect failed: '+error.message;}}
+bmoCreatorInitConnection();
 </script>
 </body></html>

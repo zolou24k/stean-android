@@ -64,6 +64,8 @@ required_ids = {
     "gcNiche", "gcFormat", "gcAudience", "gcSeed", "gcDraft", "gcDraftStatus",
     "bmoCreatorCharter", "gcReviewIdea", "gcCharterReview",
     "bmoVideoPipeline", "bmoStudioFormat", "bmoStudioStyle", "bmoStudioBrief", "bmoStudioStatus",
+    "bmoCreatorConnection", "bmoCreatorApiBase", "bmoCreatorApiToken", "bmoCreatorConnectionStatus",
+    "bmoCreatorJobStatus", "bmoCreatorJobs", "bmoSelfCodeGate", "bmoSelfCodeStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -72,12 +74,47 @@ if missing:
 for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand",
                 "createFactoryBrief", "exportBmoBackup", "restoreBmoBackup",
                 "gcReviewAgainstCharter", "gcClearCharterReview",
-                "bmoBuildVideoBrief", "bmoQueueVideoBrief"):
+                "bmoBuildVideoBrief", "bmoQueueVideoBrief", "bmoCreatorConnect",
+                "bmoCreatorGeneratePlan", "bmoCreatorDiscover", "bmoCreatorRefreshJobs",
+                "bmoTestSelfCodeApproval", "bmoRequestSelfCodeApproval"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
 if "prefers-reduced-motion:reduce" not in source.replace(" ", ""):
     fail("reduced-motion accessibility CSS missing")
+
+if ".bmo-room-mode>section:not(.active-room)" not in source:
+    fail("mobile room mode must hide non-active direct child panels")
+if ".bmo-room-mode main>section:not(.active-room)" in source:
+    fail("stale mobile room selector targets a nonexistent nested main")
+
+MAIN_ACTIVITY = ROOT / "app/src/main/java/com/stean/app/MainActivity.java"
+if not MAIN_ACTIVITY.is_file():
+    fail("MainActivity.java missing")
+main_activity = MAIN_ACTIVITY.read_text(encoding="utf-8")
+if "WebSettings.MIXED_CONTENT_NEVER_ALLOW" not in main_activity:
+    fail("WebView must block mixed content")
+if "WebSettings.MIXED_CONTENT_ALWAYS_ALLOW" in main_activity:
+    fail("WebView must not allow all mixed content")
+if 'if (url != null && url.startsWith("http"))' in main_activity:
+    fail("offline file page must also mark WebView as loaded")
+if "if(typeof voice==='function')voice();" not in main_activity:
+    fail("Android voice shortcut must call the actual voice handler")
+if "document.getElementById('mic')" in main_activity:
+    fail("Android voice shortcut references a missing mic element")
+
+if "sessionStorage.setItem('bmoCreatorApiToken'" not in source:
+    fail("creator API token must be held in session storage")
+if "localStorage.setItem('bmoCreatorApiToken'" in source:
+    fail("creator API token must never be persisted in local storage")
+if "bmo-code-change-decision" not in source or "requestSelfCodeChangeApproval" not in source:
+    fail("native self-code approval decision bridge is not connected")
+if "No source files were changed" not in source:
+    fail("approval dialog test must explicitly guarantee no source edits")
+if 'web.addJavascriptInterface(this, "SteanApproval")' not in main_activity:
+    fail("native approval interface must be registered with WebView")
+if "SteanApproval.requestSelfCodeChangeApproval" not in source:
+    fail("UI must call the registered native approval interface")
 if "#65d9d1" not in source.lower() or "#123b57" not in source.lower():
     fail("BMO aqua/ocean palette missing")
 

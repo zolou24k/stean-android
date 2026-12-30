@@ -33,6 +33,21 @@ def test_health_is_public_and_reports_no_live_integrations():
     assert response.json()["integrations"] == "mock/not configured"
 
 
+def test_offline_android_origin_can_preflight_authenticated_api_requests():
+    response = client.options(
+        "/api/v1/creator/jobs",
+        headers={
+            "Origin": "null",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "*"
+    assert "authorization" in response.headers["access-control-allow-headers"].lower()
+    assert response.headers.get("access-control-allow-credentials") != "true"
+
+
 def test_create_and_list_prospect():
     response = client.post("/api/v1/prospects", json={"business_name": "Sample Roof Co", "industry": "roofing", "location": "Test City"})
     assert response.status_code == 201
