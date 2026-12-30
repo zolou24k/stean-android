@@ -136,3 +136,21 @@ def test_caesar_orchestrates_independent_specialist_tasks():
     status = client.get(f"/api/v1/runtime/orchestrations/{data['id']}")
     assert status.status_code == 200
     assert status.json()["state"] == "queued"
+
+
+
+def test_bounded_local_worker_completes_internal_plan_without_live_model():
+    created = client.post("/api/v1/runtime/tasks", json={
+        "task_type": "plan",
+        "title": "Build a phone-first verification checklist",
+        "description": "Keep the plan local and reviewable.",
+        "priority": 1,
+    })
+    assert created.status_code == 202
+    result = client.post("/api/v1/runtime/worker/run-next?worker_id=android-test-worker")
+    assert result.status_code == 200
+    assert result.json()["status"] == "completed"
+    task = result.json()["task"]
+    assert task["state"] == "completed"
+    assert task["result"]["handler"] == "local_plan_template"
+    assert task["result"]["note"] == "Template-generated plan; no live model was called."
