@@ -226,6 +226,13 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <div class="actions"><button type="button" onclick="closeModule()">Back to command center</button></div>
 <div class="response" id="moduleStatus">This module is a UI placeholder; no agent is connected or running.</div>
 </section>
+<section class="panel" id="bmoVoicePanel"><h2>BMO Voice · Speech &amp; Wake Phrase</h2>
+<div class="muted">Voice output and spoken input controls. “Allen” is the preferred voice label; this build uses an installed Android/browser speech voice if it can find a matching voice. Your ElevenLabs voice file or voice ID is not bundled or connected yet. Wake listening is an opt-in loop while this app screen is open, not a verified system-wide background hotword service.</div>
+<label for="bmoVoiceName" class="muted">Preferred voice</label><input id="bmoVoiceName" value="Allen" autocomplete="off" aria-label="Preferred BMO speech voice">
+<label for="bmoVoiceRate" class="muted">Speech rate</label><input id="bmoVoiceRate" type="range" min="0.7" max="1.2" step="0.05" value="1">
+<div class="actions"><button class="primary" onclick="bmoSpeakTest()">Test BMO voice</button><button onclick="bmoStopSpeaking()">Stop speaking</button><button onclick="bmoStartWakeLoop()">Enable “BMO” wake phrase</button><button onclick="bmoStopWakeLoop()">Disable wake listening</button></div>
+<div id="bmoVoiceStatus" class="response" aria-live="polite">Speech is off until you press a control. Wake listening requires microphone permission and may use Android's speech recognition service.</div>
+</section>
 <section class="panel"><h2>Command console</h2><textarea id="cmd" placeholder="Enter a command or task idea…"></textarea><div class="actions"><button class="primary" onclick="submitCommand()">Queue local note</button><button onclick="clearCommand()">Clear</button><button onclick="voice()">Voice input</button></div><div id="out" class="response" aria-live="polite">Ready. Commands are stored only in this screen for now; no external action has been taken.</div></section>
 <section class="panel"><h2>Task queue</h2><div id="queueStatus" class="muted">Loading saved tasks…</div><div id="tasks" class="muted">No tasks queued.</div></section>
 <section class="panel"><h2>Project knowledge</h2><div class="muted">Search BMO's bundled lessons before planning work. Results come from the versioned project knowledge base and work offline.</div><input id="knowledgeSearch" type="search" placeholder="Search past fixes, build lessons, security, or company bots…"><div id="knowledgeResults" class="response" aria-live="polite">Loading project lessons…</div></section>
@@ -594,7 +601,38 @@ function gcGenerateDraft(){const niche=document.getElementById('gcNiche').value,
 function gcQueueProduction(){const draft=document.getElementById('gcDraft').value.trim();if(!draft){document.getElementById('gcDraftStatus').textContent='Generate a starter draft first, then queue the production checklist.';return;}const seed=document.getElementById('gcSeed').value.trim()||'GC content draft';tasks.push({text:'GC YouTube production checklist: '+seed,kind:'gc_production',done:false,createdAt:Date.now(),status:'queued_not_executed',draftPackage:draft});saveTasks();renderTasks();document.getElementById('gcDraftStatus').textContent='Production checklist added to BMO’s on-device queue. It is saved locally and has not been executed or published.';}
 
 function clearCommand(){document.getElementById('cmd').value='';document.getElementById('out').textContent='Console cleared.';}
-function voice(){if(window.SteanNative&&window.SteanNative.speechStart){window.SteanNative.speechStart('en-US');document.getElementById('out').textContent='Requested Android speech recognition. Results depend on native bridge support.';}else if('webkitSpeechRecognition'in window){const r=new webkitSpeechRecognition();r.lang='en-US';r.onresult=e=>document.getElementById('cmd').value=e.results[0][0].transcript;r.onerror=()=>document.getElementById('out').textContent='Voice recognition unavailable.';r.start();}else document.getElementById('out').textContent='Voice recognition is not available in this browser context.';}
+let bmoWakeEnabled=false,bmoWakeBusy=false,bmoSpeechLast='';
+function bmoVoiceStatus(s){const e=document.getElementById('bmoVoiceStatus');if(e)e.textContent=s;}
+function bmoSpeak(text){
+ const phrase=String(text||'').trim();if(!phrase)return;
+ bmoSpeechLast=phrase;
+ if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){bmoVoiceStatus('Speech output is not supported by this WebView.');return;}
+ window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(phrase);const wanted=(document.getElementById('bmoVoiceName')?.value||'Allen').trim().toLowerCase();
+ const voices=window.speechSynthesis.getVoices();let v=voices.find(x=>x.name.toLowerCase()===wanted)||voices.find(x=>x.name.toLowerCase().includes(wanted));
+ if(v)u.voice=v;else {u.lang='en-US';bmoVoiceStatus('No installed speech voice named “'+wanted+'” was found. Using the system default voice for now. ElevenLabs Allen still needs its actual voice file/ID and a secure playback integration.');}
+ u.rate=Number(document.getElementById('bmoVoiceRate')?.value||1);u.onstart=()=>{if(v)bmoVoiceStatus('Speaking with installed voice: '+v.name);};u.onend=()=>{if(v)bmoVoiceStatus('Speech finished.');};u.onerror=()=>bmoVoiceStatus('Speech synthesis failed or was interrupted.');window.speechSynthesis.speak(u);
+}
+function bmoSpeakTest(){bmoSpeak('Hello! I am BMO. I can hear you when you turn on speech input, and I can speak back using an installed voice.');}
+function bmoStopSpeaking(){if('speechSynthesis'in window)window.speechSynthesis.cancel();bmoVoiceStatus('Speech stopped.');}
+function bmoWakeResult(transcript){
+ const t=String(transcript||'').trim();if(!t)return;
+ const match=t.match(/\bbmo\b[,:;.!?\s-]*(.*)$/i);
+ if(match){const command=(match[1]||'').trim();if(command){document.getElementById('cmd').value=command;document.getElementById('out').textContent='Wake phrase detected. Heard: '+command+'\nReview the command, then tap Queue local note; this offline build does not automatically execute arbitrary actions.';bmoSpeak('I heard '+command+'. Please review it in the command box.');bmoStopWakeLoop();}
+ else bmoVoiceStatus('BMO wake phrase detected. Say “BMO” followed by your request in one sentence, or use the Voice input button.');
+ }else bmoVoiceStatus('Wake listening active. Say “BMO” followed by your request. Heard: '+t);
+}
+function bmoWakeListenOnce(){
+ if(!bmoWakeEnabled||bmoWakeBusy)return;bmoWakeBusy=true;
+ if(window.SteanNative&&window.SteanNative.speechStart){
+  window.__steanSR={r:(t)=>bmoWakeResult(t),e:(e)=>{if(bmoWakeEnabled)bmoVoiceStatus('Speech recognition status: '+e+' · listening will retry.');},end:()=>{bmoWakeBusy=false;if(bmoWakeEnabled)setTimeout(bmoWakeListenOnce,900);}};
+  window.SteanNative.speechStart('en-US');
+ }else if('webkitSpeechRecognition'in window){
+  const r=new webkitSpeechRecognition();r.lang='en-US';r.onresult=e=>bmoWakeResult(e.results[0][0].transcript);r.onerror=()=>{};r.onend=()=>{bmoWakeBusy=false;if(bmoWakeEnabled)setTimeout(bmoWakeListenOnce,900);};try{r.start();}catch(e){bmoWakeBusy=false;}
+ }else{bmoWakeBusy=false;bmoStopWakeLoop();bmoVoiceStatus('Android speech recognition is unavailable in this browser.');}
+}
+function bmoStartWakeLoop(){if(bmoWakeEnabled)return;bmoWakeEnabled=true;bmoVoiceStatus('Wake listening enabled while this BMO screen is open. Keep the app visible; background/system-wide wake is not included in this build.');bmoWakeListenOnce();}
+function bmoStopWakeLoop(){bmoWakeEnabled=false;bmoWakeBusy=false;if(window.SteanNative&&window.SteanNative.speechAbort)window.SteanNative.speechAbort();bmoVoiceStatus('Wake listening disabled.');}
+function voice(){if(window.SteanNative&&window.SteanNative.speechStart){window.__steanSR={r:(t)=>{document.getElementById('cmd').value=t;document.getElementById('out').textContent='Speech recognized. Review the text before queueing it.';bmoSpeak('I heard '+t);},e:(e)=>bmoVoiceStatus('Voice input failed: '+e),end:()=>{}};window.SteanNative.speechStart('en-US');bmoVoiceStatus('Listening for one spoken command…');}else if('webkitSpeechRecognition'in window){const r=new webkitSpeechRecognition();r.lang='en-US';r.onresult=e=>{document.getElementById('cmd').value=e.results[0][0].transcript;bmoSpeak('I heard '+e.results[0][0].transcript);};r.onerror=()=>bmoVoiceStatus('Voice recognition unavailable.');r.start();}else bmoVoiceStatus('Voice recognition is not available in this browser context.');}
 document.addEventListener('DOMContentLoaded',()=>{const k=document.getElementById('knowledgeSearch');if(k)k.addEventListener('input',()=>renderKnowledge(k.value));renderKnowledge('');});
 loadTasks();
 </script>
