@@ -52,6 +52,8 @@ def creator_readiness() -> dict:
          "limitations": "Lexical overlap and domain diversity, optionally using retrieved HTML snapshots; no semantic contradiction detection or truth determination. Human review is required."},
         {"id": "local_slideshow_render", "label": "Local vertical MP4 assembly from owner-supplied images and optional narration", "implemented": True,
          "limitations": "Requires FFmpeg and persistent BMO_MEDIA_ROOT storage; supports owner-supplied SRT subtitle tracks, but not automatic caption generation, AI image generation, text-to-speech, or YouTube upload."},
+        {"id": "owner_supplied_srt_captions", "label": "SRT caption upload, validation, and MP4 subtitle-track muxing", "implemented": True,
+         "limitations": "Caption text and timing must be supplied by the owner; no speech transcription or caption authoring."},
         {"id": "scheduled_research", "label": "Scheduled research discovery workflow", "implemented": True,
          "limitations": "GitHub Actions schedule requires BMO_BACKEND_URL and BMO_AGENCY_API_TOKEN secrets; it calls the on-demand discovery endpoint."},
         {"id": "bounded_page_retrieval", "label": "Safe public HTML retrieval, text extraction, and SHA-256 evidence snapshots", "implemented": True,
