@@ -1,0 +1,153 @@
+import os
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+os.environ["BMO_AGENCY_API_TOKEN"] = "media-render-test-token"
+
+from app.auth import require_token
+from app.db import Base, get_db
+from app.main import app
+from app.creator import CreatorJob
+from app.media_render import MediaRenderJob
+
+engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+Base.metadata.create_all(bind=engine)
+
+
+def override_db():
+    db = TestingSessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+app.dependency_overrides[get_db] = override_db
+app.dependency_overrides[require_token] = lambda: None
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def isolate_test_database_and_auth(tmp_path, monkeypatch):
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    monkeypatch.setenv("BMO_MEDIA_ROOT", str(tmp_path / "media"))
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[require_token] = lambda: None
+    yield
+
+
+def create_job():
+    response = client.post("/api/v1/creator/jobs", json={"topic": "A sample slideshow render"})
+    assert response.status_code == 202
+    return response.json()["id"]
+
+
+def upload_png(job_id, filename="frame.png"):
+    return client.post(
+        "/api/v1/creator/media/assets",
+        params={"creator_job_id": job_id},
+        files={"file": (filename, b"\x89PNG\r\n\x1a\n" + b"fake-image-data", "image/png")},
+    )
+
+
+def test_media_asset_upload_validates_job_type_and_stores_digest():
+    job_id = create_job()
+    response = upload_png(job_id)
+    assert response.status_code == 201
+    data = response.json()
+    assert data["asset_type"] == "image"
+    assert data["mime_type"] == "image/png"
+    assert data["byte_length"] > 8
+    assert len(data["sha256"]) == 64
+    assert "storage_path" not in data
+
+
+def test_media_upload_rejects_unsupported_file_and_missing_job():
+    rejected = client.post(
+        "/api/v1/creator/media/assets",
+        params={"creator_job_id": "missing-job"},
+        files={"file": ("script.exe", b"not-media", "application/octet-stream")},
+    )
+    assert rejected.status_code == 404
+
+    job_id = create_job()
+    rejected_type = client.post(
+        "/api/v1/creator/media/assets",
+        params={"creator_job_id": job_id},
+        files={"file": ("script.exe", b"not-media", "application/octet-stream")},
+    )
+    assert rejected_type.status_code == 415
+
+
+def test_render_job_uses_only_assets_from_same_creator_job():
+    first_job = create_job()
+    second_job = create_job()
+    image = upload_png(first_job).json()
+    response = client.post("/api/v1/creator/media/render-jobs", json={
+        "creator_job_id": second_job,
+        "image_asset_ids": [image["id"]],
+    })
+    assert response.status_code == 422
+
+
+def test_local_render_completes_and_keeps_publication_unapproved(monkeypatch):
+    from app import media_render
+    job_id = create_job()
+    image = upload_png(job_id).json()
+    render = client.post("/api/v1/creator/media/render-jobs", json={
+        "creator_job_id": job_id,
+        "image_asset_ids": [image["id"]],
+    })
+    assert render.status_code == 202
+    render_id = render.json()["id"]
+
+    monkeypatch.setattr(media_render.shutil, "which", lambda name: "/usr/bin/ffmpeg")
+
+    def fake_run(command, **kwargs):
+        output_path = command[-1]
+        with open(output_path, "wb") as handle:
+            handle.write(b"fake-mp4-output")
+        return SimpleNamespace(returncode=0, stderr="", stdout="")
+
+    monkeypatch.setattr(media_render.subprocess, "run", fake_run)
+    completed = client.post(f"/api/v1/creator/media/render-jobs/{render_id}/run")
+    assert completed.status_code == 200
+    assert completed.json()["state"] == "completed"
+    assert completed.json()["output_uri"].startswith("media://renders/")
+
+    db = TestingSessionLocal()
+    try:
+        job = db.get(CreatorJob, job_id)
+        stored_render = db.get(MediaRenderJob, render_id)
+        assert job.state == "rendered"
+        assert job.publish_approved is False
+        assert stored_render.output_path.endswith(".mp4")
+    finally:
+        db.close()
+
+    download = client.get(f"/api/v1/creator/media/render-jobs/{render_id}/download")
+    assert download.status_code == 200
+    assert download.content == b"fake-mp4-output"
+
+
+def test_render_without_ffmpeg_fails_safely(monkeypatch):
+    from app import media_render
+    job_id = create_job()
+    image = upload_png(job_id).json()
+    render = client.post("/api/v1/creator/media/render-jobs", json={
+        "creator_job_id": job_id,
+        "image_asset_ids": [image["id"]],
+    }).json()
+    monkeypatch.setattr(media_render.shutil, "which", lambda name: None)
+    response = client.post(f"/api/v1/creator/media/render-jobs/{render['id']}/run")
+    assert response.status_code == 503
+    assert "FFmpeg is not installed" in response.json()["detail"]
+    status = client.get(f"/api/v1/creator/media/render-jobs/{render['id']}")
+    assert status.json()["state"] == "failed"
