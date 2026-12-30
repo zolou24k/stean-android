@@ -111,6 +111,10 @@ if "bmo-code-change-decision" not in source or "requestSelfCodeChangeApproval" n
     fail("native self-code approval decision bridge is not connected")
 if "No source files were changed" not in source:
     fail("approval dialog test must explicitly guarantee no source edits")
+if "web.addJavascriptInterface(this, "SteanApproval")" not in main_activity:
+    fail("native approval interface must be registered with WebView")
+if "SteanApproval.requestSelfCodeChangeApproval" not in source:
+    fail("UI must call the registered native approval interface")
 if "#65d9d1" not in source.lower() or "#123b57" not in source.lower():
     fail("BMO aqua/ocean palette missing")
 
