@@ -41,6 +41,22 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 Keep the key backed up in the hosting provider's protected secret-management system. Losing it makes previously stored credentials undecryptable. Rotating it requires a planned re-encryption migration; do not simply replace it on a live installation.
 
+## Bare-minimum activation checklist
+
+The goal is one short first-run setup—not a pile of separate keys. For a first usable online BMO session, the required items are:
+
+**Backend owner/deployment setup (one-time, entered into the host's secret settings):**
+1. `BMO_AGENCY_API_TOKEN` — one private bearer token shared with the Android app session.
+2. `BMO_CREDENTIALS_ENCRYPTION_KEY` — one Fernet key for encrypting provider credentials.
+3. `BMO_AGENCY_DATABASE_URL` — a persistent database connection; SQLite is only for development and can lose state when a host restarts or replaces its filesystem.
+
+**Your Android setup (one-time address, token per app session):**
+1. The backend's public HTTPS URL.
+2. The private BMO bearer token. The app holds it in session storage and does not save it permanently.
+3. One AI provider profile, its model name, and its API key entered directly into the HTTPS provider vault. The app can then run a real provider test and AI draft workflows.
+
+That is the minimum for the current online AI/task foundation. Creator video production adds services only when you enable those features: video/image generation API, text-to-speech, FFmpeg runtime, persistent media storage, and YouTube OAuth. They are not all required just to start BMO or use text AI. The activation screen/readiness report must continue to show which capabilities are configured versus implemented; never mark a feature ready merely because a key exists.
+
 ## Safe setup sequence
 
 1. Configure the backend token, encryption key, and durable database.
