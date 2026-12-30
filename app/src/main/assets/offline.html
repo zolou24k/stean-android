@@ -247,6 +247,17 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 </div>
 <div class="response" id="bmoCreatorJobStatus" role="status" aria-live="polite">No backend job loaded.</div>
 <div id="bmoCreatorJobs" class="muted" aria-live="polite"></div>
+<div class="panel" id="bmoResearchDigestPanel" style="margin-top:14px;background:linear-gradient(145deg,#173b50,#091c2b)">
+<h2>VEGAPUNK → CAESAR · Source-grounded research</h2>
+<div class="muted">Record a public HTTPS source, retrieve its readable page text into a hashed evidence snapshot, then run VEGAPUNK's evidence review and CAESAR's creator brief through your configured AI provider. Sources remain unverified; this workflow does not browse beyond the URLs you submit.</div>
+<label class="muted" for="bmoResearchUrl">Public source URL (HTTPS)</label><input id="bmoResearchUrl" type="url" inputmode="url" placeholder="https://public-source.example/article">
+<label class="muted" for="bmoResearchTitle">Source title</label><input id="bmoResearchTitle" placeholder="Article or video title">
+<label class="muted" for="bmoResearchType">Source type</label><select id="bmoResearchType"><option value="web">Web article</option><option value="video">Public video</option><option value="paper">Research paper</option><option value="official">Official source</option><option value="community">Community post</option></select>
+<div class="actions"><button class="primary" type="button" onclick="bmoResearchRecordSource()">Record source</button><button type="button" onclick="bmoResearchRefreshSources()">Refresh sources</button><button type="button" onclick="bmoResearchFetchLatest()">Retrieve latest source page</button><button type="button" onclick="bmoResearchCreateDigest()">Run VEGAPUNK + CAESAR digest</button></div>
+<div id="bmoResearchStatus" class="response" role="status" aria-live="polite">Create a Creator job first, then add source URLs here.</div>
+<div id="bmoResearchSources" class="muted" aria-live="polite"></div>
+<textarea id="bmoResearchDigestOutput" readonly placeholder="Your source-grounded AI research brief will appear here."></textarea>
+</div>
 </div>
 <div class="panel" id="bmoCreatorCharter" style="margin-top:14px;background:linear-gradient(145deg,#153c4c,#0a2030)">
 <h2>BMO's Creator Ideals · His own editorial standards</h2>
@@ -530,6 +541,42 @@ async function bmoCreatorRefreshJobs(){
   const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=10');
   target.innerHTML=jobs.length?'<strong>Recent saved creator jobs</strong><br>'+jobs.map(j=>'• '+String(j.topic).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+' — '+j.state+' / '+j.stage).join('<br>'):'No saved creator jobs yet.';
  }catch(e){target.textContent='Job list unavailable: '+e.message;}
+}
+async function bmoResearchRecordSource(){
+ const status=document.getElementById('bmoResearchStatus');status.textContent='Recording source provenance…';
+ try{
+  const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=1');const job=jobs[0];
+  if(!job)throw new Error('Create a Creator job first.');
+  const url=document.getElementById('bmoResearchUrl').value.trim(),title=document.getElementById('bmoResearchTitle').value.trim();
+  if(!url||title.length<2)throw new Error('Enter a public HTTPS URL and source title.');
+  const source=await bmoCreatorRequest('/api/v1/creator/research/sources',{method:'POST',body:JSON.stringify({job_id:job.id,source_url:url,title,source_type:document.getElementById('bmoResearchType').value,relevance_note:'Owner-submitted public research lead; verify independently.'})});
+  status.textContent='Source recorded ('+source.id+'). Now retrieve its page text to create an evidence snapshot.';
+  await bmoResearchRefreshSources();
+ }catch(e){status.textContent='Source record failed: '+e.message;}
+}
+async function bmoResearchRefreshSources(){
+ const target=document.getElementById('bmoResearchSources');if(!target)return;
+ try{const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=1');if(!jobs[0])throw new Error('Create a Creator job first.');
+  const rows=await bmoCreatorRequest('/api/v1/creator/research/sources?job_id='+encodeURIComponent(jobs[0].id)+'&limit=30');
+  target.textContent=rows.length?rows.map((x,i)=>(i+1)+'. '+x.title+' · '+x.source_type+' · '+x.id).join('\n'):'No sources recorded for latest Creator job.';
+ }catch(e){target.textContent='Source list unavailable: '+e.message;}
+}
+async function bmoResearchFetchLatest(){
+ const status=document.getElementById('bmoResearchStatus');status.textContent='Retrieving public HTML with bounded safe reader…';
+ try{const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=1');if(!jobs[0])throw new Error('Create a Creator job first.');
+  const rows=await bmoCreatorRequest('/api/v1/creator/research/sources?job_id='+encodeURIComponent(jobs[0].id)+'&limit=1');
+  if(!rows.length)throw new Error('Record a source first.');
+  const result=await bmoCreatorRequest('/api/v1/creator/research/fetch-source',{method:'POST',body:JSON.stringify({source_id:rows[0].id})});
+  status.textContent='Retrieved '+result.extracted_characters+' characters; SHA-256 '+result.content_sha256+'. Status: '+result.status+'. Page is not fact-verified.';
+ }catch(e){status.textContent='Source retrieval failed: '+e.message;}
+}
+async function bmoResearchCreateDigest(){
+ const status=document.getElementById('bmoResearchStatus'),output=document.getElementById('bmoResearchDigestOutput');status.textContent='Asking VEGAPUNK to assess evidence, then CAESAR to synthesize…';output.value='';
+ try{const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=1');if(!jobs[0])throw new Error('Create a Creator job first.');
+  const result=await bmoCreatorRequest('/api/v1/creator/research/digest',{method:'POST',body:JSON.stringify({job_id:jobs[0].id,max_sources:8})});
+  output.value='CAESAR CREATOR BRIEF\n\n'+result.caesar_brief+'\n\nVEGAPUNK EVIDENCE REVIEW\n\n'+result.vegapunk_review+'\n\nSOURCE IDS\n'+result.source_ids.join(', ')+'\n\nEvidence status: '+result.evidence_status+' · Fact verified: '+result.fact_verified;
+  status.textContent='Research digest saved. '+result.source_ids.length+' retrieved sources used; provider(s): '+result.provider_ids.join(', ')+'. No external action performed.';
+ }catch(e){status.textContent='Digest not completed: '+e.message;}
 }
 function bmoCreatorInitConnection(){
  const base=localStorage.getItem('bmoCreatorApiBase')||'';
