@@ -78,6 +78,22 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
 
 if "prefers-reduced-motion:reduce" not in source.replace(" ", ""):
     fail("reduced-motion accessibility CSS missing")
+
+if ".bmo-room-mode>section:not(.active-room)" not in source:
+    fail("mobile room mode must hide non-active direct child panels")
+if ".bmo-room-mode main>section:not(.active-room)" in source:
+    fail("stale mobile room selector targets a nonexistent nested main")
+
+MAIN_ACTIVITY = ROOT / "app/src/main/java/com/stean/app/MainActivity.java"
+if not MAIN_ACTIVITY.is_file():
+    fail("MainActivity.java missing")
+main_activity = MAIN_ACTIVITY.read_text(encoding="utf-8")
+if "WebSettings.MIXED_CONTENT_NEVER_ALLOW" not in main_activity:
+    fail("WebView must block mixed content")
+if "WebSettings.MIXED_CONTENT_ALWAYS_ALLOW" in main_activity:
+    fail("WebView must not allow all mixed content")
+if 'if (url != null && url.startsWith("http"))' in main_activity:
+    fail("offline file page must also mark WebView as loaded")
 if "#65d9d1" not in source.lower() or "#123b57" not in source.lower():
     fail("BMO aqua/ocean palette missing")
 
