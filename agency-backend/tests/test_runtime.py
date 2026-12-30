@@ -154,3 +154,27 @@ def test_bounded_local_worker_completes_internal_plan_without_live_model():
     assert task["state"] == "completed"
     assert task["result"]["handler"] == "local_plan_template"
     assert task["result"]["note"] == "Template-generated plan; no live model was called."
+
+
+def test_ai_worker_executes_internal_task_through_provider_adapter(monkeypatch):
+    from app import provider
+
+    def fake_generate(**kwargs):
+        assert kwargs["task_type"] == "plan"
+        assert kwargs["assigned_agent"] == "CAESAR"
+        return {"handler": "vault_model_agent", "provider_id": "openai",
+                "model_id": "test-model", "content": "A provider-backed plan.",
+                "external_actions_performed": False}
+
+    monkeypatch.setattr(provider, "generate_agent_task_response", fake_generate)
+    created = client.post("/api/v1/runtime/tasks", json={
+        "task_type": "plan", "title": "Prepare provider-backed plan",
+        "description": "Use the configured encrypted model provider.", "priority": 1,
+    })
+    assert created.status_code == 202
+    response = client.post("/api/v1/runtime/worker/run-ai-next?worker_id=ai-test-worker")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "completed"
+    assert data["task"]["result"]["handler"] == "vault_model_agent"
+    assert data["task"]["result"]["external_actions_performed"] is False
