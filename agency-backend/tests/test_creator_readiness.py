@@ -14,7 +14,7 @@ def test_readiness_never_claims_pipeline_is_complete(monkeypatch):
     assert {"web_research", "youtube_comments", "youtube_analytics", "media_generation", "youtube_upload", "approval_ui"} <= ids
     assert next(x for x in report["implementation"] if x["id"] == "trend_signals")["implemented"] is True
     assert next(x for x in report["implementation"] if x["id"] == "configured_public_feeds")["implemented"] is True
-    implemented = {"trend_signals", "configured_public_feeds", "source_quality_scoring", "claim_support_screening", "scheduled_research", "bounded_page_retrieval"}
+    implemented = {"trend_signals", "configured_public_feeds", "source_quality_scoring", "claim_support_screening", "local_slideshow_render", "scheduled_research", "bounded_page_retrieval"}
     assert all(x["implemented"] is (x["id"] in implemented) for x in report["implementation"])
 
 
