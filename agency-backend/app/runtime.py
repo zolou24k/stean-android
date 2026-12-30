@@ -59,6 +59,17 @@ class AgentTask(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
+class AgentOrchestration(Base):
+    __tablename__ = "bmo_agent_orchestrations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    goal: Mapped[str] = mapped_column(String(1000))
+    task_ids: Mapped[list] = mapped_column(JSON, default=list)
+    state: Mapped[str] = mapped_column(String(30), default="queued", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
 class AgentSchedule(Base):
     __tablename__ = "bmo_runtime_schedules"
 
@@ -121,6 +132,20 @@ class TaskRead(BaseModel):
     error_summary: str
     created_at: datetime
     updated_at: datetime
+
+
+class OrchestrationTaskSpec(BaseModel):
+    task_type: str = Field(pattern="^(plan|research_digest|quality_review|status_report|agent_handoff)$")
+    title: str = Field(min_length=2, max_length=200)
+    description: str = Field(default="", max_length=4000)
+    payload: dict = Field(default_factory=dict)
+    assigned_agent: str = Field(pattern="^(CAESAR|VEGAPUNK|MUSE_SPARK|SENTINEL)$")
+    priority: int = Field(default=50, ge=1, le=100)
+
+
+class OrchestrationCreate(BaseModel):
+    goal: str = Field(min_length=5, max_length=1000)
+    tasks: list[OrchestrationTaskSpec] = Field(min_length=2, max_length=10)
 
 
 class ScheduleCreate(BaseModel):
@@ -285,6 +310,57 @@ def fail_task(task_id: str, worker_id: str = Query(min_length=2, max_length=80),
     db.commit()
     db.refresh(task)
     return task
+
+
+@router.post("/orchestrations", dependencies=[Depends(require_token)])
+def create_orchestration(payload: OrchestrationCreate, db: Session = Depends(get_db)):
+    """Fan one goal out to independent specialist tasks coordinated by Caesar."""
+    run = AgentOrchestration(goal=payload.goal.strip(), task_ids=[], state="queued")
+    db.add(run)
+    db.flush()
+    tasks = []
+    for spec in payload.tasks:
+        task = AgentTask(
+            task_type=spec.task_type, title=spec.title.strip(), description=spec.description,
+            payload={**spec.payload, "orchestration_id": run.id, "orchestration_goal": run.goal},
+            assigned_agent=spec.assigned_agent, priority=spec.priority,
+            state=TaskState.queued.value, approval_status="not_required",
+        )
+        db.add(task)
+        tasks.append(task)
+    db.flush()
+    run.task_ids = [task.id for task in tasks]
+    _audit(db, "runtime.orchestration.created", run.id,
+           f"Caesar created {len(tasks)} specialist tasks; tasks remain queued until a worker claims them.")
+    db.commit()
+    db.refresh(run)
+    return {"id": run.id, "goal": run.goal, "state": run.state, "task_ids": run.task_ids,
+            "tasks": [{"id": task.id, "assigned_agent": task.assigned_agent, "task_type": task.task_type,
+                       "state": task.state} for task in tasks]}
+
+
+@router.get("/orchestrations/{orchestration_id}", dependencies=[Depends(require_token)])
+def get_orchestration(orchestration_id: str, db: Session = Depends(get_db)):
+    run = db.get(AgentOrchestration, orchestration_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="Orchestration not found.")
+    tasks = [db.get(AgentTask, task_id) for task_id in run.task_ids]
+    tasks = [task for task in tasks if task is not None]
+    states = [task.state for task in tasks]
+    if states and all(state == TaskState.completed.value for state in states):
+        run.state = "completed"
+    elif any(state == TaskState.failed.value for state in states):
+        run.state = "needs_attention"
+    elif any(state == TaskState.running.value for state in states):
+        run.state = "running"
+    else:
+        run.state = "queued"
+    run.updated_at = utc_now()
+    db.commit()
+    return {"id": run.id, "goal": run.goal, "state": run.state,
+            "tasks": [{"id": task.id, "title": task.title, "assigned_agent": task.assigned_agent,
+                       "state": task.state, "result": task.result, "error_summary": task.error_summary}
+                      for task in tasks]}
 
 
 @router.post("/schedules", response_model=ScheduleRead, status_code=201, dependencies=[Depends(require_token)])
