@@ -213,7 +213,10 @@ def test_simulation_worker_lease_blocks_competing_worker_and_wrong_owner_complet
     task = client.post("/api/v1/runtime/tasks", json={
         "task_type": "status_report", "title": "Simulate competing workers"}).json()
     task_id = task["id"]
-    assert client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=sim-a").status_code == 200
+    first = client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=sim-a")
+    assert first.status_code == 200
+    # SQLite drops timezone metadata from DateTime(timezone=True); competing claim
+    # must normalize the lease timestamp rather than crash on naive/aware compare.
     assert client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=sim-b").status_code == 409
     assert client.post(f"/api/v1/runtime/tasks/{task_id}/complete?worker_id=sim-b",
                        json={"summary": "should be blocked"}).status_code == 409
@@ -221,3 +224,22 @@ def test_simulation_worker_lease_blocks_competing_worker_and_wrong_owner_complet
                        json={"summary": "simulated safe completion"})
     assert done.status_code == 200
     assert done.json()["state"] == "completed"
+
+
+def test_simulation_expired_sqlite_lease_can_be_reclaimed():
+    from datetime import datetime, timedelta, timezone
+    task = client.post("/api/v1/runtime/tasks", json={
+        "task_type": "plan", "title": "Simulate expired lease recovery"}).json()
+    task_id = task["id"]
+    assert client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=expired-a").status_code == 200
+    db = TestingSessionLocal()
+    try:
+        stored = db.get(AgentTask, task_id)
+        stored.lease_expires_at = datetime.now(timezone.utc) - timedelta(seconds=5)
+        db.commit()
+    finally:
+        db.close()
+    reclaimed = client.post(f"/api/v1/runtime/tasks/{task_id}/claim?worker_id=expired-b")
+    assert reclaimed.status_code == 200
+    assert reclaimed.json()["lease_owner"] == "expired-b"
+    assert reclaimed.json()["attempts"] == 2
