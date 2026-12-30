@@ -336,6 +336,54 @@ def download_render(render_id: str, db: Session = Depends(get_db)):
     return FileResponse(path, media_type="video/mp4", filename=f"bmo-render-{render.id}.mp4")
 
 
+@router.get("/library", dependencies=[Depends(require_token)])
+def list_private_media_library(
+    limit: int = 50,
+    db: Session = Depends(get_db),
+):
+    """List private render records without exposing filesystem paths or publishing controls."""
+    bounded_limit = max(1, min(limit, 100))
+    renders = list(db.scalars(
+        select(MediaRenderJob).order_by(MediaRenderJob.created_at.desc()).limit(bounded_limit)
+    ).all())
+    items = []
+    for render in renders:
+        output_available = bool(
+            render.state == "completed"
+            and render.output_path
+            and Path(render.output_path).resolve().is_file()
+            and media_root() in Path(render.output_path).resolve().parents
+        )
+        items.append({
+            "id": render.id,
+            "creator_job_id": render.creator_job_id,
+            "state": render.state,
+            "created_at": render.created_at,
+            "completed_at": render.completed_at,
+            "output_available": output_available,
+            "download_path": f"/api/v1/creator/media/render-jobs/{render.id}/download" if output_available else "",
+            "review_status": "ready_for_owner_review" if output_available else "not_ready",
+            "publishing_approved": False,
+            "error_summary": render.error_summary,
+        })
+    root = media_root()
+    configured_root = Path(os.getenv("BMO_MEDIA_ROOT", "/tmp/bmo-media")).expanduser()
+    persistent = os.getenv("BMO_MEDIA_PERSISTENT", "").strip().lower() == "true" and not str(configured_root).startswith("/tmp/")
+    return {
+        "items": items,
+        "count": len(items),
+        "limit": bounded_limit,
+        "storage": {
+            "kind": "local_filesystem",
+            "persistent_claim": persistent,
+            "root_configured": bool(os.getenv("BMO_MEDIA_ROOT", "").strip()),
+            "warning": "" if persistent else "Storage is not verified as persistent. Configure BMO_MEDIA_ROOT on a durable mounted volume and set BMO_MEDIA_PERSISTENT=true only after verifying the mount survives restarts.",
+        },
+        "external_sending_enabled": False,
+        "publishing_enabled": False,
+    }
+
+
 @router.get("/readiness", dependencies=[Depends(require_token)])
 def media_pipeline_readiness():
     return {
@@ -347,6 +395,8 @@ def media_pipeline_readiness():
         "text_to_speech": False,
         "captions": True,
         "youtube_upload": False,
-        "storage": "local filesystem; configure BMO_MEDIA_ROOT on persistent backend storage",
+        "storage": "local filesystem",
+        "storage_persistent": os.getenv("BMO_MEDIA_PERSISTENT", "").strip().lower() == "true" and not str(Path(os.getenv("BMO_MEDIA_ROOT", "/tmp/bmo-media")).expanduser()).startswith("/tmp/"),
+        "storage_warning": "" if os.getenv("BMO_MEDIA_PERSISTENT", "").strip().lower() == "true" and not str(Path(os.getenv("BMO_MEDIA_ROOT", "/tmp/bmo-media")).expanduser()).startswith("/tmp/") else "Not verified as persistent; configure a durable mounted BMO_MEDIA_ROOT before relying on this library across restarts.",
         "publishing_requires_owner_approval": True,
     }
