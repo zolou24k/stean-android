@@ -52,6 +52,8 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.addJavascriptInterface(new SteanBridge(this, web), "SteanNative");
+        // Expose only the annotated, one-request owner approval callback on a separate bridge.
+        web.addJavascriptInterface(this, "SteanApproval");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
