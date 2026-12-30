@@ -26,15 +26,17 @@ class TaskFamily(str, Enum):
 
 
 CAPABILITIES = {
-    "openai": {"text", "reasoning", "coding", "research", "image", "audio"},
-    "openrouter": {"text", "reasoning", "coding", "research", "image", "audio"},
-    "google_gemini": {"text", "reasoning", "coding", "research", "image", "audio", "video"},
-    "groq": {"text", "reasoning", "coding", "audio"},
-    "together": {"text", "reasoning", "coding", "image"},
-    "fireworks": {"text", "reasoning", "coding", "image", "audio"},
+    # These are the task families supported by the current chat-completions adapter.
+    # Multimodal APIs are intentionally not advertised until their own adapters exist.
+    "openai": {"text", "reasoning", "coding", "research"},
+    "openrouter": {"text", "reasoning", "coding", "research"},
+    "google_gemini": {"text", "reasoning", "coding", "research"},
+    "groq": {"text", "reasoning", "coding"},
+    "together": {"text", "reasoning", "coding"},
+    "fireworks": {"text", "reasoning", "coding"},
     "deepseek": {"text", "reasoning", "coding"},
     "mistral": {"text", "reasoning", "coding"},
-    "xai": {"text", "reasoning", "coding", "image"},
+    "xai": {"text", "reasoning", "coding"},
     "custom_openai_compatible": {"text", "reasoning", "coding"},
 }
 
