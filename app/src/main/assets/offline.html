@@ -84,7 +84,7 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 <section class="panel"><h2>Task queue</h2><div id="queueStatus" class="muted">Loading saved tasks…</div><div id="tasks" class="muted">No tasks queued.</div></section>
 <section class="panel"><h2>Project knowledge</h2><div class="muted">Search BMO's bundled lessons before planning work. Results come from the versioned project knowledge base and work offline.</div><input id="knowledgeSearch" type="search" placeholder="Search past fixes, build lessons, security, or company bots…"><div id="knowledgeResults" class="response" aria-live="polite">Loading project lessons…</div></section>
 <section class="panel" id="youtubeConnectionPanel"><h2>YouTube channel connection</h2><div class="muted">Connect your own channel through Google's official sign-in page. BMO only requests read access to confirm the channel identity. Your Google password is never entered into BMO. Uploading and public publishing remain disabled.</div><label for="youtubeApiBase" class="muted">Private BMO backend URL</label><input id="youtubeApiBase" type="url" inputmode="url" placeholder="https://your-bmo-backend.example" autocomplete="url"><label for="youtubeApiToken" class="muted">Backend API token (session only)</label><input id="youtubeApiToken" type="password" placeholder="Enter privately; do not paste into chat" autocomplete="off"><div class="actions"><button type="button" onclick="checkYouTubeConnection()">Check connection</button><button class="primary" type="button" onclick="connectYouTubeChannel()">Connect YouTube</button><button type="button" onclick="disconnectYouTubeChannel()">Disconnect</button></div><div id="youtubeConnectionStatus" class="response" aria-live="polite">Not checked. The backend must be deployed and configured with Google OAuth secrets before connecting.</div></section><section class="panel"><h2>Company bot &amp; agent factory</h2><div class="muted">Create a project brief for a company chatbot, workflow agent, or compact AI model. This records a plan only; it does not train, deploy, contact a company, or execute external actions.</div><input id="factoryCompany" placeholder="Company or project name"><textarea id="factoryGoal" placeholder="What business problem should the bot, agent, or model solve?"></textarea><select id="factoryType" style="width:100%;background:#050b14;color:var(--text);border:1px solid #29405e;border-radius:12px;padding:12px;font:inherit;margin-top:9px"><option value="workflow bot">Workflow bot</option><option value="AI agent">AI agent</option><option value="small AI model">Small AI model</option><option value="recommend best fit">Recommend the best solution</option></select><textarea id="factoryData" placeholder="What company data or systems may it use? Mention only approved, non-sensitive details at this planning stage."></textarea><textarea id="factoryPermissions" placeholder="What may it do, and what actions must require human approval?"></textarea><div class="actions"><button class="primary" type="button" onclick="createFactoryBrief()">Save factory project brief</button></div><div id="factoryStatus" class="response" aria-live="polite">Project briefs are saved to the local task queue and are not executed.</div></section>
-<section class="panel"><h2>Self-code change protection</h2><div class="muted"><strong style="color:#ffcc66">LOCKED · USER APPROVAL REQUIRED</strong><br>BMO cannot approve its own code changes. Before any future self-edit, a large on-screen approval request must explain the proposed files, exact changes, reason, and risks. Only your explicit approval can authorize the edit; Reject or no response means no change. After an approved edit, BMO must report what changed and the test results. This control is not connected to a self-edit engine yet; BMO currently cannot modify its own source from this dashboard.</div></section>
+<section class="panel" id="bmoSelfCodeGate"><h2>Self-code change protection</h2><div class="muted"><strong style="color:#ffcc66">LOCKED · USER APPROVAL REQUIRED</strong><br>BMO cannot approve its own code changes. Every future self-edit must request approval for one specific proposed change, with files, exact change, reason, and risks. Denial or no response means no change. Approval alone does not execute an edit.</div><div class="actions"><button type="button" onclick="bmoTestSelfCodeApproval()">Test owner approval dialog</button></div><div class="response" id="bmoSelfCodeStatus" role="status" aria-live="polite">Approval bridge ready for testing. No self-edit engine is installed; this test only checks the owner decision dialog.</div></section>
 <section class="panel" id="gcCreatorPanel">
 <h2>GC YouTube Creator · Phase 1</h2>
 <div class="muted">Local creator workspace: plan ideas, draft scripts, build upload metadata, and queue production tasks. Real AI generation, rendered video, and YouTube publishing require connected services and are not active in this offline build.</div>
@@ -280,7 +280,38 @@ function bmoQueueVideoBrief(){
 }
 
 // Creator backend integration. Secrets are session-only; no token is persisted.
-function bmoCreatorBase(){
+
+// Native owner-approval bridge. Approval is a one-request authorization signal only;
+// this app has no source-edit engine and must never treat it as blanket permission.
+const bmoPendingCodeApprovals=new Map();
+window.addEventListener('bmo-code-change-decision',event=>{
+ const detail=event.detail||{},pending=bmoPendingCodeApprovals.get(detail.requestId);
+ if(!pending)return;
+ bmoPendingCodeApprovals.delete(detail.requestId);
+ pending(Boolean(detail.approved));
+});
+function bmoRequestSelfCodeApproval(requestId,summary){
+ return new Promise((resolve,reject)=>{
+  if(!window.SteanNative||typeof SteanNative.requestSelfCodeChangeApproval!=='function'){
+   reject(new Error('Native approval dialog is available only in the Android app.'));
+   return;
+  }
+  if(bmoPendingCodeApprovals.size){reject(new Error('Another source-change approval is already pending.'));return;}
+  bmoPendingCodeApprovals.set(requestId,resolve);
+  try{SteanNative.requestSelfCodeChangeApproval(requestId,summary);}
+  catch(e){bmoPendingCodeApprovals.delete(requestId);reject(e);}
+ });
+}
+async function bmoTestSelfCodeApproval(){
+ const status=document.getElementById('bmoSelfCodeStatus');
+ const id='approval-test-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+ status.textContent='Waiting for your decision in the Android approval dialog…';
+ try{
+  const approved=await bmoRequestSelfCodeApproval(id,'TEST ONLY — no files will be changed. This checks that the native approval dialog sends your decision back to BMO.');
+  status.textContent=approved?'Approval dialog test passed: you approved this test prompt. No source files were changed.':'Approval dialog test passed: you denied this test prompt. No source files were changed.';
+ }catch(e){status.textContent='Approval dialog test unavailable: '+e.message;}
+}
+\nfunction bmoCreatorBase(){
  const raw=(document.getElementById('bmoCreatorApiBase')?.value||'').trim().replace(/\/$/,'');
  if(!raw)throw new Error('Enter your backend HTTPS address first.');
  const u=new URL(raw);
