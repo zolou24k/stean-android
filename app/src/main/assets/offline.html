@@ -146,6 +146,19 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <div class="muted">The scheduler runs only while the configured backend service is running. A task worker and live model-provider adapter must also be configured before tasks can be processed by AI.</div>
 </section>
 
+<section class="panel" id="creatorMediaPanel">
+<h2>Creator Media Lab · Local video assembly</h2>
+<div class="muted">Upload owner-supplied images and optional narration, then assemble a vertical MP4 on a backend with FFmpeg installed. This does not generate synthetic images or voices and does not publish anything.</div>
+<label class="muted" for="creatorMediaJobId">Creator job ID</label><input id="creatorMediaJobId" maxlength="36" placeholder="Existing Creator job ID">
+<label class="muted" for="creatorMediaFile">Choose an image or audio file</label><input id="creatorMediaFile" type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav">
+<div class="actions"><button class="primary" type="button" onclick="bmoMediaUploadAsset()">Upload selected asset</button></div>
+<label class="muted" for="creatorMediaImageIds">Image asset IDs (comma-separated, in display order)</label><textarea id="creatorMediaImageIds" placeholder="Upload one or more images; their IDs appear here."></textarea>
+<label class="muted" for="creatorMediaAudioId">Optional narration asset ID</label><input id="creatorMediaAudioId" maxlength="36" placeholder="Optional audio asset ID">
+<div class="actions"><button type="button" onclick="bmoMediaCreateRender()">Create render job</button></div>
+<label class="muted" for="creatorMediaRenderId">Render job ID</label><input id="creatorMediaRenderId" maxlength="36" placeholder="Render ID">
+<div class="actions"><button class="primary" type="button" onclick="bmoMediaRunRender()">Render vertical MP4</button><button type="button" onclick="bmoMediaDownload()">Download rendered MP4</button></div>
+<div id="creatorMediaStatus" class="response" aria-live="polite">Media renderer readiness has not been checked.</div>
+</section>
 <section class="panel" id="businessTrustPanel">
 <h2>Business Trust · Free sample first</h2>
 <div class="muted">Prepare a free, clearly disclosed demonstration for owner review. Approval here only marks it ready for manual review; BMO does not contact businesses or publish samples.</div>
@@ -879,6 +892,70 @@ async function bmoPaymentRefresh(){
   ]);
   out.textContent='Mode: '+caps.mode+' · Live notifications: no · Live email: no · Real payment confirmation: no\nRecent fake signals:\n'+(signals.length?signals.map(s=>s.provider+' +s.amount.toFixed(2)+' · '+s.match_status+' · '+s.verification_status+' · '+s.source_event_id).join('\n'):'No simulated signals recorded.');
  }catch(e){out.textContent='Payment simulator unavailable: '+e.message;}
+}
+</script>
+<script>
+/* Local owner-supplied media upload and render controls. */
+async function bmoMediaRequest(path,method='GET',body=null){
+ const {base,token}=bmoRuntimeConfig();const options={method,headers:{Authorization:'Bearer '+token}};
+ if(body!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+ const response=await fetch(base+path,options);let data={};try{data=await response.json();}catch(e){}
+ if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
+ return data;
+}
+async function bmoMediaUploadAsset(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Uploading selected owner-supplied media…';
+ try{
+  const jobId=document.getElementById('creatorMediaJobId').value.trim();
+  const file=document.getElementById('creatorMediaFile').files[0];
+  if(!jobId||!file)throw new Error('Enter a Creator job ID and choose an image or audio file.');
+  const {base,token}=bmoRuntimeConfig();const form=new FormData();form.append('file',file);
+  const response=await fetch(base+'/api/v1/creator/media/assets?creator_job_id='+encodeURIComponent(jobId),{
+   method:'POST',headers:{Authorization:'Bearer '+token},body:form
+  });
+  let data={};try{data=await response.json();}catch(e){}
+  if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
+  if(data.asset_type==='image'){
+   const field=document.getElementById('creatorMediaImageIds');
+   field.value=(field.value.trim()?field.value.trim()+',':'')+data.id;
+  }else{document.getElementById('creatorMediaAudioId').value=data.id;}
+  out.textContent='Asset uploaded: '+data.asset_type+' · '+data.mime_type+' · '+data.byte_length+' bytes\nSHA-256: '+data.sha256+'\nAsset ID: '+data.id;
+ }catch(e){out.textContent='Media upload failed: '+e.message;}
+}
+async function bmoMediaCreateRender(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Creating local render job…';
+ try{
+  const imageIds=document.getElementById('creatorMediaImageIds').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const audioId=document.getElementById('creatorMediaAudioId').value.trim()||null;
+  const data=await bmoMediaRequest('/api/v1/creator/media/render-jobs','POST',{
+   creator_job_id:document.getElementById('creatorMediaJobId').value.trim(),
+   image_asset_ids:imageIds,audio_asset_id:audioId
+  });
+  document.getElementById('creatorMediaRenderId').value=data.id;
+  out.textContent='Render queued: '+data.id+'\nState: '+data.state+'\nAssets: '+data.asset_ids.length;
+ }catch(e){out.textContent='Could not queue render: '+e.message;}
+}
+async function bmoMediaRunRender(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Rendering vertical MP4…';
+ try{
+  const id=document.getElementById('creatorMediaRenderId').value.trim();
+  const data=await bmoMediaRequest('/api/v1/creator/media/render-jobs/'+encodeURIComponent(id)+'/run','POST',{});
+  out.textContent='Render state: '+data.state+'\nOutput: '+data.output_uri+'\nPublishing approval: still required separately.';
+ }catch(e){out.textContent='Render did not complete: '+e.message;}
+}
+async function bmoMediaDownload(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Preparing rendered MP4 download…';
+ try{
+  const id=document.getElementById('creatorMediaRenderId').value.trim();
+  const {base,token}=bmoRuntimeConfig();
+  const response=await fetch(base+'/api/v1/creator/media/render-jobs/'+encodeURIComponent(id)+'/download',{
+   headers:{Authorization:'Bearer '+token}
+  });
+  if(!response.ok){let data={};try{data=await response.json();}catch(e){}throw new Error(data.detail||('Backend returned HTTP '+response.status));}
+  const blob=await response.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');
+  link.href=url;link.download='bmo-render-'+id+'.mp4';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  out.textContent='MP4 download requested. Review the video before any sharing or publishing.';
+ }catch(e){out.textContent='Download failed: '+e.message;}
 }
 </script>
 </body></html>
