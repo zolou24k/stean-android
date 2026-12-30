@@ -626,13 +626,13 @@ function bmoResearchExportDigests(){
 }
 async function bmoResearchLoadDigests(){
  const history=document.getElementById('bmoResearchHistory'),status=document.getElementById('bmoResearchStatus');
- if(!history)return;history.textContent='Loading saved research digests…';
+ if(!history)return;window.bmoResearchDigestHistory=[];history.replaceChildren();history.textContent='Loading saved research digests…';
  try{
   const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=1');if(!jobs[0])throw new Error('Create a Creator job first.');
   const result=await bmoCreatorRequest('/api/v1/creator/research/digests?job_id='+encodeURIComponent(jobs[0].id)+'&limit=20');
   const items=result.items||[];
   window.bmoResearchDigestHistory=items;
-  if(!items.length){history.textContent='No saved digests for the latest Creator job yet.';return;}
+  if(!items.length){history.replaceChildren();history.textContent='No saved digests for the latest Creator job yet.';status.textContent='No saved research digests to export.';return;}
   history.replaceChildren();
   items.forEach((item,index)=>{
    const card=document.createElement('section');card.className='panel';card.style.margin='10px 0';card.style.padding='14px';
