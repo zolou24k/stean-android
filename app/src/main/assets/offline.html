@@ -278,7 +278,8 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <label class="muted" for="bmoResearchUrl">Public source URL (HTTPS)</label><input id="bmoResearchUrl" type="url" inputmode="url" placeholder="https://public-source.example/article">
 <label class="muted" for="bmoResearchTitle">Source title</label><input id="bmoResearchTitle" placeholder="Article or video title">
 <label class="muted" for="bmoResearchType">Source type</label><select id="bmoResearchType"><option value="web">Web article</option><option value="video">Public video</option><option value="paper">Research paper</option><option value="official">Official source</option><option value="community">Community post</option></select>
-<div class="actions"><button class="primary" type="button" onclick="bmoResearchRecordSource()">Record source</button><button type="button" onclick="bmoResearchRefreshSources()">Refresh sources</button><button type="button" onclick="bmoResearchFetchLatest()">Retrieve latest source page</button><button type="button" onclick="bmoResearchCreateDigest()">Run VEGAPUNK + CAESAR digest</button></div>
+<div class="actions"><button class="primary" type="button" onclick="bmoResearchRecordSource()">Record source</button><button type="button" onclick="bmoResearchRefreshSources()">Refresh sources</button><button type="button" onclick="bmoResearchFetchLatest()">Retrieve latest source page</button><button type="button" onclick="bmoResearchCreateDigest()">Run VEGAPUNK + CAESAR digest</button><button type="button" onclick="bmoResearchLoadDigests()">Load saved digest history</button></div>
+<div id="bmoResearchHistory" class="muted" aria-live="polite">Saved digest history will appear here.</div>
 <div id="bmoResearchStatus" class="response" role="status" aria-live="polite">Create a Creator job first, then add source URLs here.</div>
 <div id="bmoResearchSources" class="muted" aria-live="polite"></div>
 <textarea id="bmoResearchDigestOutput" readonly placeholder="Your source-grounded AI research brief will appear here."></textarea>
@@ -615,6 +616,26 @@ async function bmoResearchFetchLatest(){
   const result=await bmoCreatorRequest('/api/v1/creator/research/fetch-source',{method:'POST',body:JSON.stringify({source_id:rows[0].id})});
   status.textContent='Retrieved '+result.extracted_characters+' characters; SHA-256 '+result.content_sha256+'. Status: '+result.status+'. Page is not fact-verified.';
  }catch(e){status.textContent='Source retrieval failed: '+e.message;}
+}
+async function bmoResearchLoadDigests(){
+ const history=document.getElementById('bmoResearchHistory'),status=document.getElementById('bmoResearchStatus');
+ if(!history)return;history.textContent='Loading saved research digests…';
+ try{
+  const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=1');if(!jobs[0])throw new Error('Create a Creator job first.');
+  const result=await bmoCreatorRequest('/api/v1/creator/research/digests?job_id='+encodeURIComponent(jobs[0].id)+'&limit=20');
+  const items=result.items||[];
+  if(!items.length){history.textContent='No saved digests for the latest Creator job yet.';return;}
+  history.replaceChildren();
+  items.forEach((item,index)=>{
+   const card=document.createElement('section');card.className='panel';card.style.margin='10px 0';card.style.padding='14px';
+   const heading=document.createElement('h2');heading.textContent=(index+1)+'. '+item.topic+' · '+new Date(item.created_at).toLocaleString();card.appendChild(heading);
+   const meta=document.createElement('p');meta.className='muted';meta.textContent='Evidence: '+item.evidence_status+' · Fact verified: '+item.fact_verified+' · Sources: '+item.source_ids.length;card.appendChild(meta);
+   const brief=document.createElement('button');brief.type='button';brief.textContent='Show CAESAR brief';brief.addEventListener('click',()=>{const text=document.createElement('pre');text.className='response';text.style.whiteSpace='pre-wrap';text.textContent=item.caesar_brief;brief.replaceWith(text);});card.appendChild(brief);
+   const review=document.createElement('button');review.type='button';review.style.marginLeft='8px';review.textContent='Show VEGAPUNK review';review.addEventListener('click',()=>{const text=document.createElement('pre');text.className='response';text.style.whiteSpace='pre-wrap';text.textContent=item.vegapunk_review;review.replaceWith(text);});card.appendChild(review);
+   history.appendChild(card);
+  });
+  status.textContent='Loaded '+items.length+' saved research digest(s). Evidence remains retrieved but unverified.';
+ }catch(e){history.textContent='Digest history unavailable: '+e.message;}
 }
 async function bmoResearchCreateDigest(){
  const status=document.getElementById('bmoResearchStatus'),output=document.getElementById('bmoResearchDigestOutput');status.textContent='Asking VEGAPUNK to assess evidence, then CAESAR to synthesize…';output.value='';
