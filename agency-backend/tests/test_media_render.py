@@ -160,6 +160,16 @@ def test_local_render_completes_and_keeps_publication_unapproved(monkeypatch):
     assert download.content == b"fake-mp4-output"
 
 
+def test_readiness_reports_caption_track_support(monkeypatch):
+    from app import media_render
+    monkeypatch.setattr(media_render.shutil, "which", lambda name: "/usr/bin/ffmpeg")
+    response = client.get("/api/v1/creator/media/readiness")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["captions"] is True
+    assert "application/x-subrip" in data["supported_assets"]["captions"]
+
+
 def test_render_without_ffmpeg_fails_safely(monkeypatch):
     from app import media_render
     job_id = create_job()
