@@ -26,6 +26,13 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _as_utc_aware(value: datetime) -> datetime:
+    """Normalize SQLite's naive DateTime values and aware DB values to UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
 class TaskState(str, Enum):
     queued = "queued"
     pending_approval = "pending_approval"
@@ -238,7 +245,7 @@ def claim_task(task_id: str, worker_id: str = Query(min_length=2, max_length=80)
     if task is None:
         raise HTTPException(status_code=404, detail="Runtime task not found.")
     now = utc_now()
-    if task.state == TaskState.running.value and task.lease_expires_at and task.lease_expires_at > now:
+    if task.state == TaskState.running.value and task.lease_expires_at and _as_utc_aware(task.lease_expires_at) > now:
         raise HTTPException(status_code=409, detail="Task already has an active worker lease.")
     if task.state not in {TaskState.queued.value, TaskState.running.value}:
         raise HTTPException(status_code=409, detail="Task is not claimable.")
