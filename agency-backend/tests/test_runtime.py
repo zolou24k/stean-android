@@ -9,6 +9,7 @@ os.environ["BMO_AGENCY_API_TOKEN"] = "runtime-test-token"
 
 from app.auth import require_token
 from app.db import Base, get_db
+from app.runtime import AgentTask, AgentSchedule
 from app.main import app
 
 engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
