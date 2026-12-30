@@ -450,6 +450,64 @@ def run_next_internal_task(worker_id: str = Query(min_length=2, max_length=80), 
     return {"status": status, "task": TaskRead.model_validate(task).model_dump(mode="json")}
 
 
+@router.post("/worker/run-ai-next", dependencies=[Depends(require_token)])
+async def run_next_ai_task(worker_id: str = Query(min_length=2, max_length=80), db: Session = Depends(get_db)):
+    """Run one approved internal task through a configured encrypted-vault AI provider."""
+    from . import provider
+
+    task = db.scalars(
+        select(AgentTask)
+        .where(
+            AgentTask.state == TaskState.queued.value,
+            AgentTask.task_type.in_(SAFE_TASK_TYPES),
+            AgentTask.attempts < AgentTask.max_attempts,
+        )
+        .order_by(AgentTask.priority.asc(), AgentTask.created_at.asc())
+        .limit(1)
+    ).first()
+    if task is None:
+        return {"status": "idle", "message": "No eligible internal AI task is queued."}
+    task.state = TaskState.running.value
+    task.lease_owner = worker_id
+    task.lease_expires_at = utc_now() + timedelta(minutes=3)
+    task.attempts += 1
+    task.updated_at = utc_now()
+    db.commit()
+    db.refresh(task)
+    try:
+        result = await asyncio.to_thread(
+            provider.generate_agent_task_response,
+            task_type=task.task_type,
+            title=task.title,
+            description=task.description,
+            payload=task.payload or {},
+            assigned_agent=task.assigned_agent,
+        )
+        task.result = result
+        task.state = TaskState.completed.value
+        task.error_summary = ""
+        outcome = "completed"
+    except provider.ProviderNotConfigured as exc:
+        task.state = TaskState.queued.value
+        task.error_summary = str(exc)
+        outcome = "provider_not_configured"
+    except provider.ProviderFailure as exc:
+        task.state = TaskState.queued.value if task.attempts < task.max_attempts else TaskState.failed.value
+        task.error_summary = str(exc)
+        outcome = "retry_queued" if task.state == TaskState.queued.value else "failed"
+    finally:
+        task.lease_owner = ""
+        task.lease_expires_at = None
+        task.updated_at = utc_now()
+        _audit(db, "runtime.task.ai_worker_finished", task.id,
+               f"Worker={worker_id}; outcome={task.state}; external actions disabled.")
+        db.commit()
+        db.refresh(task)
+    if outcome == "provider_not_configured":
+        raise HTTPException(status_code=503, detail="No encrypted-vault AI provider is configured; task remains queued.")
+    return {"status": outcome, "task": TaskRead.model_validate(task).model_dump(mode="json")}
+
+
 @router.post("/schedules", response_model=ScheduleRead, status_code=201, dependencies=[Depends(require_token)])
 def create_schedule(payload: ScheduleCreate, db: Session = Depends(get_db)):
     schedule = AgentSchedule(**payload.model_dump(), next_run_at=utc_now() + timedelta(minutes=payload.interval_minutes))
