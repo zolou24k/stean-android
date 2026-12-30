@@ -2,6 +2,7 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -30,6 +31,16 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="BMO Agency Backend", version="0.1.0", description="Initial API and durable records; provider actions are not connected.", lifespan=lifespan)
+# The Android app loads a bundled file:// dashboard (Origin: null). The API
+# authenticates every private route with its bearer token; CORS enables that
+# dashboard to call the API without embedding credentials in the APK.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 
 
