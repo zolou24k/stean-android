@@ -183,10 +183,10 @@ def _render_slideshow(render: MediaRenderJob, assets: list[CreatorMediaAsset]) -
     manifest = work / "images.txt"
     with manifest.open("w", encoding="utf-8") as handle:
         for asset in image_assets:
-            path = Path(asset.storage_path).resolve().as_posix().replace("'", "'\\''")
-            handle.write(f"file '{path}'\nduration 4\n")
-        last_path = Path(image_assets[-1].storage_path).resolve().as_posix().replace("'", "'\\''")
-        handle.write(f"file '{last_path}'\n")
+            relative_path = os.path.relpath(Path(asset.storage_path).resolve(), work).replace("\\\\", "/")
+            handle.write(f"file '{relative_path}'\\nduration 4\\n")
+        last_relative_path = os.path.relpath(Path(image_assets[-1].storage_path).resolve(), work).replace("\\\\", "/")
+        handle.write(f"file '{last_relative_path}'\\n")
     output = root / "renders" / f"{render.id}.mp4"
     output.parent.mkdir(parents=True, exist_ok=True)
     command = [
@@ -203,7 +203,10 @@ def _render_slideshow(render: MediaRenderJob, assets: list[CreatorMediaAsset]) -
     else:
         command += ["-an"]
     command += ["-movflags", "+faststart", str(output)]
-    result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=False)
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=False, cwd=str(work))
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError("The local media renderer could not complete within its execution limits.") from exc
     if result.returncode != 0 or not output.is_file() or output.stat().st_size == 0:
         raise RuntimeError("FFmpeg could not render the supplied assets into an MP4.")
     return output
