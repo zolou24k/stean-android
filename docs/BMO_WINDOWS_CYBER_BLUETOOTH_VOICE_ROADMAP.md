@@ -28,12 +28,13 @@ BMO should:
 
 ## Voice Assistant Experience
 
-Target a hands-free assistant experience inspired by familiar assistants, without copying proprietary implementation:
-- User-configurable wake phrase such as “BMO,” subject to supported wake-word engine and Android background policy.
-- Natural speech input, spoken responses, conversational follow-up, and interruption/stop controls.
-- Configurable response style, voice, verbosity, and command confirmation.
-- Foreground service / notification controls, transparent microphone permission and listening indicator, local wake detection where feasible, and privacy-conscious handling of audio.
-- Avoid implying always-listening capability until it is implemented, battery-tested, and verified on the target device. Provide push-to-talk fallback and an obvious disable control.
+The required product goal is a genuinely conversational BMO speech assistant:
+- The wake phrase is **“BMO”** and should be available across the user's supported phone experience, not only a button in one dashboard. On Android this requires an opt-in foreground microphone service, persistent visible notification, explicit microphone permission, local wake detection where feasible, and battery/privacy testing. Do not claim system-wide wake is achieved until a real-device background test proves it.
+- After wake, capture natural verbal requests, respond by speech, support multi-turn conversation, listen again when appropriate, and provide stop/interrupt, mute, and disable controls. Voice should route to supported BMO actions and AI chat, not only fill a text box.
+- Configure BMO's spoken output voice. The user's requested ElevenLabs voice label is **Allen**. Import/use the actual voice asset or voice ID only after it is available and integrated; a label called Allen is not itself the voice. Keep ElevenLabs credentials in the protected backend secret manager, never the APK, UI storage, or chat. Clearly label system TTS fallback if Allen is unavailable.
+- Provide voice style, speed, language, verbosity, and command confirmation settings. Voice input/output should be available throughout BMO's app screens and supported app integrations.
+- Listening must be visibly indicated and user-controlled. Wake-word detection should be local where feasible; sending command audio to remote transcription requires clear disclosure. Avoid implying always-listening capability until implemented, battery-tested, and verified on the target device. Provide push-to-talk fallback and an obvious disable control.
+- Speech does not bypass approval gates: purchases, publishing, external messages, account changes, destructive actions, code edits, or other sensitive operations still require the defined user confirmation.
 
 ## Agentic Computer Operations
 
