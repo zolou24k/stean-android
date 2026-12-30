@@ -292,13 +292,13 @@ window.addEventListener('bmo-code-change-decision',event=>{
 });
 function bmoRequestSelfCodeApproval(requestId,summary){
  return new Promise((resolve,reject)=>{
-  if(!window.SteanNative||typeof SteanNative.requestSelfCodeChangeApproval!=='function'){
+  if(!window.SteanApproval||typeof SteanApproval.requestSelfCodeChangeApproval!=='function'){
    reject(new Error('Native approval dialog is available only in the Android app.'));
    return;
   }
   if(bmoPendingCodeApprovals.size){reject(new Error('Another source-change approval is already pending.'));return;}
   bmoPendingCodeApprovals.set(requestId,resolve);
-  try{SteanNative.requestSelfCodeChangeApproval(requestId,summary);}
+  try{SteanApproval.requestSelfCodeChangeApproval(requestId,summary);}
   catch(e){bmoPendingCodeApprovals.delete(requestId);reject(e);}
  });
 }
