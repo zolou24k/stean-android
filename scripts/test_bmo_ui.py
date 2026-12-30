@@ -72,7 +72,7 @@ required_ids = {
     "creatorMediaPanel", "creatorMediaJobId", "creatorMediaCaptionScript", "creatorMediaCaptionDraft", "creatorMediaFile", "creatorMediaImageIds",
     "creatorMediaAudioId", "creatorMediaCaptionId", "creatorMediaRenderId", "creatorMediaStatus",
     "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput",
-    "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus", "bmoVoicePanel", "bmoVoiceName", "bmoVoiceRate", "bmoVoiceStatus",
+    "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus", "bmoVoicePanel", "bmoVoiceName", "bmoVoiceRate", "bmoVoiceStatus", "bmoProgress80",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -92,7 +92,7 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
-if "prefers-reduced-motion:reduce" not in source.replace(" ", ""):
+if "aria-valuenow=\"74\"" not in source or "aria-valuemax=\"80\"" not in source or "7.5% of the target bar remains" not in source:\n    fail("80% progress meter must show the provisional estimate and remaining gap")\n\nif "prefers-reduced-motion:reduce" not in source.replace(" ", ""):
     fail("reduced-motion accessibility CSS missing")
 
 if ".bmo-room-mode>section:not(.active-room)" not in source:
