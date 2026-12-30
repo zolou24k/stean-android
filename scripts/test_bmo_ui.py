@@ -169,6 +169,8 @@ if "while this app screen is open" not in source:
 
 if 'onclick="bmoResearchExportDigests()"' not in source or "function bmoResearchExportDigests" not in source:
     fail("saved research digest history must offer a JSON export action")
+if "async window.bmoResearchDigestHistory" in source:
+    fail("research digest history state must be a normal variable declaration, not async")
 if "window.bmoResearchDigestHistory=items" not in source or "Load saved digest history before exporting." not in source:
     fail("research digest export must use loaded history and handle empty state")
 if "evidence_note:" not in source or "Evidence remains unverified." not in source:
