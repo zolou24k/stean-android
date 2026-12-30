@@ -65,6 +65,24 @@ def upload_srt(job_id, content="1\n00:00:00,000 --> 00:00:03,000\nHello from BMO
     )
 
 
+def test_script_caption_draft_returns_reviewable_srt():
+    response = client.post("/api/v1/creator/media/captions/draft", json={
+        "script": "Hello BMO. This is a sample short video script."
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["format"] == "srt"
+    assert data["review_required"] is True
+    assert data["audio_transcription"] is False
+    assert "00:00:00,000 -->" in data["caption_text"]
+    assert "Hello BMO." in data["caption_text"]
+
+
+def test_script_caption_draft_rejects_empty_script():
+    response = client.post("/api/v1/creator/media/captions/draft", json={"script": "   "})
+    assert response.status_code == 422
+
+
 def test_caption_upload_requires_valid_srt():
     job_id = create_job()
     accepted = upload_srt(job_id)
