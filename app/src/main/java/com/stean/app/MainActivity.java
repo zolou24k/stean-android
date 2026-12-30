@@ -23,7 +23,7 @@ import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     static final String HOME = "http://localhost:8000/";
-    static final String CLICK_MIC = "var m=document.getElementById('mic');if(m)m.click();";
+    static final String CLICK_MIC = "if(typeof voice==='function')voice();";
     WebView web;
     ValueCallback<Uri[]> fileCb;
     PermissionRequest pendingPerm;
