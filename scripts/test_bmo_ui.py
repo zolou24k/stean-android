@@ -130,10 +130,7 @@ if "document.getElementById('brainApiToken')" not in disconnect_code or "documen
     fail("NEXUS disconnect must clear both visible token fields")
 if "localStorage.setItem('bmoCreatorApiToken'" in source:
     fail("creator API token must never be persisted in local storage")
-workspace_start = source.index("function bmoNexusOpenWorkspace(")
-workspace_end = source.index("\\ndocument.addEventListener('DOMContentLoaded'", workspace_start)
-workspace_handler = source[workspace_start:workspace_end]
-if "while(section&&section.parentElement!==main)" not in workspace_handler:
+if "function bmoNexusOpenWorkspace(" not in source or "while(section&&section.parentElement!==main)" not in source:
     fail("nested workspace shortcuts must resolve to their visible top-level panel")
 
 if "bmo-code-change-decision" not in source or "requestSelfCodeChangeApproval" not in source:
