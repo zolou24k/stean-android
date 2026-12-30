@@ -18,7 +18,7 @@ from .model_router import router as model_router
 from .runtime import router as runtime_router, background_scheduler_loop
 from .revenue import router as revenue_router
 from .model_catalog import MODEL_CATALOG
-from . import model_discovery, creator_readiness
+from . import model_discovery, creator_readiness, system_readiness
 from .research_sources import router as research_sources_router, ResearchSource
 from . import research_discovery
 from .research_quality import router as research_quality_router
@@ -235,3 +235,9 @@ def discover_creator_research(
 def get_creator_readiness():
     """Report creator pipeline blockers without exposing credentials or implying readiness."""
     return creator_readiness.creator_readiness()
+
+
+@app.get("/api/v1/system/readiness", dependencies=[Depends(require_token)])
+def get_system_readiness():
+    """Report backend and Android-shell readiness without exposing secrets."""
+    return system_readiness.system_readiness()
