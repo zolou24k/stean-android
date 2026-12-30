@@ -880,7 +880,231 @@ async function bmoPaymentCreateSimulation(){
    transaction_reference:document.getElementById('paymentSimulationReference').value.trim()
   };
   const data=await bmoBusinessApi('/api/v1/payments/simulated-signals','POST',body);
-  out.textContent='SIMULATION ONLY · '+data.match_status+'\nAmount: +data.amount.toFixed(2)+'\nVerification: '+data.verification_status+'\nInvoice status is unchanged. No real payment was checked.';
+  out.textContent='SIMULATION ONLY · '+data.match_status+'\nAmount: \nVerification: '+data.verification_status+'\nInvoice status is unchanged. No real payment was checked.';
+ }catch(e){out.textContent='Simulation failed: '+e.message;}
+}
+async function bmoPaymentRefresh(){
+ const out=document.getElementById('bmoPaymentStatus');out.textContent='Loading simulation-only monitor…';
+ try{
+  const [caps,signals]=await Promise.all([
+   bmoBusinessApi('/api/v1/payments/monitor-capabilities'),
+   bmoBusinessApi('/api/v1/payments/simulated-signals?limit=20')
+  ]);
+  out.textContent='Mode: '+caps.mode+' · Live notifications: no · Live email: no · Real payment confirmation: no\nRecent fake signals:\n'+(signals.length?signals.map(s=>s.provider+'  · '+s.match_status+' · '+s.verification_status+' · '+s.source_event_id).join('\n'):'No simulated signals recorded.');
+ }catch(e){out.textContent='Payment simulator unavailable: '+e.message;}
+}
+</script>
+<script>
+/* Local owner-supplied media upload and render controls. */
+async function bmoMediaRequest(path,method='GET',body=null){
+ const {base,token}=bmoRuntimeConfig();const options={method,headers:{Authorization:'Bearer '+token}};
+ if(body!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+ const response=await fetch(base+path,options);let data={};try{data=await response.json();}catch(e){}
+ if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
+ return data;
+}
+async function bmoMediaUploadAsset(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Uploading selected owner-supplied media…';
+ try{
+  const jobId=document.getElementById('creatorMediaJobId').value.trim();
+  const file=document.getElementById('creatorMediaFile').files[0];
+  if(!jobId||!file)throw new Error('Enter a Creator job ID and choose an image or audio file.');
+  const {base,token}=bmoRuntimeConfig();const form=new FormData();form.append('file',file);
+  const response=await fetch(base+'/api/v1/creator/media/assets?creator_job_id='+encodeURIComponent(jobId),{
+   method:'POST',headers:{Authorization:'Bearer '+token},body:form
+  });
+  let data={};try{data=await response.json();}catch(e){}
+  if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
+  if(data.asset_type==='image'){
+   const field=document.getElementById('creatorMediaImageIds');
+   field.value=(field.value.trim()?field.value.trim()+',':'')+data.id;
+  }else{document.getElementById('creatorMediaAudioId').value=data.id;}
+  out.textContent='Asset uploaded: '+data.asset_type+' · '+data.mime_type+' · '+data.byte_length+' bytes\nSHA-256: '+data.sha256+'\nAsset ID: '+data.id;
+ }catch(e){out.textContent='Media upload failed: '+e.message;}
+}
+async function bmoMediaCreateRender(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Creating local render job…';
+ try{
+  const imageIds=document.getElementById('creatorMediaImageIds').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const audioId=document.getElementById('creatorMediaAudioId').value.trim()||null;
+  const data=await bmoMediaRequest('/api/v1/creator/media/render-jobs','POST',{
+   creator_job_id:document.getElementById('creatorMediaJobId').value.trim(),
+   image_asset_ids:imageIds,audio_asset_id:audioId
+  });
+  document.getElementById('creatorMediaRenderId').value=data.id;
+  out.textContent='Render queued: '+data.id+'\nState: '+data.state+'\nAssets: '+data.asset_ids.length;
+ }catch(e){out.textContent='Could not queue render: '+e.message;}
+}
+async function bmoMediaRunRender(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Rendering vertical MP4…';
+ try{
+  const id=document.getElementById('creatorMediaRenderId').value.trim();
+  const data=await bmoMediaRequest('/api/v1/creator/media/render-jobs/'+encodeURIComponent(id)+'/run','POST',{});
+  out.textContent='Render state: '+data.state+'\nOutput: '+data.output_uri+'\nPublishing approval: still required separately.';
+ }catch(e){out.textContent='Render did not complete: '+e.message;}
+}
+async function bmoMediaDownload(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Preparing rendered MP4 download…';
+ try{
+  const id=document.getElementById('creatorMediaRenderId').value.trim();
+  const {base,token}=bmoRuntimeConfig();
+  const response=await fetch(base+'/api/v1/creator/media/render-jobs/'+encodeURIComponent(id)+'/download',{
+   headers:{Authorization:'Bearer '+token}
+  });
+  if(!response.ok){let data={};try{data=await response.json();}catch(e){}throw new Error(data.detail||('Backend returned HTTP '+response.status));}
+  const blob=await response.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');
+  link.href=url;link.download='bmo-render-'+id+'.mp4';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  out.textContent='MP4 download requested. Review the video before any sharing or publishing.';
+ }catch(e){out.textContent='Download failed: '+e.message;}
+}
+</script>
+</body></html>+data.amount.toFixed(2)+'\nVerification: '+data.verification_status+'\nInvoice status is unchanged. No real payment was checked.';
+ }catch(e){out.textContent='Simulation failed: '+e.message;}
+}
+async function bmoPaymentRefresh(){
+ const out=document.getElementById('bmoPaymentStatus');out.textContent='Loading simulation-only monitor…';
+ try{
+  const [caps,signals]=await Promise.all([
+   bmoBusinessApi('/api/v1/payments/monitor-capabilities'),
+   bmoBusinessApi('/api/v1/payments/simulated-signals?limit=20')
+  ]);
+  out.textContent='Mode: '+caps.mode+' · Live notifications: no · Live email: no · Real payment confirmation: no\nRecent fake signals:\n'+(signals.length?signals.map(s=>s.provider+' +s.amount.toFixed(2)+' · '+s.match_status+' · '+s.verification_status+' · '+s.source_event_id).join('\n'):'No simulated signals recorded.');
+ }catch(e){out.textContent='Payment simulator unavailable: '+e.message;}
+}
+</script>
+<script>
+/* Local owner-supplied media upload and render controls. */
+async function bmoMediaRequest(path,method='GET',body=null){
+ const {base,token}=bmoRuntimeConfig();const options={method,headers:{Authorization:'Bearer '+token}};
+ if(body!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+ const response=await fetch(base+path,options);let data={};try{data=await response.json();}catch(e){}
+ if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
+ return data;
+}
+async function bmoMediaUploadAsset(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Uploading selected owner-supplied media…';
+ try{
+  const jobId=document.getElementById('creatorMediaJobId').value.trim();
+  const file=document.getElementById('creatorMediaFile').files[0];
+  if(!jobId||!file)throw new Error('Enter a Creator job ID and choose an image or audio file.');
+  const {base,token}=bmoRuntimeConfig();const form=new FormData();form.append('file',file);
+  const response=await fetch(base+'/api/v1/creator/media/assets?creator_job_id='+encodeURIComponent(jobId),{
+   method:'POST',headers:{Authorization:'Bearer '+token},body:form
+  });
+  let data={};try{data=await response.json();}catch(e){}
+  if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
+  if(data.asset_type==='image'){
+   const field=document.getElementById('creatorMediaImageIds');
+   field.value=(field.value.trim()?field.value.trim()+',':'')+data.id;
+  }else{document.getElementById('creatorMediaAudioId').value=data.id;}
+  out.textContent='Asset uploaded: '+data.asset_type+' · '+data.mime_type+' · '+data.byte_length+' bytes\nSHA-256: '+data.sha256+'\nAsset ID: '+data.id;
+ }catch(e){out.textContent='Media upload failed: '+e.message;}
+}
+async function bmoMediaCreateRender(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Creating local render job…';
+ try{
+  const imageIds=document.getElementById('creatorMediaImageIds').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const audioId=document.getElementById('creatorMediaAudioId').value.trim()||null;
+  const data=await bmoMediaRequest('/api/v1/creator/media/render-jobs','POST',{
+   creator_job_id:document.getElementById('creatorMediaJobId').value.trim(),
+   image_asset_ids:imageIds,audio_asset_id:audioId
+  });
+  document.getElementById('creatorMediaRenderId').value=data.id;
+  out.textContent='Render queued: '+data.id+'\nState: '+data.state+'\nAssets: '+data.asset_ids.length;
+ }catch(e){out.textContent='Could not queue render: '+e.message;}
+}
+async function bmoMediaRunRender(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Rendering vertical MP4…';
+ try{
+  const id=document.getElementById('creatorMediaRenderId').value.trim();
+  const data=await bmoMediaRequest('/api/v1/creator/media/render-jobs/'+encodeURIComponent(id)+'/run','POST',{});
+  out.textContent='Render state: '+data.state+'\nOutput: '+data.output_uri+'\nPublishing approval: still required separately.';
+ }catch(e){out.textContent='Render did not complete: '+e.message;}
+}
+async function bmoMediaDownload(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Preparing rendered MP4 download…';
+ try{
+  const id=document.getElementById('creatorMediaRenderId').value.trim();
+  const {base,token}=bmoRuntimeConfig();
+  const response=await fetch(base+'/api/v1/creator/media/render-jobs/'+encodeURIComponent(id)+'/download',{
+   headers:{Authorization:'Bearer '+token}
+  });
+  if(!response.ok){let data={};try{data=await response.json();}catch(e){}throw new Error(data.detail||('Backend returned HTTP '+response.status));}
+  const blob=await response.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');
+  link.href=url;link.download='bmo-render-'+id+'.mp4';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  out.textContent='MP4 download requested. Review the video before any sharing or publishing.';
+ }catch(e){out.textContent='Download failed: '+e.message;}
+}
+</script>
+</body></html>+s.amount.toFixed(2)+' · '+s.match_status+' · '+s.verification_status+' · '+s.source_event_id).join('\n'):'No simulated signals recorded.');
+ }catch(e){out.textContent='Payment simulator unavailable: '+e.message;}
+}
+</script>
+<script>
+/* Local owner-supplied media upload and render controls. */
+async function bmoMediaRequest(path,method='GET',body=null){
+ const {base,token}=bmoRuntimeConfig();const options={method,headers:{Authorization:'Bearer '+token}};
+ if(body!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+ const response=await fetch(base+path,options);let data={};try{data=await response.json();}catch(e){}
+ if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
+ return data;
+}
+async function bmoMediaUploadAsset(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Uploading selected owner-supplied media…';
+ try{
+  const jobId=document.getElementById('creatorMediaJobId').value.trim();
+  const file=document.getElementById('creatorMediaFile').files[0];
+  if(!jobId||!file)throw new Error('Enter a Creator job ID and choose an image or audio file.');
+  const {base,token}=bmoRuntimeConfig();const form=new FormData();form.append('file',file);
+  const response=await fetch(base+'/api/v1/creator/media/assets?creator_job_id='+encodeURIComponent(jobId),{
+   method:'POST',headers:{Authorization:'Bearer '+token},body:form
+  });
+  let data={};try{data=await response.json();}catch(e){}
+  if(!response.ok)throw new Error(data.detail?.message||data.detail||('Backend returned HTTP '+response.status));
+  if(data.asset_type==='image'){
+   const field=document.getElementById('creatorMediaImageIds');
+   field.value=(field.value.trim()?field.value.trim()+',':'')+data.id;
+  }else{document.getElementById('creatorMediaAudioId').value=data.id;}
+  out.textContent='Asset uploaded: '+data.asset_type+' · '+data.mime_type+' · '+data.byte_length+' bytes\nSHA-256: '+data.sha256+'\nAsset ID: '+data.id;
+ }catch(e){out.textContent='Media upload failed: '+e.message;}
+}
+async function bmoMediaCreateRender(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Creating local render job…';
+ try{
+  const imageIds=document.getElementById('creatorMediaImageIds').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const audioId=document.getElementById('creatorMediaAudioId').value.trim()||null;
+  const data=await bmoMediaRequest('/api/v1/creator/media/render-jobs','POST',{
+   creator_job_id:document.getElementById('creatorMediaJobId').value.trim(),
+   image_asset_ids:imageIds,audio_asset_id:audioId
+  });
+  document.getElementById('creatorMediaRenderId').value=data.id;
+  out.textContent='Render queued: '+data.id+'\nState: '+data.state+'\nAssets: '+data.asset_ids.length;
+ }catch(e){out.textContent='Could not queue render: '+e.message;}
+}
+async function bmoMediaRunRender(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Rendering vertical MP4…';
+ try{
+  const id=document.getElementById('creatorMediaRenderId').value.trim();
+  const data=await bmoMediaRequest('/api/v1/creator/media/render-jobs/'+encodeURIComponent(id)+'/run','POST',{});
+  out.textContent='Render state: '+data.state+'\nOutput: '+data.output_uri+'\nPublishing approval: still required separately.';
+ }catch(e){out.textContent='Render did not complete: '+e.message;}
+}
+async function bmoMediaDownload(){
+ const out=document.getElementById('creatorMediaStatus');out.textContent='Preparing rendered MP4 download…';
+ try{
+  const id=document.getElementById('creatorMediaRenderId').value.trim();
+  const {base,token}=bmoRuntimeConfig();
+  const response=await fetch(base+'/api/v1/creator/media/render-jobs/'+encodeURIComponent(id)+'/download',{
+   headers:{Authorization:'Bearer '+token}
+  });
+  if(!response.ok){let data={};try{data=await response.json();}catch(e){}throw new Error(data.detail||('Backend returned HTTP '+response.status));}
+  const blob=await response.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');
+  link.href=url;link.download='bmo-render-'+id+'.mp4';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  out.textContent='MP4 download requested. Review the video before any sharing or publishing.';
+ }catch(e){out.textContent='Download failed: '+e.message;}
+}
+</script>
+</body></html>+data.amount.toFixed(2)+'\nVerification: '+data.verification_status+'\nInvoice status is unchanged. No real payment was checked.';
  }catch(e){out.textContent='Simulation failed: '+e.message;}
 }
 async function bmoPaymentRefresh(){
