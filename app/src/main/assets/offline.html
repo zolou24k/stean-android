@@ -115,7 +115,13 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <section class="hero"><h1>Adventure awaits.</h1><div class="muted">Your colorful command center, with BMO always nearby. Chat is pinned to the bottom on mobile and desktop.</div><div class="meter"><i></i></div><div class="muted">BMO foundation · UI interactions and live calendar active</div></section>
 <section class="panel"><h2>Calendar &amp; upcoming events</h2><div class="grid" id="eventCountdowns"><div class="tile"><strong>New Year's Eve</strong><span>Countdown loading…</span></div><div class="tile"><strong>New Year's Day</strong><span>Countdown loading…</span></div><div class="tile"><strong>Valentine's Day</strong><span>Countdown loading…</span></div></div></section>
 <section class="panel" id="hybridBrainPanel"><h2>Hybrid Accelerator Brain · Model Hub</h2><div class="muted">Search the public model catalog for task-specialist AI models. BMO checks hub metadata only here; nothing downloads or installs automatically. Review exact licenses and model cards before use.</div><label for="brainApiBase" class="muted">Secure backend URL (HTTPS for hosted service)</label><input id="brainApiBase" type="url" placeholder="https://your-private-bmo-backend.example"><label for="brainApiToken" class="muted">Backend access token (session-only; never save in APK)</label><input id="brainApiToken" type="password" autocomplete="off" placeholder="Bearer token"><div class="responsive-grid" style="margin-top:10px"><select id="brainTask"><option value="text-generation">Text / chat / brand ideas</option><option value="text2text-generation">Summarize / transform text</option><option value="text-to-image">Image generation</option><option value="image-to-text">Image understanding</option><option value="automatic-speech-recognition">Speech transcription</option><option value="text-to-speech">Speech generation</option><option value="image-classification">Image classification</option><option value="sentence-similarity">Semantic search / similarity</option><option value="feature-extraction">Embeddings</option></select><input id="brainQuery" placeholder="Search model names or topics (optional)"></div><div class="actions"><button class="primary" type="button" onclick="discoverBrainModels()">Discover models</button><button type="button" onclick="clearBrainModels()">Clear results</button></div><div id="brainModelResults" class="response" aria-live="polite">Model hub search is ready. A private backend URL and access token are required to query it.</div><div class="muted">Discovery only: exact model licenses are not verified, and no model has been downloaded, installed, or benchmarked on this phone yet.</div></section>
-<section class="panel"><h2>Backend connection</h2><div class="muted" id="backend">Dashboard running locally. Backend disconnected.</div><div class="actions"><button class="primary" onclick="connectBackend()">Start &amp; connect backend</button></div></section>\n<section class="panel" id="agentRuntimePanel">
+<section class="panel"><h2>Backend connection</h2><div class="muted" id="backend">Dashboard running locally. Backend disconnected.</div><div class="actions"><button class="primary" onclick="connectBackend()">Start &amp; connect backend</button></div></section>
+<section class="panel" id="bmoSystemReadinessPanel">
+<h2>BMO · System Readiness Preflight</h2>
+<div class="muted">Check backend configuration without exposing keys or claiming live device/provider tests. This requires the authenticated backend connection in Model Hub.</div>
+<div class="actions"><button class="primary" type="button" onclick="bmoSystemReadinessCheck()">Run configuration preflight</button></div>
+<div id="bmoSystemReadinessStatus" class="response" role="status" aria-live="polite">Not checked. The report is configuration-only; production and phone readiness require separate validation.</div>
+</section>\n<section class="panel" id="agentRuntimePanel">
 <h2>Caesar · Live agent runtime</h2>
 <div class="muted">Connect this screen to your deployed BMO backend using the same secure backend URL and session-only token used by Model Hub. This panel talks to the persistent runtime API; it does not pretend queued tasks have executed.</div>
 <div class="responsive-grid">
@@ -520,6 +526,16 @@ async function bmoCreatorRequest(path,options={}){
  const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){data={detail:raw.slice(0,500)};}
  if(!response.ok)throw new Error(data.detail||('Backend returned HTTP '+response.status));
  return data;
+}
+async function bmoSystemReadinessCheck(){
+ const status=document.getElementById('bmoSystemReadinessStatus');
+ status.textContent='Checking backend configuration…';
+ try{
+  const report=await bmoCreatorRequest('/api/v1/system/readiness');
+  const checks=(report.checks||[]).map(item=>(item.configured?'✓ ':'• ')+item.label+': '+item.status);
+  const readiness=report.readiness||{};
+  status.textContent='Configuration checks: '+(readiness.configured_checks??'?')+'/'+(readiness.total_checks??'?')+' configured. Production ready: '+(readiness.ready_for_production?'yes':'no')+'\\nMode: '+(report.mode||'unknown')+'\\n'+checks.join('\\n')+'\\n\\nLimit: this does not test provider connectivity, live Android device behavior, microphone, Bluetooth, or deployment.';
+ }catch(e){status.textContent='Preflight unavailable: '+e.message+'. Enter the backend URL and session token in Model Hub, then test connection.';}
 }
 async function bmoCreatorConnect(){
  const status=document.getElementById('bmoCreatorConnectionStatus');status.textContent='Checking backend…';
