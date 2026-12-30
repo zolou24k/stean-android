@@ -70,7 +70,7 @@ required_ids = {
     "bmoBusinessStatus", "paymentSimulationEventId", "paymentSimulationProvider",
     "paymentSimulationAmount", "bmoPaymentStatus",
     "creatorMediaPanel", "creatorMediaJobId", "creatorMediaFile", "creatorMediaImageIds",
-    "creatorMediaAudioId", "creatorMediaRenderId", "creatorMediaStatus",
+    "creatorMediaAudioId", "creatorMediaCaptionId", "creatorMediaRenderId", "creatorMediaStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
