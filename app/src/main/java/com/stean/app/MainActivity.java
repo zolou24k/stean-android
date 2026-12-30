@@ -74,13 +74,13 @@ public class MainActivity extends Activity {
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame() && !"file".equals(r.getUrl().getScheme())) {
                     loaded = false;
-                    v.loadUrl("file:///android_asset/offline.html");
+                    v.loadUrl("file:///android_asset/shell.html");
                 }
             }
 
             @Override
             public void onPageFinished(WebView v, String url) {
-                // The bundled offline.html is the normal app entry point. Mark it
+                // The bundled shell.html is the normal app entry point. Mark it
                 // ready too, otherwise widget/voice intents remain pending forever.
                 loaded = true;
                 if (listenPending) {
@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
             }
         });
         // Launch the bundled BMO dashboard immediately; the local server is optional.
-        web.loadUrl("file:///android_asset/offline.html");
+        web.loadUrl("file:///android_asset/shell.html");
         handleIntent(getIntent());
     }
 

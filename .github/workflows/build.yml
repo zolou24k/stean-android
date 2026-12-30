@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, bmo-command-center-foundation, bmo-command-hub-repair, bmo-cuphead-open-world]
+    branches: [main, bmo-command-center-foundation, bmo-command-hub-repair, bmo-cuphead-open-world, bmo-shell-rebuild]
   workflow_dispatch:
 permissions:
   contents: write
@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run BMO UI structure and JavaScript syntax checks
         run: python scripts/test_bmo_ui.py
+      - name: Run new BMO shell checks
+        run: python scripts/test_bmo_shell.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
