@@ -71,7 +71,8 @@ required_ids = {
     "paymentSimulationAmount", "bmoPaymentStatus",
     "creatorMediaPanel", "creatorMediaJobId", "creatorMediaCaptionScript", "creatorMediaCaptionDraft", "creatorMediaFile", "creatorMediaImageIds",
     "creatorMediaAudioId", "creatorMediaCaptionId", "creatorMediaRenderId", "creatorMediaStatus",
-    "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput",\n    "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus",
+    "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput",
+    "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
