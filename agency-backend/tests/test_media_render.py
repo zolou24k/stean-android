@@ -178,6 +178,51 @@ def test_local_render_completes_and_keeps_publication_unapproved(monkeypatch):
     assert download.content == b"fake-mp4-output"
 
 
+def test_private_library_lists_completed_renders_without_enabling_publishing(monkeypatch):
+    from app import media_render
+    job_id = create_job()
+    image = upload_png(job_id).json()
+    queued = client.post("/api/v1/creator/media/render-jobs", json={
+        "creator_job_id": job_id,
+        "image_asset_ids": [image["id"]],
+    }).json()
+    render = MediaRenderJob(
+        id=queued["id"], creator_job_id=job_id, asset_ids=__import__("json").dumps([image["id"]]),
+        state="completed", output_path=str((media_render.media_root() / "renders" / "private.mp4")),
+    )
+    output = media_render.media_root() / "renders" / "private.mp4"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(b"private-video")
+    db = TestingSessionLocal()
+    try:
+        stored = db.get(MediaRenderJob, queued["id"])
+        stored.state = "completed"
+        stored.output_path = str(output)
+        db.commit()
+    finally:
+        db.close()
+
+    response = client.get("/api/v1/creator/media/library")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["count"] == 1
+    item = data["items"][0]
+    assert item["output_available"] is True
+    assert item["review_status"] == "ready_for_owner_review"
+    assert item["publishing_approved"] is False
+    assert data["external_sending_enabled"] is False
+    assert data["publishing_enabled"] is False
+    assert str(output) not in response.text
+
+
+def test_private_library_does_not_claim_temporary_storage_is_persistent(monkeypatch):
+    monkeypatch.delenv("BMO_MEDIA_PERSISTENT", raising=False)
+    response = client.get("/api/v1/creator/media/library")
+    assert response.status_code == 200
+    assert response.json()["storage"]["persistent_claim"] is False
+    assert "not verified as persistent" in response.json()["storage"]["warning"]
+
+
 def test_readiness_reports_caption_track_support(monkeypatch):
     from app import media_render
     monkeypatch.setattr(media_render.shutil, "which", lambda name: "/usr/bin/ffmpeg")
