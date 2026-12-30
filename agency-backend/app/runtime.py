@@ -4,6 +4,8 @@ This runtime coordinates bounded internal tasks. It does not execute arbitrary c
 publish content, send messages, spend money, alter accounts, or deploy software.
 External/provider execution adapters remain disabled until separately implemented.
 """
+import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 from uuid import uuid4
@@ -14,7 +16,7 @@ from sqlalchemy import Boolean, DateTime, Integer, JSON, String, Text, func, sel
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .auth import require_token
-from .db import Base, get_db
+from .db import Base, get_db, SessionLocal
 from .models import AuditEvent
 
 router = APIRouter(prefix="/api/v1/runtime", tags=["agent-runtime"])
@@ -300,9 +302,7 @@ def list_schedules(db: Session = Depends(get_db)):
     return list(db.scalars(select(AgentSchedule).order_by(AgentSchedule.next_run_at)).all())
 
 
-@router.post("/scheduler/tick", dependencies=[Depends(require_token)])
-def scheduler_tick(db: Session = Depends(get_db)):
-    now = utc_now()
+def _dispatch_due_schedules(db: Session, now: datetime) -> tuple[int, int]:
     due = list(db.scalars(select(AgentSchedule).where(
         AgentSchedule.enabled.is_(True), AgentSchedule.next_run_at <= now
     ).order_by(AgentSchedule.next_run_at).limit(50)).all())
@@ -319,8 +319,29 @@ def scheduler_tick(db: Session = Depends(get_db)):
         schedule.next_run_at = now + timedelta(minutes=schedule.interval_minutes)
         _audit(db, "runtime.schedule.dispatched", schedule.id, f"Created internal task {task.id}.")
         created += 1
+    return len(due), created
+
+
+async def background_scheduler_loop(poll_seconds: int = 15) -> None:
+    """Single-process scheduler loop; durable schedule/task records survive restarts."""
+    while True:
+        db = SessionLocal()
+        try:
+            _dispatch_due_schedules(db, utc_now())
+            db.commit()
+        except Exception:
+            db.rollback()
+            logging.getLogger("bmo.runtime").exception("Background scheduler tick failed")
+        finally:
+            db.close()
+        await asyncio.sleep(poll_seconds)
+
+
+@router.post("/scheduler/tick", dependencies=[Depends(require_token)])
+def scheduler_tick(db: Session = Depends(get_db)):
+    due_count, created = _dispatch_due_schedules(db, utc_now())
     db.commit()
-    return {"due_schedules": len(due), "tasks_created": created, "scheduler_mode": "durable_tick", "background_scheduler_enabled": False}
+    return {"due_schedules": due_count, "tasks_created": created, "scheduler_mode": "durable_tick", "background_scheduler_enabled": True}
 
 
 @router.get("/status", dependencies=[Depends(require_token)])
@@ -332,7 +353,7 @@ def runtime_status(db: Session = Depends(get_db)):
         "runtime": "durable_queue",
         "agents_registered": len(AGENTS),
         "task_counts": counts,
-        "scheduler": "persistent schedules; tick endpoint required",
+        "scheduler": "persistent schedules; background tick loop active when backend lifespan is running",
         "live_model_execution": False,
         "external_actions_enabled": False,
         "owner_approval_gates": True,
