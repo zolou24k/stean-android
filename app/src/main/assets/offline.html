@@ -1239,7 +1239,10 @@ async function bmoNexusRefresh(){
 function bmoNexusDisconnect(){
  sessionStorage.removeItem('bmoNexusApiToken');sessionStorage.removeItem('bmoCreatorApiToken');
  const token=document.getElementById('brainApiToken');if(token)token.value='';
- bmoNexusSetState('offline','Session token cleared. Backend URL remains saved locally; reconnect when ready.');
+ const creatorToken=document.getElementById('bmoCreatorApiToken');if(creatorToken)creatorToken.value='';
+ const creatorStatus=document.getElementById('bmoCreatorConnectionStatus');
+ if(creatorStatus)creatorStatus.textContent='Session token cleared. Reconnect before using creator or research services.';
+ bmoNexusSetState('offline','Session tokens cleared from storage and visible fields. Backend URL remains saved locally; reconnect when ready.');
 }
 function bmoNexusOpenWorkspace(targetId,label){
  const target=document.getElementById(targetId),main=document.querySelector('main');
