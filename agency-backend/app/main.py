@@ -1,3 +1,4 @@
+import asyncio
 import os
 from contextlib import asynccontextmanager
 
@@ -14,7 +15,7 @@ from .creator import router as creator_router
 from .agent_factory import router as agent_factory_router
 from .provider_vault import router as provider_vault_router
 from .model_router import router as model_router
-from .runtime import router as runtime_router
+from .runtime import router as runtime_router, background_scheduler_loop
 from .revenue import router as revenue_router
 from .model_catalog import MODEL_CATALOG
 from . import model_discovery, creator_readiness
@@ -31,7 +32,15 @@ ALLOWED_JOB_TYPES = {"discover", "verify", "qualify", "build_demo", "test_demo",
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    yield
+    scheduler_task = asyncio.create_task(background_scheduler_loop())
+    try:
+        yield
+    finally:
+        scheduler_task.cancel()
+        try:
+            await scheduler_task
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(title="BMO Agency Backend", version="0.1.0", description="Initial API and durable records; provider actions are not connected.", lifespan=lifespan)
