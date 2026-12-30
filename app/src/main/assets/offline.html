@@ -98,6 +98,25 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 #skyWorld .sky-copy{z-index:8}
 @media(max-width:420px){.sky-world{min-height:400px}.mobile-portals{grid-template-columns:repeat(2,minmax(0,1fr))}.actions{grid-template-columns:repeat(2,minmax(0,1fr))}.actions button{padding:11px 9px;font-size:12px}.bmo3d-controls{max-width:150px}}
 @media(min-width:680px){.mobile-portals{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* BMO NEXUS command cockpit: responsive, high-contrast, live-state-first. */
+.nexus-header{gap:10px}.nexus-head-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.nexus-network{font-size:9px;letter-spacing:.7px;font-weight:850;padding:7px 9px;border:1px solid #ffbd6b55;border-radius:20px;color:#ffd28d;background:#ffbd6b12;white-space:nowrap}
+.nexus-network[data-state="online"]{color:#9ff5c2;border-color:#9ff5c277;background:#9ff5c21a}
+.nexus-network[data-state="error"]{color:#ff9d9d;border-color:#ff9d9d77;background:#ff9d9d14}
+.nexus-workspace-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 14px;padding:10px;background:#061724ef;border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 28px #0004}
+.nexus-workspace-rail button{min-width:0;min-height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 3px;font-size:17px;color:var(--aqua);background:linear-gradient(145deg,#153c56,#0a2033);border-color:#65d9d12c}
+.nexus-workspace-rail button span{font-size:9px;line-height:1.15;color:var(--cream);text-align:center;overflow-wrap:anywhere}
+.nexus-overview{border-color:#65d9d16b;background:radial-gradient(ellipse at 100% 0,#3b91a64d,transparent 55%),linear-gradient(145deg,#153f5a,#081a2b)}
+.nexus-eyebrow{font-size:9px;font-weight:900;letter-spacing:1.7px;color:var(--sun);margin-bottom:9px}
+.nexus-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
+.nexus-overview-grid>div{min-width:0;padding:10px;border:1px solid #65d9d12d;border-radius:13px;background:#04152280}
+.nexus-overview-grid small{display:block;font-size:8px;letter-spacing:.8px;color:var(--muted);margin-bottom:5px}
+.nexus-overview-grid strong{display:block;font-size:10px;line-height:1.3;overflow-wrap:anywhere;color:#eafff9}
+.nexus-overview .actions{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+@media(min-width:680px){.nexus-workspace-rail{grid-template-columns:repeat(6,minmax(0,1fr))}.nexus-workspace-rail button{min-height:66px}.nexus-workspace-rail button span{font-size:10px}}
+@media(max-width:380px){.nexus-workspace-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px}.nexus-workspace-rail button span{font-size:8px}.nexus-network{font-size:8px;padding:6px}}
+
 </style>
 </head>
 <body>
@@ -1158,6 +1177,91 @@ async function bmoMediaDownload(){
  }catch(e){out.textContent='Download failed: '+e.message;}
 }
 </script>
+
+<script>
+/* NEXUS online bridge: online means authenticated runtime access, not just a reachable URL. */
+function bmoRuntimeConfig(){
+ const base=(document.getElementById('brainApiBase')?.value||localStorage.getItem('bmoNexusApiBase')||'').trim().replace(/\/$/,'');
+ const token=(document.getElementById('brainApiToken')?.value||sessionStorage.getItem('bmoNexusApiToken')||'').trim();
+ if(!base||!token)throw new Error('Enter the private backend URL and session-only API token in Model Hub first.');
+ const u=new URL(base);
+ if(u.protocol!=='https:'&&u.hostname!=='localhost'&&u.hostname!=='127.0.0.1')throw new Error('Hosted backend URLs must use HTTPS.');
+ return {base,token};
+}
+function bmoCreatorBase(){
+ const raw=(document.getElementById('bmoCreatorApiBase')?.value||localStorage.getItem('bmoNexusApiBase')||'').trim().replace(/\/$/,'');
+ if(!raw)throw new Error('Enter your backend HTTPS address first.');
+ const u=new URL(raw);if(u.protocol!=='https:'&&u.hostname!=='localhost'&&u.hostname!=='127.0.0.1')throw new Error('Use HTTPS for a hosted backend.');
+ return raw;
+}
+function bmoCreatorToken(){
+ const token=(document.getElementById('bmoCreatorApiToken')?.value||sessionStorage.getItem('bmoCreatorApiToken')||sessionStorage.getItem('bmoNexusApiToken')||'').trim();
+ if(!token)throw new Error('Enter your backend access token on this device. Do not paste it into chat.');
+ sessionStorage.setItem('bmoCreatorApiToken',token);return token;
+}
+function bmoNexusSetState(state,message){
+ const badge=document.getElementById('nexusNetworkBadge'),top=document.getElementById('nexusNetworkState'),live=document.getElementById('liveStatus'),out=document.getElementById('nexusConnectionStatus');
+ if(badge){badge.dataset.state=state;badge.textContent=state==='online'?'● BACKEND ONLINE':state==='error'?'● CONNECTION ERROR':'● BACKEND OFFLINE';}
+ if(top)top.textContent=state==='online'?'AUTHENTICATED ONLINE':state==='error'?'CONNECTION ERROR':'LOCAL / NOT CONNECTED';
+ if(live)live.textContent=state==='online'?'● NEXUS ONLINE':state==='error'?'● RECONNECT NEEDED':'● LOCAL MODE';
+ if(out&&message)out.textContent=message;
+}
+async function bmoNexusConnect(){
+ const base=(document.getElementById('brainApiBase')?.value||'').trim().replace(/\/$/,'');
+ const token=(document.getElementById('brainApiToken')?.value||'').trim();
+ if(!base||!token){bmoNexusSetState('error','Add the private backend HTTPS URL and session-only access token in Backend settings. The token is never saved to the APK or local storage.');document.getElementById('hybridBrainPanel')?.scrollIntoView({behavior:'smooth'});return;}
+ try{
+  const parsed=new URL(base);
+  if(parsed.protocol!=='https:'&&parsed.hostname!=='localhost'&&parsed.hostname!=='127.0.0.1')throw new Error('Hosted backend URLs must use HTTPS.');
+  bmoNexusSetState('offline','Checking backend health and authenticated runtime access…');
+  const health=await fetch(base+'/health',{headers:{Accept:'application/json'},cache:'no-store'});
+  if(!health.ok)throw new Error('Backend health returned HTTP '+health.status);
+  const healthData=await health.json();if(healthData.status!=='ok')throw new Error('Health endpoint did not confirm service status.');
+  const runtime=await fetch(base+'/api/v1/runtime/status',{headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store'});
+  if(!runtime.ok)throw new Error(runtime.status===401?'Backend rejected the access token (401).':'Authenticated runtime check returned HTTP '+runtime.status);
+  const runtimeData=await runtime.json();
+  localStorage.setItem('bmoNexusApiBase',base);sessionStorage.setItem('bmoNexusApiToken',token);
+  const baseField=document.getElementById('brainApiBase');if(baseField)baseField.value=base;
+  const tokenField=document.getElementById('brainApiToken');if(tokenField)tokenField.value=token;
+  bmoNexusSetState('online','Authenticated connection verified · '+(healthData.service||'BMO API')+' · '+(runtimeData.agents_registered??'unknown')+' registered agents · runtime '+(runtimeData.runtime||'reachable')+'. Backend URL saved on this device; token held in this app session only.');
+  const agent=document.getElementById('nexusAgentState');if(agent)agent.textContent=runtimeData.live_model_execution?'MODEL ROUTING ENABLED':'RUNTIME REACHABLE';
+  await bmoNexusRefresh();
+ }catch(e){bmoNexusSetState('error','Online connection not verified: '+e.message+'. Local dashboard remains available; no cloud task or external action was performed.');}
+}
+async function bmoNexusRefresh(){
+ try{
+  const data=await bmoRuntimeApi('/status');
+  bmoNexusSetState('online','Live status refreshed · runtime '+data.runtime+' · '+data.agents_registered+' registered agents · tasks '+JSON.stringify(data.task_counts)+' · approval gates '+(data.owner_approval_gates?'active':'not confirmed')+'.');
+  const agent=document.getElementById('nexusAgentState');if(agent)agent.textContent=data.live_model_execution?'MODEL ROUTING ENABLED':'RUNTIME REACHABLE';
+  return data;
+ }catch(e){bmoNexusSetState('error','Live status unavailable: '+e.message+'. Reconnect from this dashboard.');return null;}
+}
+function bmoNexusDisconnect(){
+ sessionStorage.removeItem('bmoNexusApiToken');sessionStorage.removeItem('bmoCreatorApiToken');
+ const token=document.getElementById('brainApiToken');if(token)token.value='';
+ bmoNexusSetState('offline','Session token cleared. Backend URL remains saved locally; reconnect when ready.');
+}
+function bmoNexusOpenWorkspace(targetId,label){
+ const target=document.getElementById(targetId),main=document.querySelector('main');
+ if(!target||!main){bmoNexusSetState('error','Workspace is not available in this build: '+label);return;}
+ const section=target.closest('section');
+ if(!section){target.scrollIntoView({behavior:'smooth',block:'start'});return;}
+ main.classList.add('bmo-room-mode');
+ main.querySelectorAll(':scope > section').forEach(node=>node.classList.toggle('active-room',node===section));
+ let heading=section.querySelector(':scope > .bmo-room-heading');
+ if(!heading){heading=document.createElement('div');heading.className='bmo-room-heading';const title=document.createElement('h2');title.textContent=label;const back=document.createElement('button');back.type='button';back.textContent='← Hub';back.addEventListener('click',returnToMobileWorld);heading.append(title,back);section.insertBefore(heading,section.firstChild);}
+ const live=document.getElementById('liveStatus');if(live)live.textContent='● '+label.toUpperCase();
+ section.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ const base=localStorage.getItem('bmoNexusApiBase')||'',token=sessionStorage.getItem('bmoNexusApiToken')||'';
+ const baseField=document.getElementById('brainApiBase');if(baseField&&!baseField.value)baseField.value=base;
+ const tokenField=document.getElementById('brainApiToken');if(tokenField&&!tokenField.value)tokenField.value=token;
+ if(base&&token){bmoNexusRefresh();setInterval(()=>{if(!document.hidden)bmoNexusRefresh();},60000);}
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sessionStorage.getItem('bmoNexusApiToken'))bmoNexusRefresh();});
+</script>
+
 </body></html>+data.amount.toFixed(2)+'\nVerification: '+data.verification_status+'\nInvoice status is unchanged. No real payment was checked.';
  }catch(e){out.textContent='Simulation failed: '+e.message;}
 }
