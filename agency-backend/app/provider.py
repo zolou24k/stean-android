@@ -9,6 +9,11 @@ import os
 
 import httpx
 
+from sqlalchemy import select
+
+from .db import SessionLocal
+from .provider_vault import ProviderConnection, decrypt_secret
+
 
 class ProviderNotConfigured(RuntimeError):
     pass
@@ -31,6 +36,49 @@ PROVIDERS = {
     "custom": ("BMO_CUSTOM_COMPAT_API_KEY", "BMO_CUSTOM_COMPAT_API_BASE", "BMO_CUSTOM_COMPAT_MODEL", "", ""),
     "legacy_creator": ("BMO_CREATOR_API_KEY", "BMO_CREATOR_API_BASE", "BMO_CREATOR_MODEL", "https://api.openai.com/v1", "gpt-4.1-mini"),
 }
+
+
+def configured_vault_providers() -> list[dict]:
+    """Read provider connection metadata and decrypt credentials only in backend memory."""
+    db = SessionLocal()
+    try:
+        items = db.scalars(select(ProviderConnection).order_by(ProviderConnection.provider_id)).all()
+        configured = []
+        for item in items:
+            if item.base_url and item.default_model and item.encrypted_api_key:
+                configured.append({
+                    "provider_id": item.provider_id,
+                    "api_key": decrypt_secret(item.encrypted_api_key),
+                    "base_url": item.base_url.rstrip("/"),
+                    "model": item.default_model,
+                })
+        return configured
+    finally:
+        db.close()
+
+
+def _request_plan_with_vault_credentials(*, connection: dict, topic: str, content_lane: str,
+                                         video_format: str, audience: str, duration_seconds: int,
+                                         research_context: str = "") -> dict:
+    response = httpx.post(
+        f"{connection['base_url']}/chat/completions",
+        headers={"Authorization": f"Bearer {connection['api_key']}", "Content-Type": "application/json"},
+        json={"model": connection["model"], "temperature": 0.7, "response_format": {"type": "json_object"},
+              "messages":[{"role":"system","content":"You are BMO's original-content writer and storyboard planner. Be honest about research limits."},
+                          {"role":"user","content":_prompt(topic=topic, content_lane=content_lane, video_format=video_format,
+                           audience=audience, duration_seconds=duration_seconds, research_context=research_context)}]},
+        timeout=90.0,
+    )
+    response.raise_for_status()
+    data = response.json()
+    plan = json.loads(data["choices"][0]["message"]["content"])
+    if not isinstance(plan, dict) or not isinstance(plan.get("script"), str) or not plan["script"].strip():
+        raise ProviderFailure("Provider returned an incomplete plan.")
+    if not isinstance(plan.get("scenes"), list):
+        raise ProviderFailure("Provider response has no scene list.")
+    plan["provider_used"] = connection["provider_id"]
+    plan["provider_failover"] = False
+    return plan
 
 
 def configured_provider_ids() -> list[str]:
@@ -103,20 +151,28 @@ def _request_plan(*, provider_id: str, topic: str, content_lane: str, video_form
 
 def generate_plan(*, topic: str, content_lane: str, video_format: str,
                   audience: str, duration_seconds: int, research_context: str = "") -> dict:
+    vault_connections = configured_vault_providers()
     provider_ids = configured_provider_ids()
-    if not provider_ids:
+    if not vault_connections and not provider_ids:
         raise ProviderNotConfigured(
-            "No compatible AI provider is configured. Set a provider key in backend secrets; see BMO_PROVIDER_HUB_SETUP.md."
+            "No compatible AI provider is configured. Save a provider in the encrypted Provider Hub or configure backend secrets."
         )
     errors = []
-    for index, provider_id in enumerate(provider_ids):
+    for index, connection in enumerate(vault_connections):
         try:
-            plan = _request_plan(provider_id=provider_id, topic=topic, content_lane=content_lane,
-                                 video_format=video_format, audience=audience, duration_seconds=duration_seconds, research_context=research_context)
+            plan = _request_plan_with_vault_credentials(connection=connection, topic=topic, content_lane=content_lane,
+                video_format=video_format, audience=audience, duration_seconds=duration_seconds, research_context=research_context)
             plan["provider_failover"] = index > 0
             return plan
+        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError, ProviderFailure):
+            errors.append(connection["provider_id"])
+    for provider_id in provider_ids:
+        try:
+            plan = _request_plan(provider_id=provider_id, topic=topic, content_lane=content_lane,
+                video_format=video_format, audience=audience, duration_seconds=duration_seconds, research_context=research_context)
+            plan["provider_failover"] = bool(errors)
+            return plan
         except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError, ProviderFailure, ProviderNotConfigured):
-            # Don't log credentials or provider response bodies. Continue to the next configured route.
             errors.append(provider_id)
     raise ProviderFailure(
         "All configured AI provider routes failed. Tried: " + ", ".join(errors) +
