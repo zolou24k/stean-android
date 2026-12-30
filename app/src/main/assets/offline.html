@@ -134,7 +134,7 @@ button,.tile,.mobile-portal{min-height:44px;touch-action:manipulation}
 <select id="runtimeTaskType"><option value="plan">Plan</option><option value="research_digest">Research digest</option><option value="quality_review">Quality review</option><option value="status_report">Status report</option><option value="agent_handoff">Agent handoff</option></select>
 <label class="muted" for="runtimeTaskAgent">Assigned agent</label>
 <select id="runtimeTaskAgent"><option>CAESAR</option><option>VEGAPUNK</option><option>MUSE_SPARK</option><option>SENTINEL</option><option>BMO</option></select>
-<div class="actions"><button class="primary" type="button" onclick="bmoRuntimeCreateTask()">Queue internal task</button><button type="button" onclick="bmoRuntimeOrchestrate()">Create specialist team plan</button></div>
+<div class="actions"><button class="primary" type="button" onclick="bmoRuntimeCreateTask()">Queue internal task</button><button type="button" onclick="bmoRuntimeOrchestrate()">Create specialist team plan</button><button type="button" onclick="bmoRuntimeRunNext()">Process next local task</button></div>
 <div id="bmoRuntimeActionStatus" class="response" aria-live="polite">Internal tasks are queued for a worker. No external publishing, messaging, purchases, or account changes are enabled here.</div>
 <div class="divider" style="height:1px;background:var(--line);margin:14px 0"></div>
 <strong>Recurring internal schedule</strong>
@@ -674,6 +674,19 @@ async function bmoRuntimeCreateSchedule(){
  out.textContent='Saving recurring schedule…';
  try{const data=await bmoRuntimeApi('/schedules','POST',{name,task_type:'status_report',title:name,description:'Recurring internal status report from BMO Android.',interval_minutes:interval,assigned_agent:'CAESAR'});out.textContent='Schedule saved: '+data.id+'\nNext run: '+data.next_run_at+'\nThe backend scheduler must be running for dispatch.';}
  catch(e){out.textContent='Schedule was not saved: '+e.message;}
+}
+</script>
+
+<script>
+async function bmoRuntimeRunNext(){
+ const out=document.getElementById('bmoRuntimeActionStatus');
+ out.textContent='Processing one bounded internal task…';
+ try{
+  const data=await bmoRuntimeApi('/worker/run-next?worker_id=android-command-center','POST');
+  if(data.status==='idle'){out.textContent=data.message;return;}
+  out.textContent='Local worker outcome: '+data.status+'\nTask: '+data.task.title+'\nState: '+data.task.state+'\nResult: '+JSON.stringify(data.task.result)+'\nNo live model or external service was called.';
+  await bmoRuntimeRefresh();await bmoRuntimeLoadTasks();
+ }catch(e){out.textContent='Local worker could not run: '+e.message;}
 }
 </script>
 </body></html>
