@@ -243,3 +243,33 @@ def test_simulation_expired_sqlite_lease_can_be_reclaimed():
     assert reclaimed.status_code == 200
     assert reclaimed.json()["lease_owner"] == "expired-b"
     assert reclaimed.json()["attempts"] == 2
+
+
+
+def test_simulation_scheduler_double_tick_does_not_duplicate_due_task():
+    from datetime import datetime, timedelta, timezone
+    schedule = client.post("/api/v1/runtime/schedules", json={
+        "name": "Simulation duplicate tick guard",
+        "task_type": "status_report",
+        "title": "One scheduled status snapshot",
+        "interval_minutes": 5,
+    })
+    assert schedule.status_code == 201
+    schedule_id = schedule.json()["id"]
+    db = TestingSessionLocal()
+    try:
+        stored = db.get(AgentSchedule, schedule_id)
+        stored.next_run_at = datetime.now(timezone.utc) - timedelta(seconds=2)
+        db.commit()
+    finally:
+        db.close()
+
+    first = client.post("/api/v1/runtime/scheduler/tick")
+    second = client.post("/api/v1/runtime/scheduler/tick")
+    assert first.status_code == 200
+    assert first.json()["tasks_created"] == 1
+    assert second.status_code == 200
+    assert second.json()["tasks_created"] == 0
+    created = [task for task in client.get("/api/v1/runtime/tasks").json()
+               if task["idempotency_key"] and task["idempotency_key"].startswith(f"schedule:{schedule_id}:")]
+    assert len(created) == 1
