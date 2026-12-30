@@ -88,6 +88,27 @@ textarea,input,select{width:100%;background:#061724;color:var(--cream);border:1p
 <section class="panel" id="gcCreatorPanel">
 <h2>GC YouTube Creator · Phase 1</h2>
 <div class="muted">Local creator workspace: plan ideas, draft scripts, build upload metadata, and queue production tasks. Real AI generation, rendered video, and YouTube publishing require connected services and are not active in this offline build.</div>
+<div class="panel" id="bmoCreatorConnection" style="margin-top:14px;background:linear-gradient(145deg,#102f43,#091c2b)">
+<h2>Secure creator backend connection</h2>
+<div class="muted">Connect the hosted BMO backend to create saved production jobs, discover public trend signals, and request AI script/storyboard plans. The access token is kept only for this app session and is never written into the APK or local storage. Media rendering and YouTube upload remain unavailable until their separate integrations are implemented and tested.</div>
+<label class="muted" for="bmoCreatorApiBase">Backend HTTPS address</label>
+<input id="bmoCreatorApiBase" type="url" inputmode="url" placeholder="https://your-bmo-backend.example">
+<label class="muted" for="bmoCreatorApiToken">Backend access token (session only)</label>
+<input id="bmoCreatorApiToken" type="password" autocomplete="off" placeholder="Paste backend token here on your device">
+<div class="actions">
+<button type="button" onclick="bmoCreatorSaveConnection()">Save address for this device</button>
+<button type="button" onclick="bmoCreatorConnect()">Test connection</button>
+<button type="button" onclick="bmoCreatorForgetToken()">Clear session token</button>
+</div>
+<div class="response" id="bmoCreatorConnectionStatus" role="status" aria-live="polite">Not connected. No credentials are stored in this app yet.</div>
+<div class="actions">
+<button type="button" onclick="bmoCreatorDiscover()">Discover public research signals</button>
+<button class="primary" type="button" onclick="bmoCreatorGeneratePlan()">Create job and generate AI plan</button>
+<button type="button" onclick="bmoCreatorRefreshJobs()">Refresh saved jobs</button>
+</div>
+<div class="response" id="bmoCreatorJobStatus" role="status" aria-live="polite">No backend job loaded.</div>
+<div id="bmoCreatorJobs" class="muted" aria-live="polite"></div>
+</div>
 <div class="panel" id="bmoCreatorCharter" style="margin-top:14px;background:linear-gradient(145deg,#153c4c,#0a2030)">
 <h2>BMO's Creator Ideals · His own editorial standards</h2>
 <div class="muted">BMO is not just a trend-chaser. These are his standing values for deciding what he wants to create and recommend. A user's request or a viral trend cannot override them. He can decline an idea, explain why, and suggest a better version; he never silently publishes or pretends an idea passed review.</div>
@@ -257,7 +278,93 @@ function bmoQueueVideoBrief(){
  saveTasks();renderTasks();
  document.getElementById('bmoStudioStatus').textContent='Pipeline plan saved in the local task queue. No production jobs or external actions have run.';
 }
-function gcGenerateDraft(){const niche=document.getElementById('gcNiche').value,format=document.getElementById('gcFormat').value,audience=document.getElementById('gcAudience').value.trim()||'general audience',seed=document.getElementById('gcSeed').value.trim()||'an unexpected everyday situation';const short=format.includes('Short');const hook=short?'“You will not believe how '+seed+' turns out…”':'What if '+seed+' led to a completely unexpected result?';const beats=short?'1) Cold open / hook (0–3s)\n2) Set up the situation (3–12s)\n3) Escalate with 2 quick beats (12–35s)\n4) Reveal / punchline (35–50s)\n5) Short closing question (50–60s)':'1) Hook and premise\n2) Context and stakes\n3) Three story / explanation beats\n4) Twist or takeaway\n5) Wrap-up and audience question';const title=seed.charAt(0).toUpperCase()+seed.slice(1)+' — '+(short?'The Twist #Shorts':'The Unexpected Story');const packageText='GC CREATOR STARTER PACKAGE\nContent lane: '+niche+'\nFormat: '+format+'\nAudience/tone: '+audience+'\nTopic: '+seed+'\n\nHOOK\n'+hook+'\n\nSCRIPT BEATS\n'+beats+'\n\nTITLE OPTION\n'+title+'\n\nDESCRIPTION DRAFT\nA quick '+niche+' video exploring '+seed+'. Watch to the end for the twist.\n\nTHUMBNAIL CONCEPT\nOne clear expressive subject, strong contrast, 2–4 readable words, no misleading claim.\n\nPRODUCTION CHECKLIST\n[ ] Expand beats into original finished script\n[ ] Verify facts / originality / rights / audience suitability\n[ ] Record or generate approved visuals and narration\n[ ] Edit, captions, audio mix, vertical/landscape export\n[ ] Watch final render and approve\n[ ] Prepare YouTube title, description, thumbnail, audience settings\n[ ] Upload / schedule only after account connection and approval\n\nSTATUS: local starter template only; no video rendered, account accessed, or post published.';document.getElementById('gcDraft').value=packageText;document.getElementById('gcDraftStatus').textContent='Starter package generated locally. Review and expand it; no AI provider or video engine has run.';}
+
+// Creator backend integration. Secrets are session-only; no token is persisted.
+function bmoCreatorBase(){
+ const raw=(document.getElementById('bmoCreatorApiBase')?.value||'').trim().replace(/\/$/,'');
+ if(!raw)throw new Error('Enter your backend HTTPS address first.');
+ const u=new URL(raw);
+ if(u.protocol!=='https:' && u.hostname!=='localhost' && u.hostname!=='127.0.0.1')throw new Error('Use HTTPS for a hosted backend.');
+ return raw;
+}
+function bmoCreatorToken(){
+ const token=(document.getElementById('bmoCreatorApiToken')?.value||'').trim()||sessionStorage.getItem('bmoCreatorApiToken')||'';
+ if(!token)throw new Error('Enter your backend access token on this device. Do not paste it into chat.');
+ sessionStorage.setItem('bmoCreatorApiToken',token);
+ return token;
+}
+function bmoCreatorSaveConnection(){
+ try{const base=bmoCreatorBase();localStorage.setItem('bmoCreatorApiBase',base);document.getElementById('bmoCreatorConnectionStatus').textContent='Backend address saved on this device. The token is not saved; enter it again next app session.';}
+ catch(e){document.getElementById('bmoCreatorConnectionStatus').textContent=e.message;}
+}
+function bmoCreatorForgetToken(){
+ sessionStorage.removeItem('bmoCreatorApiToken');
+ const field=document.getElementById('bmoCreatorApiToken');if(field)field.value='';
+ const status=document.getElementById('bmoCreatorConnectionStatus');if(status)status.textContent='Session token cleared from this page.';
+}
+async function bmoCreatorRequest(path,options={}){
+ const base=bmoCreatorBase(),token=bmoCreatorToken();
+ const response=await fetch(base+path,{...options,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json',...(options.headers||{})}});
+ const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){data={detail:raw.slice(0,500)};}
+ if(!response.ok)throw new Error(data.detail||('Backend returned HTTP '+response.status));
+ return data;
+}
+async function bmoCreatorConnect(){
+ const status=document.getElementById('bmoCreatorConnectionStatus');status.textContent='Checking backend…';
+ try{
+  const base=bmoCreatorBase();localStorage.setItem('bmoCreatorApiBase',base);
+  const health=await fetch(base+'/health');if(!health.ok)throw new Error('Backend health check failed (HTTP '+health.status+').');
+  const data=await bmoCreatorRequest('/api/v1/creator/readiness');
+  const score=data.configuration_score||{};
+  const missing=(data.implementation||[]).filter(x=>!x.implemented).map(x=>x.label);
+  status.textContent='Connected. Provider setup: '+(score.configured??'?')+'/'+(score.total??'?')+' configured. '+missing.length+' implementation milestones remain. AI planning may still require a configured text provider.';
+  await bmoCreatorRefreshJobs();
+ }catch(e){status.textContent='Connection not confirmed: '+e.message;}
+}
+function bmoCreatorPayload(){
+ const format=(document.getElementById('gcFormat')?.value||'').includes('long-form')?'Long-form':'Short';
+ const topic=(document.getElementById('gcSeed')?.value||document.getElementById('bmoStudioSeed')?.value||'').trim();
+ if(topic.length<3)throw new Error('Enter a topic seed of at least three characters first.');
+ return {topic,content_lane:document.getElementById('gcNiche')?.value||'general',format,audience:document.getElementById('gcAudience')?.value||'general audience',target_duration_seconds:format==='Long-form'?900:60,idempotency_key:'bmo-'+Date.now()+'-'+Math.random().toString(36).slice(2,9)};
+}
+async function bmoCreatorDiscover(){
+ const status=document.getElementById('bmoCreatorJobStatus');status.textContent='Discovering public trend and configured feed signals…';
+ try{
+  const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=1');
+  const latest=jobs[0];if(!latest){status.textContent='Create a job first so research signals can be attached to it.';return;}
+  const result=await bmoCreatorRequest('/api/v1/creator/research/discover?limit=20&job_id='+encodeURIComponent(latest.id));
+  status.textContent='Research signals collected: '+(result.items||[]).length+'. Attached: '+(result.recorded_to_job||0)+'. Duplicates skipped: '+(result.duplicates_skipped||0)+'. Signals are inspiration leads, not verified facts.';
+ }catch(e){status.textContent='Research discovery unavailable: '+e.message;}
+}
+async function bmoCreatorGeneratePlan(){
+ const status=document.getElementById('bmoCreatorJobStatus');status.textContent='Creating a saved creator job…';
+ try{
+  const payload=bmoCreatorPayload();
+  const job=await bmoCreatorRequest('/api/v1/creator/jobs',{method:'POST',body:JSON.stringify(payload)});
+  status.textContent='Job '+job.id+' saved. Requesting AI script and storyboard plan…';
+  const planned=await bmoCreatorRequest('/api/v1/creator/jobs/'+encodeURIComponent(job.id)+'/generate-plan',{method:'POST',body:'{}'});
+  const draft=planned.script_text||'';
+  document.getElementById('gcDraft').value=draft;
+  const details=planned.provider_result?JSON.parse(planned.provider_result):{};
+  const scenes=Array.isArray(details.scenes)?details.scenes:[];
+  if(scenes.length)document.getElementById('bmoStudioBrief').value='AI STORYBOARD PLAN\n'+scenes.map((scene,i)=>(i+1)+'. '+(scene.title||scene.scene||'Scene')+'\n'+JSON.stringify(scene,null,2)).join('\n\n');
+  document.getElementById('gcDraftStatus').textContent='AI-generated script draft loaded from saved job '+planned.id+'. Review it; no video has been rendered or published.';
+  status.textContent='AI plan ready for review. Job '+planned.id+'. Research leads, if attached, remain unverified. No media rendering or upload occurred.';
+  await bmoCreatorRefreshJobs();
+ }catch(e){status.textContent='AI plan not completed: '+e.message;}
+}
+async function bmoCreatorRefreshJobs(){
+ const target=document.getElementById('bmoCreatorJobs');if(!target)return;
+ try{
+  const jobs=await bmoCreatorRequest('/api/v1/creator/jobs?limit=10');
+  target.innerHTML=jobs.length?'<strong>Recent saved creator jobs</strong><br>'+jobs.map(j=>'• '+String(j.topic).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+' — '+j.state+' / '+j.stage).join('<br>'):'No saved creator jobs yet.';
+ }catch(e){target.textContent='Job list unavailable: '+e.message;}
+}
+function bmoCreatorInitConnection(){
+ const base=localStorage.getItem('bmoCreatorApiBase')||'';
+ const field=document.getElementById('bmoCreatorApiBase');if(field)field.value=base;
+}
+\nfunction gcGenerateDraft(){const niche=document.getElementById('gcNiche').value,format=document.getElementById('gcFormat').value,audience=document.getElementById('gcAudience').value.trim()||'general audience',seed=document.getElementById('gcSeed').value.trim()||'an unexpected everyday situation';const short=format.includes('Short');const hook=short?'“You will not believe how '+seed+' turns out…”':'What if '+seed+' led to a completely unexpected result?';const beats=short?'1) Cold open / hook (0–3s)\n2) Set up the situation (3–12s)\n3) Escalate with 2 quick beats (12–35s)\n4) Reveal / punchline (35–50s)\n5) Short closing question (50–60s)':'1) Hook and premise\n2) Context and stakes\n3) Three story / explanation beats\n4) Twist or takeaway\n5) Wrap-up and audience question';const title=seed.charAt(0).toUpperCase()+seed.slice(1)+' — '+(short?'The Twist #Shorts':'The Unexpected Story');const packageText='GC CREATOR STARTER PACKAGE\nContent lane: '+niche+'\nFormat: '+format+'\nAudience/tone: '+audience+'\nTopic: '+seed+'\n\nHOOK\n'+hook+'\n\nSCRIPT BEATS\n'+beats+'\n\nTITLE OPTION\n'+title+'\n\nDESCRIPTION DRAFT\nA quick '+niche+' video exploring '+seed+'. Watch to the end for the twist.\n\nTHUMBNAIL CONCEPT\nOne clear expressive subject, strong contrast, 2–4 readable words, no misleading claim.\n\nPRODUCTION CHECKLIST\n[ ] Expand beats into original finished script\n[ ] Verify facts / originality / rights / audience suitability\n[ ] Record or generate approved visuals and narration\n[ ] Edit, captions, audio mix, vertical/landscape export\n[ ] Watch final render and approve\n[ ] Prepare YouTube title, description, thumbnail, audience settings\n[ ] Upload / schedule only after account connection and approval\n\nSTATUS: local starter template only; no video rendered, account accessed, or post published.';document.getElementById('gcDraft').value=packageText;document.getElementById('gcDraftStatus').textContent='Starter package generated locally. Review and expand it; no AI provider or video engine has run.';}
 function gcQueueProduction(){const draft=document.getElementById('gcDraft').value.trim();if(!draft){document.getElementById('gcDraftStatus').textContent='Generate a starter draft first, then queue the production checklist.';return;}const seed=document.getElementById('gcSeed').value.trim()||'GC content draft';tasks.push({text:'GC YouTube production checklist: '+seed,kind:'gc_production',done:false,createdAt:Date.now(),status:'queued_not_executed',draftPackage:draft});saveTasks();renderTasks();document.getElementById('gcDraftStatus').textContent='Production checklist added to BMO’s on-device queue. It is saved locally and has not been executed or published.';}
 
 function clearCommand(){document.getElementById('cmd').value='';document.getElementById('out').textContent='Console cleared.';}
@@ -392,5 +499,5 @@ async function youtubeApi(path,method='GET'){const {base,token}=youtubeApiConfig
 async function checkYouTubeConnection(){const out=document.getElementById('youtubeConnectionStatus');out.textContent='Checking backend connection…';try{const data=await youtubeApi('/status');out.textContent=data.connected?'Connected channel: '+data.channel.title+'\nChannel ID: '+data.channel.id+'\nGranted access: '+data.granted_scopes.join(', ')+'\nUploads: DISABLED · Public publishing: DISABLED':(data.configured?'Backend ready for Google authorization. No channel connected yet.':'Backend is reachable, but Google OAuth or token encryption secrets are not configured.');}catch(error){out.textContent='YouTube connection check failed: '+error.message;}}
 async function connectYouTubeChannel(){const out=document.getElementById('youtubeConnectionStatus');out.textContent='Preparing secure Google authorization…';try{const data=await youtubeApi('/connect','POST');if(!data.authorization_url)throw new Error('Backend did not return an authorization URL.');out.textContent='Opening Google sign-in. Review the account and requested read-only YouTube permission there.';if(window.SteanNative&&typeof window.SteanNative.openExternalUrl==='function')window.SteanNative.openExternalUrl(data.authorization_url);else window.location.href=data.authorization_url;}catch(error){out.textContent='Could not start YouTube connection: '+error.message;}}
 async function disconnectYouTubeChannel(){const out=document.getElementById('youtubeConnectionStatus');if(!confirm('Disconnect the saved YouTube channel from BMO?'))return;out.textContent='Removing saved connection…';try{await youtubeApi('/disconnect','POST');out.textContent='YouTube connection removed. No videos were uploaded or published.';}catch(error){out.textContent='Disconnect failed: '+error.message;}}
-</script>
+bmoCreatorInitConnection();\n</script>
 </body></html>
