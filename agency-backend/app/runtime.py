@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Boolean, DateTime, Integer, JSON, String, Text, select
+from sqlalchemy import Boolean, DateTime, Integer, JSON, String, Text, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .auth import require_token
@@ -248,7 +248,7 @@ def heartbeat_task(task_id: str, worker_id: str = Query(min_length=2, max_length
 
 
 @router.post("/tasks/{task_id}/complete", response_model=TaskRead, dependencies=[Depends(require_token)])
-def complete_task(task_id: str, worker_id: str = Query(min_length=2, max_length=80), result: dict, db: Session = Depends(get_db)):
+def complete_task(task_id: str, result: dict, worker_id: str = Query(min_length=2, max_length=80), db: Session = Depends(get_db)):
     task = db.get(AgentTask, task_id)
     if task is None:
         raise HTTPException(status_code=404, detail="Runtime task not found.")
@@ -268,7 +268,7 @@ def complete_task(task_id: str, worker_id: str = Query(min_length=2, max_length=
 
 
 @router.post("/tasks/{task_id}/fail", response_model=TaskRead, dependencies=[Depends(require_token)])
-def fail_task(task_id: str, worker_id: str = Query(min_length=2, max_length=80), error: str = Field(default="Worker failed.", max_length=2000), db: Session = Depends(get_db)):
+def fail_task(task_id: str, worker_id: str = Query(min_length=2, max_length=80), error: str = Query(default="Worker failed.", max_length=2000), db: Session = Depends(get_db)):
     task = db.get(AgentTask, task_id)
     if task is None:
         raise HTTPException(status_code=404, detail="Runtime task not found.")
@@ -327,7 +327,7 @@ def scheduler_tick(db: Session = Depends(get_db)):
 def runtime_status(db: Session = Depends(get_db)):
     counts = {}
     for state in TaskState:
-        counts[state.value] = db.scalar(select(__import__("sqlalchemy").func.count()).select_from(AgentTask).where(AgentTask.state == state.value)) or 0
+        counts[state.value] = db.scalar(select(func.count()).select_from(AgentTask).where(AgentTask.state == state.value)) or 0
     return {
         "runtime": "durable_queue",
         "agents_registered": len(AGENTS),
