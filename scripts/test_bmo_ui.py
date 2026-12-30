@@ -72,7 +72,7 @@ required_ids = {
     "creatorMediaPanel", "creatorMediaJobId", "creatorMediaCaptionScript", "creatorMediaCaptionDraft", "creatorMediaFile", "creatorMediaImageIds",
     "creatorMediaAudioId", "creatorMediaCaptionId", "creatorMediaRenderId", "creatorMediaStatus",
     "bmoResearchDigestPanel", "bmoResearchUrl", "bmoResearchTitle", "bmoResearchType", "bmoResearchStatus", "bmoResearchSources", "bmoResearchDigestOutput",
-    "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus",
+    "bmoAndroidShellBuilder", "bmoShellAppName", "bmoShellPurpose", "bmoShellLayout", "bmoAndroidShellStatus", "bmoVoicePanel", "bmoVoiceName", "bmoVoiceRate", "bmoVoiceStatus",
 }
 missing = sorted(required_ids - set(parser.ids))
 if missing:
@@ -88,7 +88,7 @@ for feature in ("openMobileRoom", "closeMobileRoom", "sendChat", "submitCommand"
                 "bmoBusinessRefresh", "bmoPaymentCreateSimulation", "bmoPaymentRefresh",
                 "bmoMediaRequest", "bmoMediaDraftCaptions", "bmoMediaSaveSrt", "bmoMediaUploadAsset", "bmoMediaCreateRender",
                 "bmoMediaRunRender", "bmoMediaDownload",
-                "bmoResearchRecordSource", "bmoResearchRefreshSources", "bmoResearchFetchLatest", "bmoResearchCreateDigest", "bmoCreateAndroidShell"):
+                "bmoResearchRecordSource", "bmoResearchRefreshSources", "bmoResearchFetchLatest", "bmoResearchCreateDigest", "bmoCreateAndroidShell", "bmoSpeak", "bmoSpeakTest", "bmoStartWakeLoop", "bmoStopWakeLoop", "bmoWakeListenOnce", "bmoWakeResult"):
     if feature not in source:
         fail("missing existing feature handler: " + feature)
 
@@ -149,6 +149,15 @@ for relative in ("bmo-3d-companion.js", "bmo-knowledge.js"):
     result = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
     if result.returncode:
         fail(relative + " syntax error:\\n" + result.stderr)
+
+if "window.speechSynthesis" not in source or "SpeechSynthesisUtterance" not in source:
+    fail("BMO speech output must use Web Speech synthesis")
+if 'value="Allen"' not in source:
+    fail("BMO voice preference should default to Allen")
+if "bmoWakeEnabled" not in source or "bmoStopWakeLoop" not in source:
+    fail("BMO wake listening needs explicit start/stop controls")
+if "while this app screen is open" not in source:
+    fail("wake-word UI must disclose that this build is foreground-only")
 
 print(f"BMO UI checks passed: {len(parser.ids)} unique IDs, {parser.style_count} stylesheet, "
       f"{len(parser.inline_scripts)} inline scripts, required handlers/assets present.")
