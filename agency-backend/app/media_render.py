@@ -69,6 +69,43 @@ class MediaRenderJob(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class CaptionDraftRequest(BaseModel):
+    script: str = Field(min_length=1, max_length=5000)
+
+
+def _script_to_srt(script: str) -> str:
+    """Create rough owner-review captions from a script; timing is not audio-synced."""
+    words = re.findall(r"\S+", script.strip())
+    if not words:
+        raise HTTPException(status_code=422, detail="Caption script must contain words.")
+    cues = [" ".join(words[index:index + 8]) for index in range(0, len(words), 8)]
+    lines = []
+    cursor = 0.0
+    for number, cue in enumerate(cues, start=1):
+        duration = max(2.0, min(4.5, len(cue.split()) * 0.32))
+        start = int(cursor * 1000)
+        end = int((cursor + duration) * 1000)
+        def stamp(ms: int) -> str:
+            hours, remainder = divmod(ms, 3_600_000)
+            minutes, remainder = divmod(remainder, 60_000)
+            seconds, millis = divmod(remainder, 1000)
+            return f"{hours:02d}:{minutes:02d}:{seconds:02d},{millis:03d}"
+        lines.extend([str(number), f"{stamp(start)} --> {stamp(end)}", cue, ""])
+        cursor += duration
+    return "\n".join(lines)
+
+
+@router.post("/captions/draft", dependencies=[Depends(require_token)])
+def draft_srt_captions(payload: CaptionDraftRequest):
+    return {
+        "format": "srt",
+        "caption_text": _script_to_srt(payload.script),
+        "review_required": True,
+        "timing_note": "Rough script-based timing only; not synchronized to recorded speech. Review and adjust before use.",
+        "audio_transcription": False,
+    }
+
+
 class RenderCreate(BaseModel):
     creator_job_id: str = Field(min_length=1, max_length=36)
     image_asset_ids: list[str] = Field(min_length=1, max_length=12)
