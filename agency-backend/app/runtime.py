@@ -363,6 +363,93 @@ def get_orchestration(orchestration_id: str, db: Session = Depends(get_db)):
                       for task in tasks]}
 
 
+def _run_builtin_handler(task: AgentTask, db: Session) -> dict:
+    """Execute only bounded, deterministic local handlers; no network or external side effects."""
+    if task.task_type == "plan":
+        return {
+            "handler": "local_plan_template",
+            "goal": task.title,
+            "context": task.description,
+            "assigned_agent": task.assigned_agent,
+            "steps": [
+                "Clarify the intended outcome and constraints.",
+                "Break the work into small, independently verifiable tasks.",
+                "Identify required inputs, dependencies, and risks.",
+                "Define a completion check for each task.",
+                "Return for owner review before any external or irreversible action.",
+            ],
+            "note": "Template-generated plan; no live model was called.",
+        }
+    if task.task_type == "quality_review":
+        return {
+            "handler": "local_quality_checklist",
+            "subject": task.title,
+            "checks": [
+                "Source provenance and factual accuracy",
+                "Privacy, consent, and rights",
+                "Safety and platform-rule compliance",
+                "Honest claims and clear synthetic-media disclosure where applicable",
+                "Owner approval before external action",
+            ],
+            "note": "Checklist only; no claim of factual verification.",
+        }
+    if task.task_type == "status_report":
+        counts = {
+            state.value: db.scalar(select(func.count()).select_from(AgentTask).where(AgentTask.state == state.value)) or 0
+            for state in TaskState
+        }
+        return {"handler": "local_runtime_status", "task_counts": counts, "note": "Counts reflect the runtime database at execution time."}
+    if task.task_type == "agent_handoff":
+        return {
+            "handler": "local_agent_handoff",
+            "assigned_agent": task.assigned_agent,
+            "handoff_summary": task.description or task.title,
+            "note": "Routing metadata recorded; no separate model process was started.",
+        }
+    raise HTTPException(status_code=503, detail="No approved research connector or live AI handler is configured for this task type.")
+
+
+@router.post("/worker/run-next", dependencies=[Depends(require_token)])
+def run_next_internal_task(worker_id: str = Query(min_length=2, max_length=80), db: Session = Depends(get_db)):
+    """Run one bounded local task. Research and provider-backed tasks stay blocked."""
+    now = utc_now()
+    task = db.scalars(
+        select(AgentTask)
+        .where(AgentTask.state == TaskState.queued.value, AgentTask.task_type.in_(SAFE_TASK_TYPES))
+        .order_by(AgentTask.priority.asc(), AgentTask.created_at.asc())
+        .limit(1)
+    ).first()
+    if task is None:
+        return {"status": "idle", "message": "No eligible internal task is queued."}
+    task.state = TaskState.running.value
+    task.lease_owner = worker_id
+    task.lease_expires_at = now + timedelta(minutes=2)
+    task.attempts += 1
+    task.updated_at = now
+    db.commit()
+    db.refresh(task)
+    try:
+        result = _run_builtin_handler(task, db)
+        task.result = result
+        task.state = TaskState.completed.value
+        task.error_summary = ""
+        status = "completed"
+    except HTTPException as exc:
+        task.state = TaskState.failed.value
+        task.error_summary = str(exc.detail)
+        task.result = {"handler": "unavailable", "reason": str(exc.detail)}
+        status = "blocked"
+    finally:
+        task.lease_owner = ""
+        task.lease_expires_at = None
+        task.updated_at = utc_now()
+        _audit(db, "runtime.task.local_worker_finished", task.id,
+               f"Worker={worker_id}; outcome={task.state}; no external side effects.")
+        db.commit()
+        db.refresh(task)
+    return {"status": status, "task": TaskRead.model_validate(task).model_dump(mode="json")}
+
+
 @router.post("/schedules", response_model=ScheduleRead, status_code=201, dependencies=[Depends(require_token)])
 def create_schedule(payload: ScheduleCreate, db: Session = Depends(get_db)):
     schedule = AgentSchedule(**payload.model_dump(), next_run_at=utc_now() + timedelta(minutes=payload.interval_minutes))
