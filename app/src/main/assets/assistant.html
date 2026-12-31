@@ -19,19 +19,52 @@ form{display:flex;gap:6px}#q{flex:1;min-width:0}details input{width:100%;margin-
 <header><b>🎮 BMO</b><a href="studio.html">Studio</a><a href="offline.html">Tools</a></header>
 <details id="setup"><summary>Settings: connect BMO's brain</summary>
 <p>Get a free Gemini API key at <a href="https://aistudio.google.com/apikey">Google AI Studio</a>, then paste it here. It is saved only on this phone. Don't tell BMO private things: free tiers may use chats to improve Google's products.</p>
-<input id="key" type="password" autocomplete="off" aria-label="Gemini API key" placeholder="API key"></details>
+<input id="key" type="password" autocomplete="off" aria-label="Gemini API key" placeholder="Gemini API key">
+<p>Voice (optional): paste your ElevenLabs API key and the name of your voice. Without it BMO uses the phone's voice.</p>
+<input id="elKey" type="password" autocomplete="off" aria-label="ElevenLabs API key" placeholder="ElevenLabs API key">
+<input id="elName" aria-label="Voice name" placeholder="Voice name">
+<label><input id="talk" type="checkbox" style="width:auto"> Speak replies</label><br>
+<label><input id="loop" type="checkbox" style="width:auto"> Conversation mode (keep listening)</label></details>
 <div id="log" aria-live="polite"></div>
 <form id="f"><button type="button" id="mic" aria-label="Talk">🎤</button><input id="q" aria-label="Message" placeholder="Ask BMO…" autocomplete="off"><button>Send</button></form>
 <script>
 const $=id=>document.getElementById(id),N=window.SteanNative;
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const SYSTEM="You are BMO, a personal AI assistant with a cheerful, curious, playful and loyal personality inspired by a little living game console. Be warm and a bit silly, but give accurate, direct, useful answers in a few short sentences. You help with projects, engineering, robotics, coding, business profit and loss, game design, online stores and market study. The owner's apps are Marceline Studios (video creation) and Caesar's Trade Hub (practice stock trading only until the owner decides otherwise). You cannot control those apps yet beyond opening them, so never claim you did. Never promise trading profit. Say when you are unsure or when something may have changed recently.";
+const SYSTEM="You are BMO, a personal AI assistant with a cheerful, curious, playful and loyal personality inspired by a little living game console. Be warm and a bit silly, but give accurate, direct, useful answers the way a friend talks out loud: one to three short sentences, contractions, no lists, markdown or emoji unless asked. You help with projects, engineering, robotics, coding, business profit and loss, game design, online stores and market study. The owner's apps are Marceline Studios (video creation) and Caesar's Trade Hub (practice stock trading only until the owner decides otherwise). You cannot control those apps yet beyond opening them, so never claim you did. Never promise trading profit. Say when you are unsure or when something may have changed recently.";
 let history=get('bmoChat',[]),facts=get('bmoFacts',[]),busy=false,spoken=false;
 function show(text,me){const d=document.createElement('div');d.textContent=text;if(me)d.className='me';$('log').append(d);$('log').scrollTop=$('log').scrollHeight;return d}
-function say(text){show(text);if(spoken&&N&&N.speak)N.speak(text);spoken=false}
+/* Speech: sentences are queued and played in order while the reply is still arriving. */
+let queue=Promise.resolve(),turn=0,audio=null,stopAudio=null,voiceId='';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function hush(){turn++;queue=Promise.resolve();if(audio)audio.pause();if(stopAudio)stopAudio();if(N&&N.stopSpeaking)N.stopSpeaking()}
+async function eleven(path,body){
+ const r=await fetch('https://api.elevenlabs.io/v1/'+path,{method:body?'POST':'GET',headers:{'xi-api-key':get('elKey',''),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+ if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.detail?.message||'ElevenLabs error '+r.status)}return r;
+}
+async function clip(text){
+ if(!voiceId){const want=get('elName','').toLowerCase(),list=(await(await eleven('voices')).json()).voices;
+  const v=list.find(x=>x.name.toLowerCase()===want)||list.find(x=>x.name.toLowerCase().startsWith(want));
+  if(!v)throw new Error('No voice named "'+get('elName','')+'" in your ElevenLabs My Voices.');voiceId=v.voice_id}
+ return URL.createObjectURL(await(await eleven('text-to-speech/'+voiceId+'/stream?output_format=mp3_22050_32',{text,model_id:'eleven_flash_v2_5'})).blob());
+}
+let warned=false;
+function enqueue(text){
+ text=text.replace(/[*_#`]/g,'').trim();if(!text||!$('talk').checked)return;
+ const mine=turn,ready=get('elKey','')&&get('elName','')?clip(text).catch(e=>{if(!warned){warned=true;show('Using the phone voice. '+e.message)}return null}):Promise.resolve(null);
+ queue=queue.then(async()=>{
+  const url=await ready;if(mine!==turn)return;
+  if(url){audio=new Audio(url);await new Promise(done=>{stopAudio=done;audio.onended=audio.onerror=done;audio.play().catch(done)});URL.revokeObjectURL(url)}
+  else if(N&&N.speak){N.speak(text);await sleep(250);while(mine===turn&&N.isSpeaking&&N.isSpeaking())await sleep(150)}
+ }).catch(()=>{});
+}
+function after(){const mine=turn,again=spoken&&$('loop').checked;spoken=false;queue.then(()=>{if(again&&mine===turn)voice()})}
+function say(text){show(text);enqueue(text);after()}
 history.forEach(m=>show(m.parts[0].text,m.role==='user'));
 if(!history.length)show('Hi! BMO is here. Add your key in Settings, then ask me anything. Try "open Marceline", "remember that…" or tap the mic.');
-$('key').value=get('bmoKey','');$('setup').open=!$('key').value;$('key').onchange=()=>set('bmoKey',$('key').value.trim());
+$('key').value=get('bmoKey','');$('setup').open=!$('key').value;$('key').onchange=()=>{set('bmoKey',$('key').value.trim());models=null};
+$('elKey').value=get('elKey','');$('elName').value=get('elName','Alan');set('elName',$('elName').value);
+for(const id of ['elKey','elName'])$(id).onchange=()=>{set(id,$(id).value.trim());voiceId='';warned=false};
+for(const [id,d] of [['talk',true],['loop',false]]){$(id).checked=get(id,d);$(id).onchange=()=>{set(id,$(id).checked);if(!$(id).checked&&id==='talk')hush()}}
 function local(t){
  let m;
  if(m=t.match(/^(?:open|launch) (.+?)[.!]?$/i)){
@@ -40,33 +73,57 @@ function local(t){
  if(m=t.match(/^remember (?:that )?(.+)/i)){facts=[...facts,m[1]].slice(-50);set('bmoFacts',facts);return 'BMO will remember that.'}
  if(/^forget everything[.!]?$/i.test(t)){facts=[];history=[];set('bmoFacts',facts);set('bmoChat',history);$('log').replaceChildren();return 'All forgotten.'}
 }
+const BASE='https://generativelanguage.googleapis.com/v1beta/';
+let models=null;
 async function api(path,body){
- const r=await fetch('https://generativelanguage.googleapis.com/v1beta/'+path,{method:body?'POST':'GET',headers:{'x-goog-api-key':get('bmoKey',''),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error?.message||'Error '+r.status),{status:r.status});return j;
+ const r=await fetch(BASE+path,{method:body?'POST':'GET',headers:{'x-goog-api-key':get('bmoKey',''),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+ if(!r.ok){const j=await r.json().catch(()=>({}));throw Object.assign(new Error(j.error?.message||'Error '+r.status),{status:r.status})}return r;
 }
-async function think(contents){
- const list=(await api('models?pageSize=200')).models.filter(m=>m.supportedGenerationMethods?.includes('generateContent')&&/^models\/gemini-[\d.]+-flash(-lite)?$/.test(m.name)).map(m=>m.name);
- const ver=n=>parseFloat(n.split('-')[1]);list.sort((a,b)=>ver(b)-ver(a));
+async function pickModels(){
+ const list=(await(await api('models?pageSize=200')).json()).models.filter(m=>m.supportedGenerationMethods?.includes('generateContent')&&/^models\/gemini-[\d.]+-flash(-lite)?$/.test(m.name)).map(m=>m.name);
+ // Flash-Lite answers fastest, so try the newest one first.
+ const rank=n=>(n.endsWith('-lite')?100:0)+parseFloat(n.split('-')[1]);return list.sort((a,b)=>rank(b)-rank(a)).slice(0,3);
+}
+async function think(contents,onText){
+ models=models?.length?models:await pickModels();
+ const system={parts:[{text:SYSTEM+' Today is '+new Date().toDateString()+'. Things the owner asked you to remember: '+(facts.join('; ')||'none')}]};
  let last=new Error('No suitable model is available for this key.');
- for(const name of list.slice(0,4)){try{
-  const j=await api(name+':generateContent',{systemInstruction:{parts:[{text:SYSTEM+' Today is '+new Date().toDateString()+'. Things the owner asked you to remember: '+(facts.join('; ')||'none')}]},contents});
-  const text=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();if(text)return text;last=new Error('BMO got an empty answer.');
- }catch(e){last=e;if(![404,429,500,503].includes(e.status))break}}
- throw last;
+ for(const name of models){
+  let text='';
+  try{
+   let r;const body={systemInstruction:system,contents,generationConfig:{thinkingConfig:{thinkingLevel:'minimal'}}};
+   try{r=await api(name+':streamGenerateContent?alt=sse',body)}
+   catch(e){if(e.status!==400)throw e;delete body.generationConfig;r=await api(name+':streamGenerateContent?alt=sse',body)}
+   const reader=r.body.getReader(),dec=new TextDecoder();let buf='';
+   for(;;){const{done,value}=await reader.read();buf+=dec.decode(value||new Uint8Array(),{stream:!done});
+    const lines=buf.split('\n');buf=done?'':lines.pop();
+    for(const l of lines){if(!l.startsWith('data:'))continue;
+     const piece=(JSON.parse(l.slice(5)).candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+     if(piece){text+=piece;onText(text)}}
+    if(done)break}
+   if(text.trim())return text.trim();last=new Error('BMO got an empty answer.');
+  }catch(e){last=e;if(text||![404,429,500,503].includes(e.status))break}
+ }
+ models=null;throw last;
 }
 async function ask(t){
- t=t.trim();if(!t||busy)return;show(t,true);
+ t=t.trim();if(!t||busy)return;hush();show(t,true);
  const done=local(t);if(done)return say(done);
  if(!get('bmoKey','')){$('setup').open=true;return say('BMO needs a key first. Open Settings above.')}
- busy=true;const wait=show('BMO is thinking…');
- try{const next=[...history,{role:'user',parts:[{text:t}]}],a=await think(next);history=[...next,{role:'model',parts:[{text:a}]}].slice(-20);set('bmoChat',history);wait.remove();say(a)}
- catch(e){wait.remove();say('BMO could not answer: '+e.message)}
+ busy=true;const bubble=show('…'),mine=turn;let said=0;
+ const speakUpTo=(text,all)=>{if(mine!==turn)return;let rest=text.slice(said),m;
+  while(m=rest.match(/^[\s\S]{12,}?[.!?](?=\s)/)){enqueue(m[0]);said+=m[0].length;rest=text.slice(said)}
+  if(all){enqueue(rest);said=text.length}};
+ try{const next=[...history,{role:'user',parts:[{text:t}]}];
+  const a=await think(next,text=>{bubble.textContent=text;$('log').scrollTop=$('log').scrollHeight;speakUpTo(text)});
+  bubble.textContent=a;speakUpTo(a,true);history=[...next,{role:'model',parts:[{text:a}]}].slice(-20);set('bmoChat',history);after()}
+ catch(e){bubble.remove();say('BMO could not answer: '+e.message)}
  busy=false;
 }
 $('f').onsubmit=e=>{e.preventDefault();const t=$('q').value;if(!busy){$('q').value='';ask(t)}};
 function voice(){
  if(!N||!N.speechStart)return say('Voice input only works inside the Android app.');
- if(N.stopSpeaking)N.stopSpeaking();$('mic').textContent='👂';
+ hush();$('mic').textContent='👂';
  window.__steanSR={r:t=>{spoken=true;ask(t)},e:code=>show('BMO did not catch that ('+code+').'),end:()=>$('mic').textContent='🎤'};
  N.speechStart('en-US');
 }

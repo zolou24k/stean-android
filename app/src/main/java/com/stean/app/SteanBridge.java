@@ -51,6 +51,11 @@ public class SteanBridge {
     }
 
     @JavascriptInterface
+    public boolean isSpeaking() {
+        return ttsReady && tts.isSpeaking();
+    }
+
+    @JavascriptInterface
     public void stopSpeaking() {
         if (ttsReady) tts.stop();
     }
