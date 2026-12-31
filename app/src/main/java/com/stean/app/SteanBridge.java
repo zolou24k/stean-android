@@ -41,7 +41,14 @@ public class SteanBridge {
         web = w;
         wake = new WakeWord(a.getApplicationContext(), w);
         tts = new android.speech.tts.TextToSpeech(a.getApplicationContext(),
-                status -> ttsReady = status == android.speech.tts.TextToSpeech.SUCCESS);
+                status -> {
+                    ttsReady = status == android.speech.tts.TextToSpeech.SUCCESS;
+                    if (ttsReady) {
+                        // A brighter, bouncier phone voice for BMO.
+                        tts.setPitch(1.35f);
+                        tts.setSpeechRate(1.05f);
+                    }
+                });
     }
 
     @JavascriptInterface
