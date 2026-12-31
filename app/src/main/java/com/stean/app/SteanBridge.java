@@ -51,6 +51,41 @@ public class SteanBridge {
     }
 
     @JavascriptInterface
+    public void keepScreenOn(boolean on) {
+        h.post(() -> {
+            int flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+            if (on) act.getWindow().addFlags(flag); else act.getWindow().clearFlags(flag);
+        });
+    }
+
+    /** Hands a command to the phone's own apps. Calls open the dialer for the owner to confirm. */
+    @JavascriptInterface
+    public boolean phone(String kind, String arg, int n) {
+        Intent i;
+        if ("timer".equals(kind) && n > 0 && n <= 86400) {
+            i = new Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
+                    .putExtra(android.provider.AlarmClock.EXTRA_LENGTH, n)
+                    .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true);
+        } else if ("alarm".equals(kind) && n >= 0 && n < 1440) {
+            i = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                    .putExtra(android.provider.AlarmClock.EXTRA_HOUR, n / 60)
+                    .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, n % 60)
+                    .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true);
+        } else if ("dial".equals(kind)) {
+            i = new Intent(Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", arg, null));
+        } else if ("maps".equals(kind)) {
+            i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(arg)));
+        } else if ("search".equals(kind)) {
+            i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(arg)));
+        } else {
+            return false;
+        }
+        if (i.resolveActivity(act.getPackageManager()) == null) return false;
+        h.post(() -> act.startActivity(i));
+        return true;
+    }
+
+    @JavascriptInterface
     public boolean isSpeaking() {
         return ttsReady && tts.isSpeaking();
     }

@@ -255,6 +255,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Never keep the microphone open while BMO is off screen.
+    @Override
+    protected void onPause() {
+        if (web != null) web.evaluateJavascript("if(typeof pauseMic==='function')pauseMic();", null);
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("if(typeof resumeMic==='function')resumeMic();", null);
+    }
+
     @Override
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();

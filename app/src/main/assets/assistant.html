@@ -24,7 +24,8 @@ form{display:flex;gap:6px}#q{flex:1;min-width:0}details input{width:100%;margin-
 <input id="elKey" type="password" autocomplete="off" aria-label="ElevenLabs API key" placeholder="ElevenLabs API key">
 <input id="elName" aria-label="Voice name" placeholder="Voice name">
 <label><input id="talk" type="checkbox" style="width:auto"> Speak replies</label><br>
-<label><input id="loop" type="checkbox" style="width:auto"> Conversation mode (keep listening)</label></details>
+<label><input id="loop" type="checkbox" style="width:auto"> Conversation mode (keep listening)</label><br>
+<label><input id="wake" type="checkbox" style="width:auto"> Wake word: say "BMO" (works while BMO is on screen)</label></details>
 <div id="log" aria-live="polite"></div>
 <form id="f"><button type="button" id="mic" aria-label="Talk">🎤</button><input id="q" aria-label="Message" placeholder="Ask BMO…" autocomplete="off"><button>Send</button></form>
 <script>
@@ -36,7 +37,7 @@ function show(text,me){const d=document.createElement('div');d.textContent=text;
 /* Speech: sentences are queued and played in order while the reply is still arriving. */
 let queue=Promise.resolve(),turn=0,audio=null,stopAudio=null,voiceId='';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function hush(){turn++;queue=Promise.resolve();if(audio)audio.pause();if(stopAudio)stopAudio();if(N&&N.stopSpeaking)N.stopSpeaking()}
+function hush(){turn++;pending=0;queue=Promise.resolve();if(audio)audio.pause();if(stopAudio)stopAudio();if(N&&N.stopSpeaking)N.stopSpeaking()}
 async function eleven(path,body){
  const r=await fetch('https://api.elevenlabs.io/v1/'+path,{method:body?'POST':'GET',headers:{'xi-api-key':get('elKey',''),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.detail?.message||'ElevenLabs error '+r.status)}return r;
@@ -47,15 +48,16 @@ async function clip(text){
   if(!v)throw new Error('No voice named "'+get('elName','')+'" in your ElevenLabs My Voices.');voiceId=v.voice_id}
  return URL.createObjectURL(await(await eleven('text-to-speech/'+voiceId+'/stream?output_format=mp3_22050_32',{text,model_id:'eleven_flash_v2_5'})).blob());
 }
-let warned=false;
+let warned=false,pending=0;
 function enqueue(text){
  text=text.replace(/[*_#`]/g,'').trim();if(!text||!$('talk').checked)return;
  const mine=turn,ready=get('elKey','')&&get('elName','')?clip(text).catch(e=>{if(!warned){warned=true;show('Using the phone voice. '+e.message)}return null}):Promise.resolve(null);
+ pending++;
  queue=queue.then(async()=>{
   const url=await ready;if(mine!==turn)return;
   if(url){audio=new Audio(url);await new Promise(done=>{stopAudio=done;audio.onended=audio.onerror=done;audio.play().catch(done)});URL.revokeObjectURL(url)}
   else if(N&&N.speak){N.speak(text);await sleep(250);while(mine===turn&&N.isSpeaking&&N.isSpeaking())await sleep(150)}
- }).catch(()=>{});
+ }).catch(()=>{}).then(()=>{if(mine===turn)pending--});
 }
 function after(){const mine=turn,again=spoken&&$('loop').checked;spoken=false;queue.then(()=>{if(again&&mine===turn)voice()})}
 function say(text){show(text);enqueue(text);after()}
@@ -66,7 +68,15 @@ $('elKey').value=get('elKey','');$('elName').value=get('elName','Alan');set('elN
 for(const id of ['elKey','elName'])$(id).onchange=()=>{set(id,$(id).value.trim());voiceId='';warned=false};
 for(const [id,d] of [['talk',true],['loop',false]]){$(id).checked=get(id,d);$(id).onchange=()=>{set(id,$(id).checked);if(!$(id).checked&&id==='talk')hush()}}
 function local(t){
- let m;
+ let m;const c=t.replace(/[.!?]+$/,''),phone=(kind,arg,n,ok)=>N&&N.phone?(N.phone(kind,arg,n||0)?ok:'BMO could not find an app for that.'):'That only works inside the Android app.';
+ if(m=c.match(/^(?:set (?:a )?)?timer (?:for )?(\d+) (second|minute|hour)/i)||c.match(/^set (?:a )?(\d+)[ -](second|minute|hour) timer/i)){
+  return phone('timer','',m[1]*{second:1,minute:60,hour:3600}[m[2].toLowerCase()],'Timer for '+m[1]+' '+m[2]+'s!')}
+ if(m=c.match(/^(?:set (?:an )?alarm|wake me up) (?:for |at )?(\d{1,2})(?::(\d\d))? ?([ap])?\.?(?:m\.?)?$/i)){
+  let h=+m[1];if(m[3])h=h%12+(m[3].toLowerCase()==='p'?12:0);const min=+(m[2]||0);
+  if(h<24&&min<60)return phone('alarm','',h*60+min,'Alarm set for '+h+':'+String(min).padStart(2,'0')+' (24-hour time).')}
+ if(m=c.match(/^(?:call|dial) ([\d +()-]{3,})$/i))return phone('dial',m[1],0,'Here is the number. Tap call when ready.');
+ if(m=c.match(/^(?:navigate|directions|take me) to (.+)/i))return phone('maps',m[1],0,'Opening directions.');
+ if(m=c.match(/^(?:search(?: the web)?(?: for)?|google) (.+)/i))return phone('search',m[1],0,'Searching.');
  if(m=t.match(/^(?:open|launch) (.+?)[.!]?$/i)){
   if(!N||!N.openApp)return 'Opening apps only works inside the Android app.';
   return N.openApp(m[1])?'Opening '+m[1]+'!':"BMO can't find an app called "+m[1]+'.'}
@@ -121,12 +131,35 @@ async function ask(t){
  busy=false;
 }
 $('f').onsubmit=e=>{e.preventDefault();const t=$('q').value;if(!busy){$('q').value='';ask(t)}};
-function voice(){
- if(!N||!N.speechStart)return say('Voice input only works inside the Android app.');
- hush();$('mic').textContent='👂';
- window.__steanSR={r:t=>{spoken=true;ask(t)},e:code=>show('BMO did not catch that ('+code+').'),end:()=>$('mic').textContent='🎤'};
+let listening=0,named=0,paused=false;
+const WAKE=/^\W*(?:(?:hey|okay|ok|yo)\W+)?(?:bmo|b\.m\.o\.?|beemo|bemo|bee ?mo|b ?mo)(?![a-z])\W*(.*)$/i;
+function listen(manual){
+ if(N.speechAbort)N.speechAbort();listening=Date.now();$('mic').textContent='👂';
+ const done=()=>{listening=0;$('mic').textContent='🎤'};
+ window.__steanSR={
+  r:t=>{done();let text=t;
+   if(!manual){const m=t.match(WAKE);
+    if(m)text=m[1];else if(Date.now()>named)return;
+    if(!text){named=Date.now()+8000;spoken=false;return say('Yes?')}}
+   else text=(t.match(WAKE)||[])[1]||t;
+   named=0;spoken=true;ask(text)},
+  e:code=>{done();if(code==='not-allowed'){$('wake').checked=false;set('wake',false);show('Allow the microphone for BMO, then turn the wake word on again.')}else if(manual)show('BMO did not catch that ('+code+').')},
+  end:done};
  N.speechStart('en-US');
 }
+function voice(){
+ if(!N||!N.speechStart)return say('Voice input only works inside the Android app.');
+ hush();listen(true);
+}
+function pauseMic(){paused=true;listening=0;if(N&&N.speechAbort)N.speechAbort();$('mic').textContent='🎤'}
+function resumeMic(){paused=false}
+function screenOn(){if(N&&N.keepScreenOn)N.keepScreenOn($('wake').checked)}
+$('wake').checked=get('wake',false);screenOn();
+$('wake').onchange=()=>{set('wake',$('wake').checked);screenOn();if(!$('wake').checked)pauseMic(),paused=false};
+setInterval(()=>{
+ if(listening&&Date.now()-listening>15000)listening=0;
+ if($('wake').checked&&N&&N.speechStart&&!paused&&!document.hidden&&!listening&&!busy&&!pending)listen(false);
+},900);
 $('mic').onclick=voice;
 </script>
 </body>
