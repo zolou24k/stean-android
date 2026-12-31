@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     static final String HOME = "http://localhost:8000/";
     static final String CLICK_MIC = "if(typeof voice==='function')voice();";
     WebView web;
+    SteanBridge bridge;
     ValueCallback<Uri[]> fileCb;
     PermissionRequest pendingPerm;
     GeolocationPermissions.Callback pendingGeo;
@@ -53,7 +54,8 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        web.addJavascriptInterface(new SteanBridge(this, web), "SteanNative");
+        bridge = new SteanBridge(this, web);
+        web.addJavascriptInterface(bridge, "SteanNative");
         // Expose only the annotated, one-request owner approval callback on a separate bridge.
         web.addJavascriptInterface(this, "SteanApproval");
         web.setWebViewClient(new WebViewClient() {
@@ -79,6 +81,8 @@ public class MainActivity extends Activity {
                 if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
                 v.destroy();
                 web = null;
+                bridge.release();
+                bridge = null;
                 recreate();
                 return true;
             }
@@ -259,6 +263,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         if (web != null) web.evaluateJavascript("if(typeof pauseMic==='function')pauseMic();", null);
+        if (bridge != null) bridge.wakeStop();
         super.onPause();
     }
 
@@ -266,6 +271,12 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.evaluateJavascript("if(typeof resumeMic==='function')resumeMic();", null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (bridge != null) bridge.release();
+        super.onDestroy();
     }
 
     @Override

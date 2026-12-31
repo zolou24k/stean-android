@@ -35,6 +35,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Download offline wake-word model
+        run: |
+          curl -fsSL --retry 3 -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+          unzip -q model.zip
+          mkdir -p app/src/main/assets
+          mv vosk-model-small-en-us-0.15 app/src/main/assets/model-en-us
+          echo vosk-small-en-us-0.15 > app/src/main/assets/model-en-us/uuid
       - name: Require stable Android signing secrets
         env:
           BMO_KEYSTORE_BASE64: ${{ secrets.BMO_KEYSTORE_BASE64 }}

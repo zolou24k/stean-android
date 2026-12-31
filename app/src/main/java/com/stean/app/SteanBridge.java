@@ -32,12 +32,14 @@ public class SteanBridge {
     private final WebView web;
     private final Handler h = new Handler(Looper.getMainLooper());
     private SpeechRecognizer sr;
+    private final WakeWord wake;
     private android.speech.tts.TextToSpeech tts;
     private boolean ttsReady;
 
     SteanBridge(MainActivity a, WebView w) {
         act = a;
         web = w;
+        wake = new WakeWord(a.getApplicationContext(), w);
         tts = new android.speech.tts.TextToSpeech(a.getApplicationContext(),
                 status -> ttsReady = status == android.speech.tts.TextToSpeech.SUCCESS);
     }
@@ -48,6 +50,24 @@ public class SteanBridge {
             tts.speak(text.substring(0, Math.min(text.length(), 3000)),
                     android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "bmo");
         }
+    }
+
+    @JavascriptInterface
+    public void wakeStart() {
+        h.post(() -> {
+            if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) wake.start();
+        });
+    }
+
+    @JavascriptInterface
+    public void wakeStop() {
+        h.post(wake::stop);
+    }
+
+    void release() {
+        wake.stop();
+        killSpeech();
+        if (tts != null) tts.shutdown();
     }
 
     @JavascriptInterface

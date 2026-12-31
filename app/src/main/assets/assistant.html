@@ -25,7 +25,7 @@ form{display:flex;gap:6px}#q{flex:1;min-width:0}details input{width:100%;margin-
 <input id="elName" aria-label="Voice name" placeholder="Voice name">
 <label><input id="talk" type="checkbox" style="width:auto"> Speak replies</label><br>
 <label><input id="loop" type="checkbox" style="width:auto"> Conversation mode (keep listening)</label><br>
-<label><input id="wake" type="checkbox" style="width:auto"> Wake word: say "BMO" (works while BMO is on screen)</label></details>
+<label><input id="wake" type="checkbox" style="width:auto"> Wake word: say "BMO", wait for the chime, then speak (works while BMO is on screen)</label></details>
 <div id="log" aria-live="polite"></div>
 <form id="f"><button type="button" id="mic" aria-label="Talk">🎤</button><input id="q" aria-label="Message" placeholder="Ask BMO…" autocomplete="off"><button>Send</button></form>
 <script>
@@ -131,35 +131,36 @@ async function ask(t){
  busy=false;
 }
 $('f').onsubmit=e=>{e.preventDefault();const t=$('q').value;if(!busy){$('q').value='';ask(t)}};
-let listening=0,named=0,paused=false;
+let listening=0,paused=false;
 const WAKE=/^\W*(?:(?:hey|okay|ok|yo)\W+)?(?:bmo|b\.m\.o\.?|beemo|bemo|bee ?mo|b ?mo)(?![a-z])\W*(.*)$/i;
-function listen(manual){
+function listen(){
  if(N.speechAbort)N.speechAbort();listening=Date.now();$('mic').textContent='👂';
  const done=()=>{listening=0;$('mic').textContent='🎤'};
  window.__steanSR={
-  r:t=>{done();let text=t;
-   if(!manual){const m=t.match(WAKE);
-    if(m)text=m[1];else if(Date.now()>named)return;
-    if(!text){named=Date.now()+8000;spoken=false;return say('Yes?')}}
-   else text=(t.match(WAKE)||[])[1]||t;
-   named=0;spoken=true;ask(text)},
-  e:code=>{done();if(code==='not-allowed'){$('wake').checked=false;set('wake',false);show('Allow the microphone for BMO, then turn the wake word on again.')}else if(manual)show('BMO did not catch that ('+code+').')},
+  r:t=>{done();spoken=true;ask((t.match(WAKE)||[])[1]||t)},
+  e:code=>{done();show('BMO did not catch that ('+code+').')},
   end:done};
- N.speechStart('en-US');
+ // Give the quiet listener a moment to release the microphone.
+ setTimeout(()=>{if(!paused)N.speechStart('en-US')},150);
 }
 function voice(){
  if(!N||!N.speechStart)return say('Voice input only works inside the Android app.');
- hush();listen(true);
+ hush();wakeOff();listen();
 }
-function pauseMic(){paused=true;listening=0;if(N&&N.speechAbort)N.speechAbort();$('mic').textContent='🎤'}
+function wakeOff(){if(N&&N.wakeStop)N.wakeStop()}
+function bmoWake(){if(paused||busy||document.hidden)return;hush();listen()}
+function bmoWakeFailed(why){$('wake').checked=false;set('wake',false);screenOn();show('The wake word could not start: '+why)}
+function pauseMic(){wakeOff();paused=true;listening=0;if(N&&N.speechAbort)N.speechAbort();$('mic').textContent='🎤'}
 function resumeMic(){paused=false}
 function screenOn(){if(N&&N.keepScreenOn)N.keepScreenOn($('wake').checked)}
 $('wake').checked=get('wake',false);screenOn();
-$('wake').onchange=()=>{set('wake',$('wake').checked);screenOn();if(!$('wake').checked)pauseMic(),paused=false};
+$('wake').onchange=()=>{set('wake',$('wake').checked);screenOn();if(!$('wake').checked)wakeOff()};
+// The quiet listener runs only while BMO is idle, so it never hears his own voice.
 setInterval(()=>{
+ if(!N||!N.wakeStart)return;
  if(listening&&Date.now()-listening>15000)listening=0;
- if($('wake').checked&&N&&N.speechStart&&!paused&&!document.hidden&&!listening&&!busy&&!pending)listen(false);
-},900);
+ if($('wake').checked&&!paused&&!document.hidden&&!listening&&!busy&&!pending)N.wakeStart();else N.wakeStop();
+},700);
 $('mic').onclick=voice;
 </script>
 </body>
