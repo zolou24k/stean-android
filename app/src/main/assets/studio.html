@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BMO Studio</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;padding:14px;font:16px/1.45 system-ui,sans-serif;color:#123B57;background:linear-gradient(160deg,#65D9D1,#48A8E8);min-height:100vh}
+section{background:#F4FFF9;border-radius:20px;padding:14px;margin-bottom:12px;max-width:600px;margin-inline:auto}
+h1{margin:0;font-size:22px}h2{margin:0 0 8px;font-size:18px}
+button,input,textarea,select,a.btn{font:inherit;color:inherit;width:100%;margin-top:8px;padding:11px;border:2px solid #123B57;border-radius:12px;background:#fff}
+button,a.btn{font-weight:700;display:block;text-align:center;text-decoration:none}
+button.main{background:#FFE77A}button:disabled{opacity:.5}
+canvas,video{display:block;width:60%;margin:10px auto 0;border-radius:14px}
+label{display:block;margin-top:10px;font-weight:700}
+</style>
+</head>
+<body>
+<section><h1>🎮 BMO Studio</h1><small>Captioned vertical videos, made on your phone</small></section>
+<section>
+<h2>1. Pick a niche</h2>
+<select id="niche" aria-label="Niche"></select>
+<label for="script">2. Script (one caption per sentence)</label>
+<textarea id="script" rows="7"></textarea>
+<label for="images">3. Pictures you own (optional)</label><input id="images" type="file" accept="image/*" multiple>
+<label for="voice">4. Your voiceover (optional)</label><input id="voice" type="file" accept="audio/*">
+<button class="main" id="make">Make video</button>
+<p id="status" role="status">Keep this screen open while the video records.</p>
+<canvas id="c" width="720" height="1280"></canvas>
+<video id="preview" controls playsinline hidden></video>
+<button id="save" hidden>Save to Downloads</button>
+</section>
+<section><h2>Post it yourself</h2>
+<p>Check your facts and add your own take. Turn on the AI disclosure if you add realistic AI images or voices.</p>
+<a class="btn" href="https://studio.youtube.com">Open YouTube Studio</a>
+<a class="btn" href="https://www.facebook.com/">Open Facebook</a></section>
+<section><h2>Get paid</h2>
+<p>Adds your payment links. It does not sign in to or read your accounts.</p>
+<input id="cash" aria-label="Cash App cashtag" placeholder="Cash App $cashtag"><input id="venmo" aria-label="Venmo username" placeholder="Venmo username">
+<div id="pay"></div></section>
+<section><h2>More tools</h2><a class="btn" href="offline.html">Open Command Center</a></section>
+<script>
+const $=id=>document.getElementById(id);
+const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const NICHES={
+ "Strange history":"The shortest war in history ended in under an hour. In 1896, Britain fought the Sultanate of Zanzibar. A new sultan took power without British approval. British ships opened fire, and it was over before lunch. What is the strangest history fact you know?",
+ "What if science":"What if the Moon vanished tonight? Nights would get much darker. Ocean tides would not stop, but they would shrink, because the Sun pulls on the sea too. Over a very long time, Earth's tilt could wobble far more. Would you miss it?",
+ "AI tool test":"I gave an AI tool a real task. The task was [say what you asked]. Here is what it got right: [your result]. Here is where it failed: [your result]. My verdict: [your opinion]."};
+for(const n in NICHES)$('niche').add(new Option(n));
+const pick=()=>$('script').value=NICHES[$('niche').value];
+$('niche').onchange=pick;pick();
+const cv=$('c'),g=cv.getContext('2d');let blob=null,busy=false;
+function frame(text,img,t){
+ if(img){const s=Math.max(720/img.width,1280/img.height)*(1+t*.04);g.drawImage(img,360-img.width*s/2,640-img.height*s/2,img.width*s,img.height*s)}
+ else{const a=g.createLinearGradient(0,0,720*Math.sin(t),1280);a.addColorStop(0,'#123B57');a.addColorStop(1,'#48A8E8');g.fillStyle=a;g.fillRect(0,0,720,1280)}
+ g.font='bold 56px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+ const lines=[''];for(const w of text.split(/\s+/)){const n=(lines[lines.length-1]+' '+w).trim();if(g.measureText(n).width>620&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=n}
+ const top=640-lines.length*36;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(30,top-30,660,lines.length*72+60);
+ g.fillStyle='#fff';lines.forEach((l,i)=>g.fillText(l,360,top+36+i*72,640));
+}
+frame('Your captions appear here',null,0);
+async function make(){
+ if(busy)return;
+ const caps=($('script').value.match(/[^.!?]+[.!?]*/g)||[]).map(s=>s.trim()).filter(Boolean);
+ if(!caps.length)return $('status').textContent='Write a script first.';
+ if(/\[[^\]]+\]/.test($('script').value))return $('status').textContent='Replace the [bracketed] parts with your real results first.';
+ if(!window.MediaRecorder||!cv.captureStream)return $('status').textContent='This phone’s WebView cannot record video. Update Android System WebView.';
+ busy=true;$('make').disabled=true;$('save').hidden=$('preview').hidden=true;$('status').textContent='Recording…';
+ let audio,timer;
+ try{
+  const imgs=await Promise.all([...$('images').files].map(f=>createImageBitmap(f)));
+  const stream=cv.captureStream(30);
+  let src,secs=caps.map(c=>Math.max(2,c.split(/\s+/).length/2.6));
+  const file=$('voice').files[0];
+  if(file){audio=new AudioContext();await audio.resume();const buf=await audio.decodeAudioData(await file.arrayBuffer());
+   const out=audio.createMediaStreamDestination();src=audio.createBufferSource();src.buffer=buf;src.connect(out);
+   out.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+   const total=secs.reduce((a,b)=>a+b,0);secs=secs.map(s=>s*buf.duration/total)}
+  const type=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const rec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:2500000}:{}),chunks=[];
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const stopped=new Promise((ok,no)=>{rec.onstop=ok;rec.onerror=()=>no(new Error('recorder stopped'))});
+  const total=secs.reduce((a,b)=>a+b,0),start=performance.now();
+  rec.start(1000);if(src)src.start();
+  timer=setInterval(()=>{const t=(performance.now()-start)/1000;let i=0,end=secs[0];while(t>end&&i<caps.length-1)end+=secs[++i];
+   frame(caps[i],imgs.length?imgs[i%imgs.length]:null,t/total);
+   $('status').textContent='Recording… '+Math.min(100,Math.round(t/total*100))+'%';
+   if(t>=total&&rec.state==='recording'){clearInterval(timer);rec.stop()}},33);
+  await stopped;
+  blob=new Blob(chunks,{type:(rec.mimeType||'video/webm').split(';')[0]});
+  $('preview').src=URL.createObjectURL(blob);$('preview').hidden=$('save').hidden=false;
+  $('status').textContent='Done. Watch it, then save.';
+ }catch(e){$('status').textContent='Could not make the video: '+e.message}
+ finally{clearInterval(timer);if(audio)audio.close();busy=false;$('make').disabled=false}
+}
+$('make').onclick=make;
+$('save').onclick=()=>{
+ const name='bmo-video-'+Date.now()+(blob.type.includes('mp4')?'.mp4':'.webm');
+ if(window.SteanNative&&SteanNative.saveFile){const r=new FileReader();r.onload=()=>SteanNative.saveFile(name,blob.type,r.result.split(',')[1]);r.readAsDataURL(blob)}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+};
+function links(){
+ const c=$('cash').value.trim().replace(/^\$/,''),v=$('venmo').value.trim().replace(/^@/,'');set('cash',c);set('venmo',v);$('pay').replaceChildren();
+ for(const [n,h,u] of [['Cash App',c,'https://cash.app/$'],['Venmo',v,'https://venmo.com/u/']]){
+  if(!/^[\w-]{1,40}$/.test(h))continue;const a=document.createElement('a');a.className='btn';a.href=u+h;a.textContent='Open my '+n+' link';$('pay').append(a);
+  const p=document.createElement('small');p.textContent=u+h;$('pay').append(p)}
+}
+$('cash').value=get('cash');$('venmo').value=get('venmo');$('cash').oninput=$('venmo').oninput=links;links();
+</script>
+</body>
+</html>

@@ -1300,21 +1300,6 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sessionStorage.getItem('bmoNexusApiToken'))bmoNexusRefresh();});
 </script>
-
-</body></html>+data.amount.toFixed(2)+'\nVerification: '+data.verification_status+'\nInvoice status is unchanged. No real payment was checked.';
- }catch(e){out.textContent='Simulation failed: '+e.message;}
-}
-async function bmoPaymentRefresh(){
- const out=document.getElementById('bmoPaymentStatus');out.textContent='Loading simulation-only monitor…';
- try{
-  const [caps,signals]=await Promise.all([
-   bmoBusinessApi('/api/v1/payments/monitor-capabilities'),
-   bmoBusinessApi('/api/v1/payments/simulated-signals?limit=20')
-  ]);
-  out.textContent='Mode: '+caps.mode+' · Live notifications: no · Live email: no · Real payment confirmation: no\nRecent fake signals:\n'+(signals.length?signals.map(s=>s.provider+' +s.amount.toFixed(2)+' · '+s.match_status+' · '+s.verification_status+' · '+s.source_event_id).join('\n'):'No simulated signals recorded.');
- }catch(e){out.textContent='Payment simulator unavailable: '+e.message;}
-}
-</script>
 <script>
 /* Local owner-supplied media upload and render controls. */
 async function bmoMediaRequest(path,method='GET',body=null){
@@ -1379,10 +1364,6 @@ async function bmoMediaDownload(){
  }catch(e){out.textContent='Download failed: '+e.message;}
 }
 </script>
-</body></html>+s.amount.toFixed(2)+' · '+s.match_status+' · '+s.verification_status+' · '+s.source_event_id).join('\n'):'No simulated signals recorded.');
- }catch(e){out.textContent='Payment simulator unavailable: '+e.message;}
-}
-</script>
 <script>
 /* Local owner-supplied media upload and render controls. */
 async function bmoMediaRequest(path,method='GET',body=null){
@@ -1445,20 +1426,6 @@ async function bmoMediaDownload(){
   link.href=url;link.download='bmo-render-'+id+'.mp4';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
   out.textContent='MP4 download requested. Review the video before any sharing or publishing.';
  }catch(e){out.textContent='Download failed: '+e.message;}
-}
-</script>
-</body></html>+data.amount.toFixed(2)+'\nVerification: '+data.verification_status+'\nInvoice status is unchanged. No real payment was checked.';
- }catch(e){out.textContent='Simulation failed: '+e.message;}
-}
-async function bmoPaymentRefresh(){
- const out=document.getElementById('bmoPaymentStatus');out.textContent='Loading simulation-only monitor…';
- try{
-  const [caps,signals]=await Promise.all([
-   bmoBusinessApi('/api/v1/payments/monitor-capabilities'),
-   bmoBusinessApi('/api/v1/payments/simulated-signals?limit=20')
-  ]);
-  out.textContent='Mode: '+caps.mode+' · Live notifications: no · Live email: no · Real payment confirmation: no\nRecent fake signals:\n'+(signals.length?signals.map(s=>s.provider+' +s.amount.toFixed(2)+' · '+s.match_status+' · '+s.verification_status+' · '+s.source_event_id).join('\n'):'No simulated signals recorded.');
- }catch(e){out.textContent='Payment simulator unavailable: '+e.message;}
 }
 </script>
 <script>
@@ -1541,4 +1508,6 @@ function bmoCreateAndroidShell(){
  const json=new Blob([JSON.stringify(spec,null,2)],{type:'application/json'});const jurl=URL.createObjectURL(json);const b=document.createElement('a');b.href=jurl;b.download='android-shell-project-spec.json';document.body.appendChild(b);b.click();b.remove();URL.revokeObjectURL(jurl);
  out.textContent='Generated '+safeName+' starter HTML and project spec. This is a UI shell prototype only; native Android code, APK build/signing, device installation, and feature integrations remain separate steps.';
 }
-</script></body></html>
+</script>
+</body>
+</html>

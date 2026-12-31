@@ -6,6 +6,8 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.webkit.RenderProcessGoneDetail;
+import android.view.ViewGroup;
 import android.os.Bundle;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -70,11 +72,22 @@ public class MainActivity extends Activity {
                 return true;
             }
 
+            // Without this, Android closes the whole app when the WebView renderer
+            // crashes or is killed for memory. Rebuild the screen instead.
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+                if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+                v.destroy();
+                web = null;
+                recreate();
+                return true;
+            }
+
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame() && !"file".equals(r.getUrl().getScheme())) {
                     loaded = false;
-                    v.loadUrl("file:///android_asset/offline.html");
+                    v.loadUrl("file:///android_asset/studio.html");
                 }
             }
 
@@ -119,8 +132,8 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        // Launch the bundled BMO dashboard immediately; the local server is optional.
-        web.loadUrl("file:///android_asset/offline.html");
+        // Launch the bundled Studio immediately; the Command Center is one tap away.
+        web.loadUrl("file:///android_asset/studio.html");
         handleIntent(getIntent());
     }
 
@@ -213,7 +226,12 @@ public class MainActivity extends Activity {
     void handleIntent(Intent i) {
         if (i != null && i.getBooleanExtra("listen", false)) {
             i.removeExtra("listen");
-            if (loaded) web.evaluateJavascript(CLICK_MIC, null); else listenPending = true;
+            if (loaded && String.valueOf(web.getUrl()).endsWith("offline.html")) {
+                web.evaluateJavascript(CLICK_MIC, null);
+            } else {
+                listenPending = true;
+                web.loadUrl("file:///android_asset/offline.html");
+            }
         }
     }
 
