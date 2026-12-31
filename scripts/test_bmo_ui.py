@@ -190,14 +190,14 @@ if "history.replaceChildren();history.textContent='No saved digests for the late
 if "evidence_note:" not in source or "Evidence remains unverified." not in source:
     fail("research digest export must preserve evidence-status caveat")
 
-studio = (HTML.parent / "studio.html").read_text(encoding="utf-8")
-for index, script in enumerate(studio.split("<script>")[1:], start=1):
+pages = "".join((HTML.parent / name).read_text(encoding="utf-8") for name in ("studio.html", "assistant.html"))
+for index, script in enumerate(pages.split("<script>")[1:], start=1):
     with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tmp:
         tmp.write(script.split("</script>")[0])
     result = subprocess.run(["node", "--check", tmp.name], capture_output=True, text=True)
     Path(tmp.name).unlink(missing_ok=True)
     if result.returncode:
-        fail("studio.html script syntax error:\n" + result.stderr)
+        fail("BMO page script syntax error:\n" + result.stderr)
 if "onRenderProcessGone" not in main_activity:
     fail("WebView renderer loss must not close the app")
 if source.count("</html>") != 2:

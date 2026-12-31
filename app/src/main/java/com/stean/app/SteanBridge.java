@@ -32,10 +32,46 @@ public class SteanBridge {
     private final WebView web;
     private final Handler h = new Handler(Looper.getMainLooper());
     private SpeechRecognizer sr;
+    private android.speech.tts.TextToSpeech tts;
+    private boolean ttsReady;
 
     SteanBridge(MainActivity a, WebView w) {
         act = a;
         web = w;
+        tts = new android.speech.tts.TextToSpeech(a.getApplicationContext(),
+                status -> ttsReady = status == android.speech.tts.TextToSpeech.SUCCESS);
+    }
+
+    @JavascriptInterface
+    public void speak(String text) {
+        if (ttsReady && text != null && !text.isEmpty()) {
+            tts.speak(text.substring(0, Math.min(text.length(), 3000)),
+                    android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "bmo");
+        }
+    }
+
+    @JavascriptInterface
+    public void stopSpeaking() {
+        if (ttsReady) tts.stop();
+    }
+
+    /** Opens an installed app whose launcher name matches what the owner said. */
+    @JavascriptInterface
+    public boolean openApp(String name) {
+        String want = name == null ? "" : name.toLowerCase().replaceAll("[^a-z0-9]", "");
+        if (want.length() < 3) return false;
+        android.content.pm.PackageManager pm = act.getPackageManager();
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        String found = null;
+        for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
+            String label = r.loadLabel(pm).toString().toLowerCase().replaceAll("[^a-z0-9]", "");
+            if (label.equals(want)) { found = r.activityInfo.packageName; break; }
+            if (found == null && label.contains(want)) found = r.activityInfo.packageName;
+        }
+        Intent open = found == null ? null : pm.getLaunchIntentForPackage(found);
+        if (open == null) return false;
+        h.post(() -> act.startActivity(open));
+        return true;
     }
 
     @JavascriptInterface

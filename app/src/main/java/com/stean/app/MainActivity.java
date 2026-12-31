@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame() && !"file".equals(r.getUrl().getScheme())) {
                     loaded = false;
-                    v.loadUrl("file:///android_asset/studio.html");
+                    v.loadUrl("file:///android_asset/assistant.html");
                 }
             }
 
@@ -132,8 +132,8 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        // Launch the bundled Studio immediately; the Command Center is one tap away.
-        web.loadUrl("file:///android_asset/studio.html");
+        // BMO the assistant is the home screen; Studio and Tools are one tap away.
+        web.loadUrl("file:///android_asset/assistant.html");
         handleIntent(getIntent());
     }
 
@@ -226,11 +226,11 @@ public class MainActivity extends Activity {
     void handleIntent(Intent i) {
         if (i != null && i.getBooleanExtra("listen", false)) {
             i.removeExtra("listen");
-            if (loaded && String.valueOf(web.getUrl()).endsWith("offline.html")) {
+            if (loaded && String.valueOf(web.getUrl()).endsWith("assistant.html")) {
                 web.evaluateJavascript(CLICK_MIC, null);
             } else {
                 listenPending = true;
-                web.loadUrl("file:///android_asset/offline.html");
+                web.loadUrl("file:///android_asset/assistant.html");
             }
         }
     }

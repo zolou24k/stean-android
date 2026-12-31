@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BMO</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:16px/1.45 system-ui,sans-serif;color:#123B57;background:linear-gradient(160deg,#65D9D1,#48A8E8)}
+header,form,details{padding:8px 12px}header{display:flex;gap:8px;align-items:center}header b{flex:1;font-size:20px}
+a,button,input,summary{font:inherit;color:inherit}a,button,input{border:2px solid #123B57;border-radius:12px;background:#F4FFF9;padding:9px 11px;text-decoration:none}
+button{font-weight:700}
+#log{flex:1;overflow:auto;padding:0 12px}#log div{background:#F4FFF9;border-radius:16px;padding:10px 12px;margin:8px 0;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
+#log div.me{margin-left:auto;background:#FFE77A}
+form{display:flex;gap:6px}#q{flex:1;min-width:0}details input{width:100%;margin-top:6px}
+</style>
+</head>
+<body>
+<header><b>🎮 BMO</b><a href="studio.html">Studio</a><a href="offline.html">Tools</a></header>
+<details id="setup"><summary>Settings: connect BMO's brain</summary>
+<p>Get a free Gemini API key at <a href="https://aistudio.google.com/apikey">Google AI Studio</a>, then paste it here. It is saved only on this phone. Don't tell BMO private things: free tiers may use chats to improve Google's products.</p>
+<input id="key" type="password" autocomplete="off" aria-label="Gemini API key" placeholder="API key"></details>
+<div id="log" aria-live="polite"></div>
+<form id="f"><button type="button" id="mic" aria-label="Talk">🎤</button><input id="q" aria-label="Message" placeholder="Ask BMO…" autocomplete="off"><button>Send</button></form>
+<script>
+const $=id=>document.getElementById(id),N=window.SteanNative;
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const SYSTEM="You are BMO, a personal AI assistant with a cheerful, curious, playful and loyal personality inspired by a little living game console. Be warm and a bit silly, but give accurate, direct, useful answers in a few short sentences. You help with projects, engineering, robotics, coding, business profit and loss, game design, online stores and market study. The owner's apps are Marceline Studios (video creation) and Caesar's Trade Hub (practice stock trading only until the owner decides otherwise). You cannot control those apps yet beyond opening them, so never claim you did. Never promise trading profit. Say when you are unsure or when something may have changed recently.";
+let history=get('bmoChat',[]),facts=get('bmoFacts',[]),busy=false,spoken=false;
+function show(text,me){const d=document.createElement('div');d.textContent=text;if(me)d.className='me';$('log').append(d);$('log').scrollTop=$('log').scrollHeight;return d}
+function say(text){show(text);if(spoken&&N&&N.speak)N.speak(text);spoken=false}
+history.forEach(m=>show(m.parts[0].text,m.role==='user'));
+if(!history.length)show('Hi! BMO is here. Add your key in Settings, then ask me anything. Try "open Marceline", "remember that…" or tap the mic.');
+$('key').value=get('bmoKey','');$('setup').open=!$('key').value;$('key').onchange=()=>set('bmoKey',$('key').value.trim());
+function local(t){
+ let m;
+ if(m=t.match(/^(?:open|launch) (.+?)[.!]?$/i)){
+  if(!N||!N.openApp)return 'Opening apps only works inside the Android app.';
+  return N.openApp(m[1])?'Opening '+m[1]+'!':"BMO can't find an app called "+m[1]+'.'}
+ if(m=t.match(/^remember (?:that )?(.+)/i)){facts=[...facts,m[1]].slice(-50);set('bmoFacts',facts);return 'BMO will remember that.'}
+ if(/^forget everything[.!]?$/i.test(t)){facts=[];history=[];set('bmoFacts',facts);set('bmoChat',history);$('log').replaceChildren();return 'All forgotten.'}
+}
+async function api(path,body){
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/'+path,{method:body?'POST':'GET',headers:{'x-goog-api-key':get('bmoKey',''),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error?.message||'Error '+r.status),{status:r.status});return j;
+}
+async function think(contents){
+ const list=(await api('models?pageSize=200')).models.filter(m=>m.supportedGenerationMethods?.includes('generateContent')&&/^models\/gemini-[\d.]+-flash(-lite)?$/.test(m.name)).map(m=>m.name);
+ const ver=n=>parseFloat(n.split('-')[1]);list.sort((a,b)=>ver(b)-ver(a));
+ let last=new Error('No suitable model is available for this key.');
+ for(const name of list.slice(0,4)){try{
+  const j=await api(name+':generateContent',{systemInstruction:{parts:[{text:SYSTEM+' Today is '+new Date().toDateString()+'. Things the owner asked you to remember: '+(facts.join('; ')||'none')}]},contents});
+  const text=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();if(text)return text;last=new Error('BMO got an empty answer.');
+ }catch(e){last=e;if(![404,429,500,503].includes(e.status))break}}
+ throw last;
+}
+async function ask(t){
+ t=t.trim();if(!t||busy)return;show(t,true);
+ const done=local(t);if(done)return say(done);
+ if(!get('bmoKey','')){$('setup').open=true;return say('BMO needs a key first. Open Settings above.')}
+ busy=true;const wait=show('BMO is thinking…');
+ try{const next=[...history,{role:'user',parts:[{text:t}]}],a=await think(next);history=[...next,{role:'model',parts:[{text:a}]}].slice(-20);set('bmoChat',history);wait.remove();say(a)}
+ catch(e){wait.remove();say('BMO could not answer: '+e.message)}
+ busy=false;
+}
+$('f').onsubmit=e=>{e.preventDefault();const t=$('q').value;if(!busy){$('q').value='';ask(t)}};
+function voice(){
+ if(!N||!N.speechStart)return say('Voice input only works inside the Android app.');
+ if(N.stopSpeaking)N.stopSpeaking();$('mic').textContent='👂';
+ window.__steanSR={r:t=>{spoken=true;ask(t)},e:code=>show('BMO did not catch that ('+code+').'),end:()=>$('mic').textContent='🎤'};
+ N.speechStart('en-US');
+}
+$('mic').onclick=voice;
+</script>
+</body>
+</html>
